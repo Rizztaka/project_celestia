@@ -252,12 +252,49 @@ describe('Storage Schema Versioning & Non-Destructive Migration Engine', () => {
 
     const result = migrateStorageIfNeeded();
     expect(result.migrated).toBe(false);
+    expect(result.status).toBe('aborted_snapshot_quota');
     expect(result.error).toContain('Unable to create pre-migration safety snapshot');
 
     // Storage should not have been updated to schema version 2
     expect(localStorage.getItem(SCHEMA_VERSION_KEY)).toBeNull();
     // Existing data remains untouched
     expect(localStorage.getItem('celestia_v2_active_uid')).toBe('800000001');
+
+    localStorage.setItem = originalSetItem;
+  });
+
+  it('refuses to overwrite or downgrade unsupported future schema versions', () => {
+    localStorage.setItem(SCHEMA_VERSION_KEY, '999');
+    localStorage.setItem('celestia_v2_active_uid', '800000009');
+
+    const result = migrateStorageIfNeeded();
+    expect(result.migrated).toBe(false);
+    expect(result.status).toBe('unsupported_future_version');
+    expect(result.fromVersion).toBe(999);
+    expect(localStorage.getItem(SCHEMA_VERSION_KEY)).toBe('999');
+    expect(localStorage.getItem('celestia_v2_active_uid')).toBe('800000009');
+  });
+
+  it('rolls back completely when mid-migration write fails', () => {
+    const originalWeapons = [{ id: 'w1', key: 'pjws', name: 'PJWS', level: 90, refinement: 1 }];
+    localStorage.setItem('celestia_v2_raw_weapons', JSON.stringify(originalWeapons));
+    localStorage.setItem('celestia_v2_roster_profiles', JSON.stringify({ Xiao: { id: 'Xiao', level: 90, constellation: 0 } }));
+
+    const originalSetItem = localStorage.setItem;
+    let failedOnce = false;
+    localStorage.setItem = vi.fn((key: string, val: string) => {
+      if (!failedOnce && key === 'celestia_v2_roster_profiles' && val.includes('Xiao')) {
+        failedOnce = true;
+        throw new Error('Disk failure mid-migration');
+      }
+      return originalSetItem(key, val);
+    });
+
+    const result = migrateStorageIfNeeded();
+    expect(result.migrated).toBe(false);
+    expect(result.status).toBe('rolled_back_on_error');
+    expect(localStorage.getItem(SCHEMA_VERSION_KEY)).toBeNull();
+    expect(JSON.parse(localStorage.getItem('celestia_v2_raw_weapons')!)[0].key).toBe('pjws');
 
     localStorage.setItem = originalSetItem;
   });

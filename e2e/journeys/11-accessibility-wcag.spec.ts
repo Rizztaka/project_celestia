@@ -35,7 +35,7 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
     await page.waitForLoadState('domcontentloaded');
 
     const scan = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
 
     const criticalViolations = scan.violations.filter(
@@ -80,7 +80,7 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
     await expect(page.locator('text=Imaginarium Theater').first()).toBeVisible();
 
     const scan = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
 
     const criticalViolations = scan.violations.filter(
@@ -93,7 +93,7 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
     await navigateToTab(page, /Artifact Stop/i);
 
     const scan = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
 
     const criticalViolations = scan.violations.filter(
@@ -107,7 +107,7 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
     await expect(page.getByPlaceholder(/Search by character name/i).first()).toBeVisible();
 
     const scan = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
 
     const criticalViolations = scan.violations.filter(
@@ -154,13 +154,38 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
     expect(criticalViolations).toEqual([]);
   });
 
-  test('scans Character Detail Modal in Demo Mode for accessibility compliance', async ({ page }) => {
+  test('scans Character Detail Modal, Reset Dialog, and GOOD Modal in Demo Mode for WCAG 2.2 AA compliance', async ({ page }) => {
     const demoToggle = page.getByRole('button', { name: /Demo Mode/i }).first();
     await demoToggle.click();
     await expect(page.locator('text=Demo Mode enabled')).toBeVisible();
 
     await navigateToTab(page, /Roster/i);
 
+    // 1. GOOD Import/Export modal
+    await page.getByRole('button', { name: /Import \/ Export \(GOOD\)/i }).click();
+    const goodDialog = page.getByRole('dialog');
+    await expect(goodDialog).toBeVisible();
+    const goodScan = await new AxeBuilder({ page })
+      .include('[role="dialog"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(goodScan.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(goodDialog).not.toBeVisible();
+
+    // 2. Reset Confirmation modal (uses WCAG alertdialog role)
+    await page.getByRole('button', { name: /Reset Account/i }).click();
+    const resetDialog = page.getByRole('alertdialog');
+    await expect(resetDialog).toBeVisible();
+    const resetScan = await new AxeBuilder({ page })
+      .include('[role="alertdialog"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(resetScan.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(resetDialog).not.toBeVisible();
+
+    // 3. Character Detail Modal
     const charCard = page.locator('text=Nefer').first();
     await expect(charCard).toBeVisible();
     await charCard.click();
@@ -170,12 +195,68 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
 
     const scanResults = await new AxeBuilder({ page })
       .include('[role="dialog"]')
-      .withTags(['wcag2a', 'wcag2aa'])
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
 
     const criticalViolations = scanResults.violations.filter(
       (v) => v.impact === 'critical' || v.impact === 'serious'
     );
     expect(criticalViolations).toEqual([]);
+  });
+
+  test('scans Pull Distribution, Artifact Editor, and 320px narrow mobile viewport for overflow and WCAG 2.2 AA', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const demoToggle = page.getByRole('button', { name: /Demo Mode/i }).first();
+    await demoToggle.click();
+
+    // Best Teams 320px overflow check
+    const overflowTeams = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(overflowTeams).toBe(false);
+
+    // Pull Advisor 320px + Pull Distribution Modal
+    await navigateToTab(page, /Pull Advisor/i);
+    await expect(page.locator('text=Who Should You Pull Next?').first()).toBeVisible();
+    const overflowPulls = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(overflowPulls).toBe(false);
+
+    const distBtn = page.getByRole('button', { name: /Odds|Distribution|Probability/i }).first();
+    if (await distBtn.isVisible().catch(() => false)) {
+      await distBtn.click();
+      const distDialog = page.getByRole('dialog').first();
+      await expect(distDialog).toBeVisible();
+      const distScan = await new AxeBuilder({ page })
+        .include('[role="dialog"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(distScan.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+
+    // Artifact Stop 320px + Builder Edit Artifact dialog + Encyclopedia sub-tab
+    await navigateToTab(page, /Artifact Stop/i);
+    const builderTab = page.getByRole('button', { name: /Custom 5-Piece Builder|Builder/i }).first();
+    if (await builderTab.isVisible().catch(() => false)) {
+      await builderTab.click();
+      const editSlotBtn = page.getByRole('button', { name: /Edit|Configure|Add Piece/i }).first();
+      if (await editSlotBtn.isVisible().catch(() => false)) {
+        await editSlotBtn.click();
+        const editDialog = page.getByRole('dialog').first();
+        await expect(editDialog).toBeVisible();
+        const editScan = await new AxeBuilder({ page })
+          .include('[role="dialog"]')
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        expect(editScan.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([]);
+        await page.keyboard.press('Escape');
+      }
+    }
+    const overflowArtifacts = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(overflowArtifacts).toBe(false);
   });
 });

@@ -1,10 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { DataFreshnessBadge } from './DataFreshnessBadge';
 import type { DataProvenance } from '../types/genshin';
 import { CURRENT_GAME_VERSION } from '../data/game-version';
 
 describe('DataFreshnessBadge Component', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-23T12:00:00.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   const verifiedProvenance: DataProvenance = {
     datasetId: 'test_verified_prov',
     version: CURRENT_GAME_VERSION,

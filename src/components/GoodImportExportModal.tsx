@@ -16,11 +16,12 @@ import {
   parseGOODJSON,
   mapGOODToCelestiaProfiles,
   exportToGOODJSON,
-  mergeRosterProfiles,
-  mergeWeapons,
+  computeGOODImportDiff,
+  MAX_GOOD_JSON_BYTES,
   type GOODMapResult,
 } from '../services/good-parser';
-import { getSavedArtifacts, saveArtifacts, getSavedWeapons, saveWeapons } from '../services/storage';
+import { applyGOODImportTransaction } from '../services/good-import-commit';
+import { getSavedArtifacts, getSavedWeapons } from '../services/storage';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
 interface GoodImportExportModalProps {
@@ -112,6 +113,11 @@ export const GoodImportExportModal: React.FC<GoodImportExportModalProps> = ({
   const readGoodFile = (file: File) => {
     setFileName(file.name);
     setErrorMsg('');
+    if (file.size > MAX_GOOD_JSON_BYTES) {
+      setErrorMsg('File exceeds the 10 MB safety limit. Please trim unused items and retry.');
+      setParsedResult(null);
+      return;
+    }
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = String(event.target?.result ?? '');
@@ -141,33 +147,37 @@ export const GoodImportExportModal: React.FC<GoodImportExportModalProps> = ({
 
   const handleApplyImport = () => {
     if (!parsedResult) return;
+    setErrorMsg('');
 
-    const merged = mergeRosterProfiles(profiles, parsedResult.profiles, overwriteAll);
+    const currentWeapons = weapons || getSavedWeapons();
+    const tx = applyGOODImportTransaction({
+      existingProfiles: profiles,
+      existingWeapons: currentWeapons,
+      parsedResult,
+      overwriteAll,
+      sourceName,
+    });
 
-    let resolvedWeapons: OwnedWeapon[] | undefined = undefined;
-    if (parsedResult.rawWeapons && parsedResult.rawWeapons.length > 0) {
-      const currentWeapons = weapons || getSavedWeapons();
-      resolvedWeapons = mergeWeapons(currentWeapons, parsedResult.rawWeapons, overwriteAll);
-      saveWeapons(resolvedWeapons);
+    if (!tx.success) {
+      setErrorMsg(`${tx.error.userMessage} ${tx.error.recoveryHint}`);
+      return;
     }
 
-    let artifactWarning = '';
-    if (parsedResult.rawArtifacts && parsedResult.rawArtifacts.length > 0) {
-      const savedOk = saveArtifacts(parsedResult.rawArtifacts);
-      if (!savedOk) {
-        artifactWarning = ' (Note: Artifact inventory exceeded browser localStorage limit)';
-      }
-    }
-
-    const count = Object.keys(parsedResult.profiles).length;
-    const weaponCount = parsedResult.rawWeapons?.length ?? parsedResult.summary.importedWeapons;
-    const msg = `Successfully imported ${count} character profiles${
-      weaponCount > 0 ? ` and ${weaponCount} weapons` : ''
-    } from ${sourceName || 'GOOD JSON'}!${artifactWarning}`;
-
-    onImportSuccess(merged, msg, resolvedWeapons);
+    onImportSuccess(tx.mergedProfiles, tx.message, tx.resolvedWeapons);
     onClose();
   };
+
+  const diffPreview = parsedResult
+    ? computeGOODImportDiff(
+        {
+          profiles,
+          weapons: weapons || getSavedWeapons(),
+          artifacts: getSavedArtifacts(),
+        },
+        parsedResult,
+        overwriteAll
+      )
+    : null;
 
   const handleDownloadExport = () => {
     setExportError('');
@@ -418,6 +428,31 @@ export const GoodImportExportModal: React.FC<GoodImportExportModalProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {/* Diff Preview before Merge/Replace */}
+                  {diffPreview && (
+                    <div className="bg-[#121420] border border-[#24293d] rounded-lg p-3 space-y-2 text-[11px] text-zinc-200">
+                      <div className="font-semibold text-[#f3cf58]">Pre-Apply Diff Preview ({diffPreview.mode === 'replace' ? 'Replace Mode' : 'Merge Mode'})</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 font-mono">
+                        <span>New Chars: +{diffPreview.newCharacters}</span>
+                        <span>Updated Chars: ~{diffPreview.updatedCharacters}</span>
+                        <span>Unchanged Chars: {diffPreview.unchangedCharacters}</span>
+                        <span>New Artifacts: +{diffPreview.newArtifacts}</span>
+                        <span>Updated Artifacts: ~{diffPreview.updatedArtifacts}</span>
+                        {overwriteAll && (
+                          <span className="text-rose-300">Replaced Artifacts: -{diffPreview.replacedArtifacts}</span>
+                        )}
+                      </div>
+                      {diffPreview.rejectedCharacters.length > 0 && (
+                        <p className="text-amber-300">
+                          Skipped {diffPreview.rejectedCharacters.length} unrecognized character key(s):{' '}
+                          {diffPreview.rejectedCharacters.slice(0, 5).join(', ')}
+                          {diffPreview.rejectedCharacters.length > 5 ? '…' : ''}
+                        </p>
+                      )}
+                      <p className="text-zinc-400 leading-relaxed">{diffPreview.preservedSummary}</p>
+                    </div>
+                  )}
 
                   {/* Overwrite or Merge toggle */}
                   <label className="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer pt-1 min-h-[36px]">

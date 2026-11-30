@@ -1,7 +1,6 @@
 import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
 import { createCustomSandboxCycle, DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from '../data/abyss-schedules';
-import { resolveWeaponAlias } from '../data/weapon-aliases';
 import { DEFAULT_DEMO_ARTIFACTS } from '../data/demo-artifacts';
 import {
   migrateStorageIfNeeded,
@@ -12,7 +11,19 @@ import {
   DEFAULT_PULL_BUDGET_VALUES,
   CURRENT_SCHEMA_VERSION,
   SCHEMA_VERSION_KEY,
+  type MigrationResult,
 } from './storage-migration';
+import {
+  inspectJsonStorageKey,
+  validateAbyssCycleIdValue,
+  validateArtifactsArray,
+  validateCustomAbyssRecord,
+  validateProfilesMap,
+  validatePullBudgetRecord,
+  validateRosterArray,
+  validateWeaponsArray,
+  type StorageReadResult,
+} from './storage-schemas';
 
 export {
   migrateStorageIfNeeded,
@@ -24,6 +35,7 @@ export {
   SCHEMA_VERSION_KEY,
   DEFAULT_DEMO_ARTIFACTS,
 };
+export type { StorageReadResult, MigrationResult };
 
 const ROSTER_KEY = 'celestia_v2_owned_roster';
 const PROFILES_KEY = 'celestia_v2_roster_profiles';
@@ -263,10 +275,69 @@ export function getAuthenticAccountSummary(): {
   }
 }
 
-export function resetAccountData(): boolean {
+export type ResetScope =
+  | 'cached_uid_metadata'
+  | 'selected_profile_roster'
+  | 'preferences'
+  | 'active_profile_all'
+  | 'all_namespaces';
+
+export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
-    // Wipe all real account data completely
+    const isDemo = isDemoModeEnabled();
+
+    if (scope === 'cached_uid_metadata') {
+      localStorage.removeItem(isDemo ? DEMO_UID_KEY : UID_KEY);
+      clearLastStorageError();
+      return true;
+    }
+
+    if (scope === 'selected_profile_roster') {
+      localStorage.removeItem(isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY);
+      localStorage.removeItem(isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY);
+      localStorage.removeItem(isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY);
+      localStorage.removeItem(isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY);
+      clearLastStorageError();
+      return true;
+    }
+
+    if (scope === 'preferences') {
+      localStorage.removeItem(isDemo ? DEMO_PULL_BUDGET_KEY : PULL_BUDGET_KEY);
+      localStorage.removeItem(isDemo ? DEMO_ABYSS_CYCLE_ID_KEY : ABYSS_CYCLE_ID_KEY);
+      clearLastStorageError();
+      return true;
+    }
+
+    if (scope === 'active_profile_all') {
+      if (isDemo) {
+        localStorage.removeItem(DEMO_ROSTER_KEY);
+        localStorage.removeItem(DEMO_PROFILES_KEY);
+        localStorage.removeItem(DEMO_WEAPONS_KEY);
+        localStorage.removeItem(DEMO_ARTIFACTS_KEY);
+        localStorage.removeItem(DEMO_UID_KEY);
+        localStorage.removeItem(DEMO_PULL_BUDGET_KEY);
+        localStorage.removeItem(DEMO_ABYSS_CYCLE_ID_KEY);
+        localStorage.removeItem(DEMO_CUSTOM_ABYSS_KEY);
+      } else {
+        localStorage.removeItem(ROSTER_KEY);
+        localStorage.removeItem(PROFILES_KEY);
+        localStorage.removeItem(WEAPONS_KEY);
+        localStorage.removeItem(ARTIFACTS_KEY);
+        localStorage.removeItem(UID_KEY);
+        localStorage.removeItem(PULL_BUDGET_KEY);
+        localStorage.removeItem(ABYSS_CYCLE_ID_KEY);
+        localStorage.removeItem(CUSTOM_ABYSS_KEY);
+        localStorage.removeItem('celestia_last_backup_meta');
+        localStorage.removeItem('celestia_backup_pre_restore');
+        localStorage.removeItem('celestia_backup_v1');
+        localStorage.removeItem('celestia_backup_pre_good_import');
+      }
+      clearLastStorageError();
+      return true;
+    }
+
+    // Default 'all_namespaces': wipe all real and demo account data + backup metadata cleanly
     localStorage.removeItem(ROSTER_KEY);
     localStorage.removeItem(PROFILES_KEY);
     localStorage.removeItem(WEAPONS_KEY);
@@ -277,7 +348,7 @@ export function resetAccountData(): boolean {
     localStorage.removeItem(CUSTOM_ABYSS_KEY);
     localStorage.setItem(DEMO_MODE_KEY, 'false');
 
-    // Also clean up all demo namespace records if present
+    // Clean up all demo namespace records & snapshot metadata
     localStorage.removeItem(DEMO_ROSTER_KEY);
     localStorage.removeItem(DEMO_PROFILES_KEY);
     localStorage.removeItem(DEMO_WEAPONS_KEY);
@@ -286,6 +357,10 @@ export function resetAccountData(): boolean {
     localStorage.removeItem(DEMO_PULL_BUDGET_KEY);
     localStorage.removeItem(DEMO_ABYSS_CYCLE_ID_KEY);
     localStorage.removeItem(DEMO_CUSTOM_ABYSS_KEY);
+    localStorage.removeItem('celestia_last_backup_meta');
+    localStorage.removeItem('celestia_backup_pre_restore');
+    localStorage.removeItem('celestia_backup_v1');
+    localStorage.removeItem('celestia_backup_pre_good_import');
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -296,32 +371,44 @@ export function resetAccountData(): boolean {
 }
 
 export function getSavedRoster(): string[] {
-  try {
-    if (typeof localStorage === 'undefined') {
-      return isDemoModeEnabled() ? DEMO_ROSTER : DEFAULT_ROSTER;
-    }
-    const isDemo = isDemoModeEnabled();
-    const key = isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY;
-    const raw = localStorage.getItem(key);
-    if (raw === null) {
-      return isDemo ? DEMO_ROSTER : DEFAULT_ROSTER;
-    }
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return isDemo ? DEMO_ROSTER : DEFAULT_ROSTER;
-    }
-    return parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
-  } catch (e) {
-    recordStorageError('read', isDemoModeEnabled() ? DEMO_ROSTER_KEY : ROSTER_KEY, e, 'Malformed roster JSON in localStorage', 'MALFORMED_JSON');
-    return isDemoModeEnabled() ? DEMO_ROSTER : DEFAULT_ROSTER;
+  const isDemo = isDemoModeEnabled();
+  const fallback = isDemo ? DEMO_ROSTER : DEFAULT_ROSTER;
+  if (typeof localStorage === 'undefined') {
+    return fallback;
   }
+  const key = isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY;
+  const inspected = inspectJsonStorageKey(key, fallback, (p) => validateRosterArray(p), 'storage-roster');
+  if (inspected.status === 'corrupt') {
+    recordStorageError('read', key, null, 'Malformed roster JSON in localStorage', 'MALFORMED_JSON');
+    return fallback;
+  }
+  if (inspected.status === 'empty') {
+    return fallback;
+  }
+  return inspected.data;
+}
+
+export function readRosterResult(): StorageReadResult<string[]> {
+  const isDemo = isDemoModeEnabled();
+  const key = isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY;
+  return inspectJsonStorageKey(
+    key,
+    isDemo ? DEMO_ROSTER : DEFAULT_ROSTER,
+    (p) => validateRosterArray(p),
+    'storage-roster'
+  );
 }
 
 export function saveRoster(ids: string[]): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
+    const outcome = validateRosterArray(ids);
+    if (!outcome.valid) {
+      recordStorageError('write', isDemoModeEnabled() ? DEMO_ROSTER_KEY : ROSTER_KEY, null, 'Invalid roster payload rejected');
+      return false;
+    }
     const key = isDemoModeEnabled() ? DEMO_ROSTER_KEY : ROSTER_KEY;
-    localStorage.setItem(key, JSON.stringify(ids));
+    localStorage.setItem(key, JSON.stringify(outcome.value));
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -332,82 +419,106 @@ export function saveRoster(ids: string[]): boolean {
 }
 
 export function getSavedProfiles(): Record<string, OwnedCharacterProfile> {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const isDemo = isDemoModeEnabled();
-      const key = isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY;
-      const raw = localStorage.getItem(key);
-      if (raw !== null) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const profiles = parsed as Record<string, OwnedCharacterProfile>;
-          for (const [charId, prof] of Object.entries(profiles)) {
-            if (charId === '__proto__' || charId === 'constructor' || charId === 'prototype') continue;
-            if (prof?.weapon) {
-              const rawKey = prof.weapon.key || (prof.weapon as any).weaponKey;
-              const alias = resolveWeaponAlias(rawKey) || resolveWeaponAlias(prof.weapon.name);
-              if (alias) {
-                prof.weapon.key = alias.key;
-                prof.weapon.name = alias.name;
-                prof.weapon.rarity = alias.rarity;
-              }
-            }
-          }
-          return profiles;
-        }
-      }
-      if (isDemo) {
-        return getDemoProfiles();
-      }
-    }
-  } catch (e) {
-    recordStorageError('read', isDemoModeEnabled() ? DEMO_PROFILES_KEY : PROFILES_KEY, e, 'Malformed character profiles JSON in localStorage', 'MALFORMED_JSON');
-    console.error('Failed to read profiles from localStorage:', e);
+  const isDemo = isDemoModeEnabled();
+  const fallback = isDemo ? getDemoProfiles() : {};
+  if (typeof localStorage === 'undefined') {
+    return fallback;
   }
+  const key = isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY;
+  const inspected = inspectJsonStorageKey(
+    key,
+    fallback,
+    (p) => validateProfilesMap(p),
+    'storage-profiles'
+  );
+  if (inspected.status === 'corrupt') {
+    recordStorageError('read', key, null, 'Malformed character profiles JSON in localStorage', 'MALFORMED_JSON');
+    return fallback;
+  }
+  if (inspected.status === 'empty') {
+    return fallback;
+  }
+  return inspected.data;
+}
 
-  // Fallback for first-time uninitialized visits
-  if (isDemoModeEnabled()) {
-    return getDemoProfiles();
-  }
-  return {};
+export function readProfilesResult(): StorageReadResult<Record<string, OwnedCharacterProfile>> {
+  const isDemo = isDemoModeEnabled();
+  const key = isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY;
+  return inspectJsonStorageKey(
+    key,
+    isDemo ? getDemoProfiles() : {},
+    (p) => validateProfilesMap(p),
+    'storage-profiles'
+  );
 }
 
 export function saveProfiles(profiles: Record<string, OwnedCharacterProfile>): boolean {
+  const isDemo = isDemoModeEnabled();
+  const key = isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY;
+  const rosterKey = isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY;
+
   try {
     if (typeof localStorage === 'undefined') return false;
-    const isDemo = isDemoModeEnabled();
-    const key = isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY;
-    localStorage.setItem(key, JSON.stringify(profiles));
-    // Keep owned roster in sync within the corresponding namespace
-    const rosterSaved = saveRoster(Object.keys(profiles));
-    if (rosterSaved) {
-      clearLastStorageError();
+    const outcome = validateProfilesMap(profiles);
+    if (!outcome.valid) {
+      recordStorageError('write', key, null, 'Invalid profiles payload rejected');
+      return false;
     }
-    return rosterSaved;
+
+    const prevProfilesRaw = localStorage.getItem(key);
+    const serialized = JSON.stringify(outcome.value);
+    localStorage.setItem(key, serialized);
+
+    // Keep owned roster in sync atomically; rollback profiles key if roster write fails
+    const ids = Object.keys(outcome.value);
+    try {
+      localStorage.setItem(rosterKey, JSON.stringify(ids));
+    } catch (rosterErr: any) {
+      try {
+        if (prevProfilesRaw === null) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, prevProfilesRaw);
+        }
+      } catch {
+        // Ignore rollback write error if storage completely exhausted
+      }
+      recordStorageError('write', rosterKey, rosterErr, 'Failed to sync owned roster alongside profiles');
+      return false;
+    }
+
+    clearLastStorageError();
+    return true;
   } catch (e: any) {
-    recordStorageError('write', isDemoModeEnabled() ? DEMO_PROFILES_KEY : PROFILES_KEY, e, 'Failed to save profiles to localStorage');
+    recordStorageError('write', key, e, 'Failed to save profiles to localStorage');
     console.error('Failed to save profiles to localStorage:', e);
     return false;
   }
 }
 
+export function saveProfilesResult(profiles: Record<string, OwnedCharacterProfile>): StorageWriteResult {
+  const ok = saveProfiles(profiles);
+  return ok ? { ok: true } : { ok: false, error: getLastStorageErrorInfo() ?? undefined };
+}
+
 export function getSavedArtifacts(): any[] {
-  try {
-    if (typeof localStorage === 'undefined') {
-      return [];
-    }
-    const isDemo = isDemoModeEnabled();
-    const key = isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY;
-    const raw = localStorage.getItem(key);
-    if (!raw) {
-      return [];
-    }
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    recordStorageError('read', isDemoModeEnabled() ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY, e, 'Malformed artifacts JSON in localStorage', 'MALFORMED_JSON');
+  if (typeof localStorage === 'undefined') {
     return [];
   }
+  const isDemo = isDemoModeEnabled();
+  const key = isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY;
+  const inspected = inspectJsonStorageKey(key, [], (p) => validateArtifactsArray(p), 'storage-artifacts');
+  if (inspected.status === 'corrupt') {
+    recordStorageError('read', key, null, 'Malformed artifacts JSON in localStorage', 'MALFORMED_JSON');
+    return [];
+  }
+  return inspected.data;
+}
+
+export function readArtifactsResult(): StorageReadResult<Record<string, unknown>[]> {
+  const isDemo = isDemoModeEnabled();
+  const key = isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY;
+  return inspectJsonStorageKey(key, [], (p) => validateArtifactsArray(p), 'storage-artifacts');
 }
 
 export function seedDemoArtifacts(): boolean {
@@ -425,9 +536,14 @@ export function seedDemoArtifacts(): boolean {
 export function saveArtifacts(artifacts: any[]): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
+    const outcome = validateArtifactsArray(artifacts);
+    if (!outcome.valid) {
+      recordStorageError('write', isDemoModeEnabled() ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY, null, 'Invalid artifacts payload rejected');
+      return false;
+    }
     const isDemo = isDemoModeEnabled();
     const key = isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY;
-    localStorage.setItem(key, JSON.stringify(artifacts));
+    localStorage.setItem(key, JSON.stringify(outcome.value));
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -435,6 +551,11 @@ export function saveArtifacts(artifacts: any[]): boolean {
     console.warn('Failed to save artifacts to localStorage (quota exceeded):', e);
     return false;
   }
+}
+
+export function saveArtifactsResult(artifacts: any[]): StorageWriteResult {
+  const ok = saveArtifacts(artifacts);
+  return ok ? { ok: true } : { ok: false, error: getLastStorageErrorInfo() ?? undefined };
 }
 
 export const DEMO_WEAPONS: OwnedWeapon[] = [
@@ -515,31 +636,16 @@ export const DEMO_WEAPONS: OwnedWeapon[] = [
 export const DEFAULT_WEAPONS: OwnedWeapon[] = [];
 
 export function getSavedWeapons(): OwnedWeapon[] {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const isDemo = isDemoModeEnabled();
-      const key = isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY;
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return (parsed as OwnedWeapon[]).map((w) => {
-            const rawKey = w.key || (w as any).weaponKey;
-            const alias = resolveWeaponAlias(rawKey) || resolveWeaponAlias(w.name);
-            if (!alias) return w;
-            return {
-              ...w,
-              key: alias.key,
-              name: alias.name,
-              rarity: alias.rarity,
-            };
-          });
-        }
-      }
+  const isDemo = isDemoModeEnabled();
+  if (typeof localStorage !== 'undefined') {
+    const key = isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY;
+    const inspected = inspectJsonStorageKey(key, [], (p) => validateWeaponsArray(p), 'storage-weapons');
+    if (inspected.status === 'corrupt') {
+      recordStorageError('read', key, null, 'Malformed weapons JSON in localStorage', 'MALFORMED_JSON');
+      console.warn('Failed to read weapons from localStorage:', inspected.error?.userMessage);
+    } else if (inspected.status === 'valid' || inspected.status === 'partial_quarantined') {
+      return inspected.data;
     }
-  } catch (e) {
-    recordStorageError('read', isDemoModeEnabled() ? DEMO_WEAPONS_KEY : WEAPONS_KEY, e, 'Malformed weapons JSON in localStorage', 'MALFORMED_JSON');
-    console.warn('Failed to read weapons from localStorage:', e);
   }
 
   // Fallback 1: Extract equipped weapons from saved profiles in the active namespace
@@ -568,7 +674,7 @@ export function getSavedWeapons(): OwnedWeapon[] {
   }
 
   // Fallback 2: If Demo Mode is enabled, return starter weapons
-  if (isDemoModeEnabled()) {
+  if (isDemo) {
     return DEMO_WEAPONS;
   }
 
@@ -576,12 +682,23 @@ export function getSavedWeapons(): OwnedWeapon[] {
   return DEFAULT_WEAPONS;
 }
 
+export function readWeaponsResult(): StorageReadResult<OwnedWeapon[]> {
+  const isDemo = isDemoModeEnabled();
+  const key = isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY;
+  return inspectJsonStorageKey(key, isDemo ? DEMO_WEAPONS : DEFAULT_WEAPONS, (p) => validateWeaponsArray(p), 'storage-weapons');
+}
+
 export function saveWeapons(weapons: OwnedWeapon[]): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
+    const outcome = validateWeaponsArray(weapons);
+    if (!outcome.valid) {
+      recordStorageError('write', isDemoModeEnabled() ? DEMO_WEAPONS_KEY : WEAPONS_KEY, null, 'Invalid weapons payload rejected');
+      return false;
+    }
     const isDemo = isDemoModeEnabled();
     const key = isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY;
-    localStorage.setItem(key, JSON.stringify(weapons));
+    localStorage.setItem(key, JSON.stringify(outcome.value));
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -589,6 +706,11 @@ export function saveWeapons(weapons: OwnedWeapon[]): boolean {
     console.warn('Failed to save weapons to localStorage:', e);
     return false;
   }
+}
+
+export function saveWeaponsResult(weapons: OwnedWeapon[]): StorageWriteResult {
+  const ok = saveWeapons(weapons);
+  return ok ? { ok: true } : { ok: false, error: getLastStorageErrorInfo() ?? undefined };
 }
 
 export function getSavedUid(): string {
@@ -617,17 +739,18 @@ export function saveUid(uid: string): boolean {
 }
 
 export function getSavedPullBudget(): PullBudgetState {
-  try {
-    if (typeof localStorage === 'undefined') return { ...DEFAULT_PULL_BUDGET };
-    const key = activeKey(PULL_BUDGET_KEY, DEMO_PULL_BUDGET_KEY);
-    const raw = localStorage.getItem(key);
-    if (!raw) return { ...DEFAULT_PULL_BUDGET };
-    const parsed = JSON.parse(raw);
-    return sanitizePullBudget(parsed);
-  } catch (e) {
-    recordStorageError('read', activeKey(PULL_BUDGET_KEY, DEMO_PULL_BUDGET_KEY), e, 'Malformed pull budget JSON in localStorage', 'MALFORMED_JSON');
-    return { ...DEFAULT_PULL_BUDGET };
+  if (typeof localStorage === 'undefined') return { ...DEFAULT_PULL_BUDGET };
+  const key = activeKey(PULL_BUDGET_KEY, DEMO_PULL_BUDGET_KEY);
+  const inspected = inspectJsonStorageKey(
+    key,
+    { ...DEFAULT_PULL_BUDGET },
+    (p) => validatePullBudgetRecord(p),
+    'storage-pull-budget'
+  );
+  if (inspected.status === 'corrupt') {
+    recordStorageError('read', key, null, 'Malformed pull budget JSON in localStorage', 'MALFORMED_JSON');
   }
+  return inspected.data;
 }
 
 export function savePullBudget(budget: PullBudgetState): boolean {
@@ -650,8 +773,7 @@ export function getSavedAbyssCycleId(): string {
     if (typeof localStorage === 'undefined') return DEFAULT_ACTIVE_ABYSS_CYCLE_ID;
     const key = activeKey(ABYSS_CYCLE_ID_KEY, DEMO_ABYSS_CYCLE_ID_KEY);
     const saved = localStorage.getItem(key);
-    const validIds = new Set(['cycle-7-2', 'cycle-7-1', 'cycle-5-3', 'cycle-5-2', 'cycle-5-1', 'custom-sandbox']);
-    return saved && validIds.has(saved) ? saved : DEFAULT_ACTIVE_ABYSS_CYCLE_ID;
+    return validateAbyssCycleIdValue(saved).value;
   } catch (e) {
     recordStorageError('read', activeKey(ABYSS_CYCLE_ID_KEY, DEMO_ABYSS_CYCLE_ID_KEY), e, 'Failed to read abyss cycle id');
     return DEFAULT_ACTIVE_ABYSS_CYCLE_ID;
@@ -662,7 +784,12 @@ export function saveAbyssCycleId(id: string): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
     const key = activeKey(ABYSS_CYCLE_ID_KEY, DEMO_ABYSS_CYCLE_ID_KEY);
-    localStorage.setItem(key, id);
+    const validated = validateAbyssCycleIdValue(id);
+    if (!validated.valid) {
+      recordStorageError('write', key, null, `Unsupported abyss cycle id rejected: ${id}`);
+      return false;
+    }
+    localStorage.setItem(key, validated.value);
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -673,32 +800,30 @@ export function saveAbyssCycleId(id: string): boolean {
 }
 
 export function getSavedCustomAbyss(): AbyssCycleConfig {
-  try {
-    if (typeof localStorage === 'undefined') return createCustomSandboxCycle();
-    const key = activeKey(CUSTOM_ABYSS_KEY, DEMO_CUSTOM_ABYSS_KEY);
-    const raw = localStorage.getItem(key);
-    if (!raw) return createCustomSandboxCycle();
-    const parsed = JSON.parse(raw);
-    if (
-      !parsed ||
-      typeof parsed !== 'object' ||
-      !Array.isArray(parsed.chambers) ||
-      parsed.chambers.length !== 3
-    ) {
-      return createCustomSandboxCycle();
-    }
-    return parsed as AbyssCycleConfig;
-  } catch (e) {
-    recordStorageError('read', activeKey(CUSTOM_ABYSS_KEY, DEMO_CUSTOM_ABYSS_KEY), e, 'Malformed custom abyss JSON in localStorage', 'MALFORMED_JSON');
-    return createCustomSandboxCycle();
+  if (typeof localStorage === 'undefined') return createCustomSandboxCycle();
+  const key = activeKey(CUSTOM_ABYSS_KEY, DEMO_CUSTOM_ABYSS_KEY);
+  const inspected = inspectJsonStorageKey(
+    key,
+    createCustomSandboxCycle(),
+    (p) => validateCustomAbyssRecord(p),
+    'storage-custom-abyss'
+  );
+  if (inspected.status === 'corrupt') {
+    recordStorageError('read', key, null, 'Malformed custom abyss JSON in localStorage', 'MALFORMED_JSON');
   }
+  return inspected.data;
 }
 
 export function saveCustomAbyss(cycle: AbyssCycleConfig): boolean {
   try {
     if (typeof localStorage === 'undefined') return false;
     const key = activeKey(CUSTOM_ABYSS_KEY, DEMO_CUSTOM_ABYSS_KEY);
-    localStorage.setItem(key, JSON.stringify(cycle));
+    const validated = validateCustomAbyssRecord(cycle);
+    if (!validated.valid) {
+      recordStorageError('write', key, null, 'Invalid custom abyss payload rejected');
+      return false;
+    }
+    localStorage.setItem(key, JSON.stringify(validated.value));
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -708,5 +833,8 @@ export function saveCustomAbyss(cycle: AbyssCycleConfig): boolean {
   }
 }
 
-// Auto-run non-destructive migration on initialization
-migrateStorageIfNeeded();
+const initialMigrationResult = migrateStorageIfNeeded();
+
+export function getInitialMigrationResult(): MigrationResult {
+  return initialMigrationResult;
+}

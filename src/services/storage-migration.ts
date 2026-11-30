@@ -168,18 +168,40 @@ export interface MigrationResult {
   migrated: boolean;
   fromVersion: number;
   toVersion: number;
+  status?: 'up_to_date' | 'initialized' | 'migrated' | 'unsupported_future_version' | 'aborted_snapshot_quota' | 'rolled_back_on_error' | 'unavailable';
+  snapshotKey?: string;
   error?: string;
 }
 
 export function migrateStorageIfNeeded(): MigrationResult {
   try {
     if (typeof localStorage === 'undefined') {
-      return { migrated: false, fromVersion: CURRENT_SCHEMA_VERSION, toVersion: CURRENT_SCHEMA_VERSION };
+      return {
+        migrated: false,
+        fromVersion: CURRENT_SCHEMA_VERSION,
+        toVersion: CURRENT_SCHEMA_VERSION,
+        status: 'unavailable',
+      };
     }
 
     const currentVersion = getStorageSchemaVersion();
-    if (currentVersion >= CURRENT_SCHEMA_VERSION) {
-      return { migrated: false, fromVersion: currentVersion, toVersion: currentVersion };
+    if (currentVersion > CURRENT_SCHEMA_VERSION) {
+      return {
+        migrated: false,
+        fromVersion: currentVersion,
+        toVersion: CURRENT_SCHEMA_VERSION,
+        status: 'unsupported_future_version',
+        error: `Stored schema v${currentVersion} is newer than supported v${CURRENT_SCHEMA_VERSION}. Existing data was preserved unmodified.`,
+      };
+    }
+
+    if (currentVersion === CURRENT_SCHEMA_VERSION) {
+      return {
+        migrated: false,
+        fromVersion: currentVersion,
+        toVersion: currentVersion,
+        status: 'up_to_date',
+      };
     }
 
     // Check if there is existing data in localStorage
@@ -188,92 +210,114 @@ export function migrateStorageIfNeeded(): MigrationResult {
     if (!hasLegacyData) {
       // Fresh user: stamp version 2
       localStorage.setItem(SCHEMA_VERSION_KEY, String(CURRENT_SCHEMA_VERSION));
-      return { migrated: true, fromVersion: 0, toVersion: CURRENT_SCHEMA_VERSION };
+      return {
+        migrated: true,
+        fromVersion: 0,
+        toVersion: CURRENT_SCHEMA_VERSION,
+        status: 'initialized',
+      };
     }
 
-    // Step 1: Create immutable safety snapshot before migrating v1 data.
-    // Abort without mutating existing records if snapshot cannot be persisted.
-    const snapshotOk = createSafetySnapshot('celestia_backup_v1');
+    // Step 1: Validate source JSON parseability before creating snapshots or mutating keys
+    const jsonKeysToValidate = [
+      'celestia_v2_raw_weapons',
+      'celestia_v2_roster_profiles',
+      'celestia_v2_pull_budget',
+      'celestia_v2_owned_roster',
+    ];
+    for (const key of jsonKeysToValidate) {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        JSON.parse(raw);
+      }
+    }
+
+    // Step 2: Create immutable safety snapshot before migrating v1 data.
+    // Abort without mutating existing records if snapshot cannot be persisted (e.g. quota exceeded).
+    const fromVersion = currentVersion === 0 ? 1 : currentVersion;
+    const snapshotKey = 'celestia_backup_v1';
+    const snapshotOk = createSafetySnapshot(snapshotKey);
     if (!snapshotOk) {
       return {
         migrated: false,
-        fromVersion: currentVersion === 0 ? 1 : currentVersion,
+        fromVersion,
         toVersion: CURRENT_SCHEMA_VERSION,
+        status: 'aborted_snapshot_quota',
         error: 'Unable to create pre-migration safety snapshot. Migration aborted safely without modifying data.',
       };
     }
 
-    // Step 2: Normalize raw weapons in celestia_v2_raw_weapons
+    // Step 3: Normalize raw weapons in celestia_v2_raw_weapons
     const rawWeaponsJson = localStorage.getItem('celestia_v2_raw_weapons');
     if (rawWeaponsJson) {
-      try {
-        const parsedWeapons = JSON.parse(rawWeaponsJson);
-        if (Array.isArray(parsedWeapons)) {
-          const normalizedWeapons = parsedWeapons.map((w: any) => {
-            if (!w || typeof w !== 'object') return w;
-            const rawKey = w.key || w.weaponKey;
-            const canonical = resolveWeaponAlias(rawKey) || resolveWeaponAlias(w.name);
-            return {
-              ...w,
-              key: canonical?.key || rawKey,
-              name: canonical?.name || w.name,
-              rarity: canonical?.rarity || w.rarity || 4,
-            };
-          });
-          localStorage.setItem('celestia_v2_raw_weapons', JSON.stringify(normalizedWeapons));
-        }
-      } catch (err) {
-        console.warn('Failed parsing raw weapons during migration:', err);
+      const parsedWeapons = JSON.parse(rawWeaponsJson);
+      if (!Array.isArray(parsedWeapons)) {
+        throw new Error('celestia_v2_raw_weapons is not an array');
       }
+      const normalizedWeapons = parsedWeapons.map((w: any) => {
+        if (!w || typeof w !== 'object') return w;
+        const rawKey = w.key || w.weaponKey;
+        const canonical = resolveWeaponAlias(rawKey) || resolveWeaponAlias(w.name);
+        return {
+          ...w,
+          key: canonical?.key || rawKey,
+          name: canonical?.name || w.name,
+          rarity: canonical?.rarity || w.rarity || 4,
+        };
+      });
+      localStorage.setItem('celestia_v2_raw_weapons', JSON.stringify(normalizedWeapons));
     }
 
-    // Step 3: Normalize character profiles in celestia_v2_roster_profiles
+    // Step 4: Normalize character profiles in celestia_v2_roster_profiles
     const rawProfilesJson = localStorage.getItem('celestia_v2_roster_profiles');
     if (rawProfilesJson) {
-      try {
-        const parsedProfiles = JSON.parse(rawProfilesJson);
-        if (parsedProfiles && typeof parsedProfiles === 'object' && !Array.isArray(parsedProfiles)) {
-          for (const [charId, prof] of Object.entries(parsedProfiles) as [string, any][]) {
-            if (charId === '__proto__' || charId === 'constructor' || charId === 'prototype') continue;
-            if (prof?.weapon) {
-              const rawKey = prof.weapon.key || prof.weapon.weaponKey;
-              const canonical = resolveWeaponAlias(rawKey) || resolveWeaponAlias(prof.weapon.name);
-              if (canonical) {
-                prof.weapon.key = canonical.key;
-                prof.weapon.name = canonical.name;
-                prof.weapon.rarity = canonical.rarity;
-              }
-            }
-          }
-          localStorage.setItem('celestia_v2_roster_profiles', JSON.stringify(parsedProfiles));
-        }
-      } catch (err) {
-        console.warn('Failed parsing profiles during migration:', err);
+      const parsedProfiles = JSON.parse(rawProfilesJson);
+      if (!parsedProfiles || typeof parsedProfiles !== 'object' || Array.isArray(parsedProfiles)) {
+        throw new Error('celestia_v2_roster_profiles is not an object');
       }
+      for (const [charId, prof] of Object.entries(parsedProfiles) as [string, any][]) {
+        if (charId === '__proto__' || charId === 'constructor' || charId === 'prototype') continue;
+        if (prof?.weapon) {
+          const rawKey = prof.weapon.key || prof.weapon.weaponKey;
+          const canonical = resolveWeaponAlias(rawKey) || resolveWeaponAlias(prof.weapon.name);
+          if (canonical) {
+            prof.weapon.key = canonical.key;
+            prof.weapon.name = canonical.name;
+            prof.weapon.rarity = canonical.rarity;
+          }
+        }
+      }
+      localStorage.setItem('celestia_v2_roster_profiles', JSON.stringify(parsedProfiles));
     }
 
-    // Step 4: Sanitize and clamp pull budget in celestia_v2_pull_budget (preserving all M8 fields)
+    // Step 5: Sanitize and clamp pull budget in celestia_v2_pull_budget (preserving all M8 fields)
     const rawBudgetJson = localStorage.getItem('celestia_v2_pull_budget');
     if (rawBudgetJson) {
-      try {
-        const parsed = JSON.parse(rawBudgetJson);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          const sanitizedBudget = sanitizePullBudget(parsed);
-          localStorage.setItem('celestia_v2_pull_budget', JSON.stringify(sanitizedBudget));
-        }
-      } catch (err) {
-        console.warn('Failed parsing pull budget during migration:', err);
+      const parsed = JSON.parse(rawBudgetJson);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('celestia_v2_pull_budget is not an object');
+      }
+      const sanitizedBudget = sanitizePullBudget(parsed);
+      localStorage.setItem('celestia_v2_pull_budget', JSON.stringify(sanitizedBudget));
+    }
+
+    // Step 6: Validate migrated outputs are readable JSON before committing schema version 2
+    for (const key of jsonKeysToValidate) {
+      const verified = localStorage.getItem(key);
+      if (verified !== null) {
+        JSON.parse(verified);
       }
     }
 
-    // Step 5: Mark schema version as 2
-    const fromVersion = currentVersion === 0 ? 1 : currentVersion;
+    // Step 7: Commit schema version 2 only after validation succeeds
     localStorage.setItem(SCHEMA_VERSION_KEY, String(CURRENT_SCHEMA_VERSION));
 
     return {
       migrated: true,
       fromVersion,
       toVersion: CURRENT_SCHEMA_VERSION,
+      status: 'migrated',
+      snapshotKey,
     };
   } catch (e: any) {
     console.error('Storage migration failed:', e);
@@ -282,6 +326,7 @@ export function migrateStorageIfNeeded(): MigrationResult {
       migrated: false,
       fromVersion: 0,
       toVersion: CURRENT_SCHEMA_VERSION,
+      status: 'rolled_back_on_error',
       error: e?.message || 'Storage migration failed and was rolled back.',
     };
   }

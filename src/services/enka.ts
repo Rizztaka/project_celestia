@@ -1,9 +1,15 @@
+import { fetchJsonWithResilience } from './http-client';
+
 export interface EnkaFetchResult {
   success: boolean;
   nickname?: string;
   avatarIds: string[];
   unrecognizedIds?: number[];
   error?: string;
+  fetchedAt?: string;
+  source?: 'enka.network' | 'allorigins_proxy';
+  cancelled?: boolean;
+  rateLimited?: boolean;
 }
 
 // Complete Enka gameId mapping for all playable characters (including Aether & Lumine)
@@ -137,13 +143,17 @@ export const ENKA_ID_MAP: Record<number, string> = {
 /**
  * Parses raw JSON payload returned by Enka.Network API.
  */
-export function parseEnkaPayload(data: any): EnkaFetchResult {
-  if (!data || typeof data !== 'object') {
+export function parseEnkaPayload(
+  data: any,
+  meta: { fetchedAt?: string; source?: 'enka.network' | 'allorigins_proxy' } = {}
+): EnkaFetchResult {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return {
-      success: true,
+      success: false,
       nickname: 'Traveler',
       avatarIds: [],
       unrecognizedIds: [],
+      error: 'Invalid showcase payload received from Enka.',
     };
   }
 
@@ -186,61 +196,123 @@ export function parseEnkaPayload(data: any): EnkaFetchResult {
         : 'Traveler',
     avatarIds: matchedKeys,
     unrecognizedIds,
+    fetchedAt: meta.fetchedAt ?? new Date().toISOString(),
+    source: meta.source ?? 'enka.network',
   };
 }
 
-export async function fetchShowcaseFromEnka(uid: string): Promise<EnkaFetchResult> {
+export async function fetchShowcaseFromEnka(
+  uid: string,
+  options: { signal?: AbortSignal; timeoutMs?: number } = {}
+): Promise<EnkaFetchResult> {
   const cleanUid = uid.trim();
   if (!/^\d{9,10}$/.test(cleanUid)) {
-    return { success: false, avatarIds: [], unrecognizedIds: [], error: 'Invalid UID. Genshin UIDs are 9 or 10 digits.' };
-  }
-
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
-
-    const res = await fetch(`https://enka.network/api/uid/${cleanUid}`, {
-      headers: { 'User-Agent': 'Celestia-Client/2.0' },
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
-
-    if (!res.ok) {
-      if (res.status === 404) {
-        return { success: false, avatarIds: [], error: 'Player UID not found on Enka. Ensure the UID is correct.' };
-      }
-      if (res.status === 429) {
-        return { success: false, avatarIds: [], error: 'Enka rate limit reached. Please wait a moment and try again.' };
-      }
-      return { success: false, avatarIds: [], error: `Enka returned status code ${res.status}.` };
-    }
-
-    const data = await res.json();
-    return parseEnkaPayload(data);
-  } catch (err: unknown) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-
-    // If direct fetch aborted (timeout), don't retry proxy
-    if (errorMsg.includes('abort')) {
-      return { success: false, avatarIds: [], error: 'Network timed out connecting to Enka.' };
-    }
-
-    // Try fallback CORS proxy for browser environments with strict CORS policies
-    try {
-      const proxyRes = await fetch(
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://enka.network/api/uid/${cleanUid}`)}`,
-      );
-      if (proxyRes.ok) {
-        const data = await proxyRes.json();
-        return parseEnkaPayload(data);
-      }
-    } catch {
-      // Ignore proxy error and fall through to friendly error message
-    }
-
     return {
       success: false,
       avatarIds: [],
-      error: 'Could not connect directly to Enka. You can still select characters manually below!',
+      unrecognizedIds: [],
+      error: 'Invalid UID. Genshin UIDs are 9 or 10 digits.',
     };
   }
+
+  const timeoutMs = options.timeoutMs ?? 6000;
+  const directRes = await fetchJsonWithResilience(
+    `https://enka.network/api/uid/${cleanUid}`,
+    {
+      timeoutMs,
+      maxRetries: 1,
+      signal: options.signal,
+      feature: 'enka-uid-sync',
+    }
+  );
+
+  if (directRes.ok) {
+    return parseEnkaPayload(directRes.data, {
+      fetchedAt: new Date().toISOString(),
+      source: 'enka.network',
+    });
+  }
+
+  if (directRes.phase === 'cancelled') {
+    return {
+      success: false,
+      avatarIds: [],
+      cancelled: true,
+      error: 'UID synchronization was cancelled.',
+    };
+  }
+
+  if (directRes.phase === 'timeout') {
+    return {
+      success: false,
+      avatarIds: [],
+      error: 'Network timed out connecting to Enka.',
+    };
+  }
+
+  if (directRes.status === 404) {
+    return {
+      success: false,
+      avatarIds: [],
+      error: 'Player UID not found on Enka. Ensure the UID is correct.',
+    };
+  }
+
+  if (directRes.status === 429) {
+    return {
+      success: false,
+      avatarIds: [],
+      rateLimited: true,
+      error: 'Enka rate limit reached. Please wait a moment and try again.',
+    };
+  }
+
+  if (directRes.status === 424) {
+    return {
+      success: false,
+      avatarIds: [],
+      error: 'Enka game data maintenance in progress (HTTP 424). Please retry shortly.',
+    };
+  }
+
+  if (directRes.status === 400 || directRes.error.code === 'ERR_NETWORK_OFFLINE') {
+    return {
+      success: false,
+      avatarIds: [],
+      error: directRes.error.userMessage,
+    };
+  }
+
+  // Fallback CORS proxy when direct browser fetch hits CORS restrictions, honoring same timeout & signal
+  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(
+    `https://enka.network/api/uid/${cleanUid}`
+  )}`;
+  const proxyRes = await fetchJsonWithResilience(proxyUrl, {
+    timeoutMs,
+    maxRetries: 0,
+    signal: options.signal,
+    feature: 'enka-uid-proxy',
+  });
+
+  if (proxyRes.ok) {
+    return parseEnkaPayload(proxyRes.data, {
+      fetchedAt: new Date().toISOString(),
+      source: 'allorigins_proxy',
+    });
+  }
+
+  if (proxyRes.phase === 'cancelled') {
+    return {
+      success: false,
+      avatarIds: [],
+      cancelled: true,
+      error: 'UID synchronization was cancelled.',
+    };
+  }
+
+  return {
+    success: false,
+    avatarIds: [],
+    error: 'Could not connect directly to Enka. You can still select characters manually below!',
+  };
 }

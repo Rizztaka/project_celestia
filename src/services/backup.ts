@@ -130,15 +130,39 @@ export function exportAccountBackup(): CelestiaBackupData {
  * Detects if restoring this backup would overwrite an existing, different account.
  */
 export function detectAccountConflict(incoming: CelestiaBackupData): AccountConflictResult {
-  const authentic = getAuthenticAccountSummary();
-  const currentUid = authentic.uid;
   const incomingUid = (incoming.uid || '').trim();
-  const currentCharacterCount = authentic.characterCount;
   const incomingCharacterCount = Array.isArray(incoming.roster)
     ? incoming.roster.length
     : Object.keys(incoming.profiles || {}).length;
 
-  // Conflict 1: Explicit UID mismatch between active account and backup
+  // Demo backups target the isolated demo sandbox without colliding against authentic account identity
+  if (incoming.demoMode) {
+    const demoUid = isDemoModeEnabled() ? getSavedUid().trim() : '';
+    const demoCount = isDemoModeEnabled() ? getSavedRoster().length : 0;
+    if (demoUid && incomingUid && demoUid !== incomingUid) {
+      return {
+        hasConflict: true,
+        reason: 'uid_mismatch',
+        currentUid: demoUid,
+        incomingUid,
+        currentCharacterCount: demoCount,
+        incomingCharacterCount,
+      };
+    }
+    return {
+      hasConflict: false,
+      currentUid: demoUid,
+      incomingUid,
+      currentCharacterCount: demoCount,
+      incomingCharacterCount,
+    };
+  }
+
+  const authentic = getAuthenticAccountSummary();
+  const currentUid = authentic.uid;
+  const currentCharacterCount = authentic.characterCount;
+
+  // Conflict 1: Explicit UID mismatch between active authentic account and backup
   if (currentUid && incomingUid && currentUid !== incomingUid) {
     return {
       hasConflict: true,
@@ -151,13 +175,13 @@ export function detectAccountConflict(incoming: CelestiaBackupData): AccountConf
   }
 
   // Conflict 2: Active account has existing populated data (chars > 0 or UID set)
-  // and incoming backup has a different or newly introduced UID
-  if (currentCharacterCount > 0 && incomingUid && !currentUid) {
+  // and incoming backup changes UID identity (assigns a UID to unassigned data, or drops existing UID)
+  if ((currentCharacterCount > 0 && incomingUid && !currentUid) || (currentUid && !incomingUid)) {
     return {
       hasConflict: true,
       reason: 'existing_account_overwrite',
-      currentUid: '(unassigned)',
-      incomingUid,
+      currentUid: currentUid || '(unassigned)',
+      incomingUid: incomingUid || '(unassigned)',
       currentCharacterCount,
       incomingCharacterCount,
     };
@@ -650,5 +674,5 @@ export function downloadBackupFile(backupData?: CelestiaBackupData): void {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -16,6 +16,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { LazyCharacterDetailModal, preloadCharacterDetailModal } from './LazyCharacterDetailModal';
+import { FeatureErrorBoundary } from './FeatureErrorBoundary';
 import { CharacterCard } from './CharacterCard';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
@@ -365,6 +366,7 @@ interface RosterViewProps {
   onToggleDemoMode?: (enabled: boolean) => void;
   onResetAccount?: () => void;
   onRestoreAccount?: () => void;
+  evaluatedAt?: string;
 }
 
 export const RosterView: React.FC<RosterViewProps> = ({
@@ -382,6 +384,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onToggleDemoMode,
   onResetAccount,
   onRestoreAccount,
+  evaluatedAt,
 }) => {
   const [filterOwnership, setFilterOwnership] = useState<OwnershipFilter>('all');
   const [filterElement, setFilterElement] = useState<'All' | Element>('All');
@@ -394,6 +397,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
   const [isGoodModalOpen, setIsGoodModalOpen] = useState<boolean>(false);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState<boolean>(false);
+  const [confirmSelectAllOpen, setConfirmSelectAllOpen] = useState<boolean>(false);
+  const [previousRosterUndo, setPreviousRosterUndo] = useState<string[] | null>(null);
 
   const ownedSet = useMemo(() => new Set(ownedIds), [ownedIds]);
 
@@ -531,7 +536,14 @@ export const RosterView: React.FC<RosterViewProps> = ({
 
           <button
             type="button"
-            onClick={() => onSetRoster(CHARACTERS.map((c) => c.id))}
+            onClick={() => {
+              if (ownedIds.length === 0) {
+                setPreviousRosterUndo([]);
+                onSetRoster(CHARACTERS.map((c) => c.id));
+              } else {
+                setConfirmSelectAllOpen(true);
+              }
+            }}
             className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#1a1e2e] text-zinc-200 text-xs font-semibold hover:bg-[#252b42] border border-[#323954] transition-colors cursor-pointer"
           >
             Select All ({CHARACTERS.length})
@@ -564,6 +576,63 @@ export const RosterView: React.FC<RosterViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Bulk Select All Confirmation & Undo Safety Bar */}
+      {confirmSelectAllOpen && (
+        <div className="bg-amber-950/60 border border-amber-500/45 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div role="alert" className="text-amber-100">
+            Mark all {CHARACTERS.length} characters as owned? Existing custom builds remain intact, and you can undo immediately.
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setConfirmSelectAllOpen(false)}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-200 font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPreviousRosterUndo([...ownedIds]);
+                setConfirmSelectAllOpen(false);
+                onSetRoster(CHARACTERS.map((c) => c.id));
+              }}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#d4af37] hover:bg-[#e5c14d] text-[#0a0b0e] font-bold cursor-pointer"
+            >
+              Confirm Select All
+            </button>
+          </div>
+        </div>
+      )}
+
+      {previousRosterUndo !== null && (
+        <div className="bg-[#161a29] border border-[#323954] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span role="status" className="text-zinc-200">
+            All {CHARACTERS.length} characters selected. Previous roster had {previousRosterUndo.length} characters.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onSetRoster(previousRosterUndo);
+                setPreviousRosterUndo(null);
+              }}
+              className="min-h-[36px] px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold cursor-pointer"
+            >
+              Undo Select All
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviousRosterUndo(null)}
+              aria-label="Dismiss undo notice"
+              className="min-w-[32px] min-h-[32px] rounded-lg text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Onboarding Empty Roster Banner */}
       {ownedIds.length === 0 && !isDemoMode && (
@@ -883,48 +952,63 @@ export const RosterView: React.FC<RosterViewProps> = ({
         weapons={weapons}
         onUpdateWeapons={onUpdateWeapons}
         onSelectCharacter={setSelectedCharacter}
+        evaluatedAt={evaluatedAt}
       />
 
       {/* Universal GOOD Format Import/Export Modal */}
       {isGoodModalOpen && (
-        <Suspense fallback={null}>
-          <LazyGoodImportExportModal
-            isOpen={isGoodModalOpen}
-            onClose={() => setIsGoodModalOpen(false)}
-            profiles={profiles}
-            weapons={weapons}
-            onImportSuccess={(newProfiles, msg, importedWeapons) => {
-              if (onImportProfiles) {
-                onImportProfiles(newProfiles, msg, importedWeapons);
-              }
-            }}
-          />
-        </Suspense>
+        <FeatureErrorBoundary
+          feature="good-import-export-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open GOOD Import/Export"
+          onClose={() => setIsGoodModalOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <LazyGoodImportExportModal
+              isOpen={isGoodModalOpen}
+              onClose={() => setIsGoodModalOpen(false)}
+              profiles={profiles}
+              weapons={weapons}
+              onImportSuccess={(newProfiles, msg, importedWeapons) => {
+                if (onImportProfiles) {
+                  onImportProfiles(newProfiles, msg, importedWeapons);
+                }
+              }}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
       )}
 
       {/* Celestia Native Account Backup & Restore Modal */}
       {isBackupModalOpen && (
-        <Suspense fallback={null}>
-          <LazyAccountBackupModal
-            isOpen={isBackupModalOpen}
-            onClose={() => setIsBackupModalOpen(false)}
-            onRestoreSuccess={() => {
-              if (onRestoreAccount) {
-                onRestoreAccount();
-              } else if (
-                typeof window !== 'undefined' &&
-                window.location &&
-                typeof window.location.reload === 'function'
-              ) {
-                try {
-                  window.location.reload();
-                } catch {
-                  // Ignore in environments where reload is unavailable
+        <FeatureErrorBoundary
+          feature="account-backup-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open Account Backup"
+          onClose={() => setIsBackupModalOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <LazyAccountBackupModal
+              isOpen={isBackupModalOpen}
+              onClose={() => setIsBackupModalOpen(false)}
+              onRestoreSuccess={() => {
+                if (onRestoreAccount) {
+                  onRestoreAccount();
+                } else if (
+                  typeof window !== 'undefined' &&
+                  window.location &&
+                  typeof window.location.reload === 'function'
+                ) {
+                  try {
+                    window.location.reload();
+                  } catch {
+                    // Ignore in environments where reload is unavailable
+                  }
                 }
-              }
-            }}
-          />
-        </Suspense>
+              }}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
       )}
 
       {/* Accessible Account Reset Confirmation Dialog */}

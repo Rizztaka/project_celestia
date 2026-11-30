@@ -1,5 +1,6 @@
 import React from 'react';
-import { Sparkles, Users, Compass, ShieldCheck, PieChart, RefreshCw, Swords } from 'lucide-react';
+import { Sparkles, Users, Compass, ShieldCheck, PieChart, RefreshCw, Swords, WifiOff } from 'lucide-react';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 interface NavbarProps {
   activeTab: string;
@@ -32,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   isTabPending = false,
   pendingTab,
 }) => {
+  const isOnline = useOnlineStatus();
   const tabs = [
     { id: 'teams', label: 'Best Teams', shortLabel: 'Teams', icon: Sparkles },
     { id: 'pulls', label: 'Pull Advisor', shortLabel: 'Pulls', icon: Compass },
@@ -62,7 +64,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Logo */}
             <button
               type="button"
-              aria-label="Celestia Home"
               className="order-1 flex items-center gap-2 sm:gap-2.5 cursor-pointer shrink-0 text-left bg-transparent border-0 p-1 -ml-1 rounded-lg min-h-[44px] lg:min-h-0"
               onClick={() => setActiveTab('teams')}
             >
@@ -79,6 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   Speed · Accuracy
                 </span>
               </div>
+              <span className="sr-only"> Home</span>
             </button>
 
             {/* Desktop Navigation Tabs */}
@@ -116,7 +118,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={() => onToggleDemoMode(!isDemoMode)}
-                  aria-label={`Demo Mode ${isDemoMode ? 'ON' : 'OFF'}`}
                   aria-pressed={isDemoMode}
                   className={`min-h-[40px] lg:min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border shadow-sm shrink-0 ${
                     isDemoMode
@@ -143,6 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     {isDemoMode ? 'ON' : 'OFF'}
                   </span>
+                  <span className="sr-only"> (Demo Mode)</span>
                 </button>
               )}
 
@@ -150,11 +152,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenArmory}
-                  aria-label="Armory"
                   className="min-h-[40px] lg:min-h-[36px] bg-[#181c2c] hover:bg-[#22273e] text-zinc-200 hover:text-[#f3cf58] border border-[#2c334d] hover:border-[#d4af37]/50 px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
                   title="Armory & Weapon Conflict Resolver"
                 >
                   <Swords className="w-3.5 h-3.5 text-[#d4af37]" aria-hidden="true" />
+                  <span className="sr-only sm:hidden">Armory </span>
                   <span className="hidden sm:inline">Armory</span>
                   {weaponCount !== undefined && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#272e48] text-amber-200 font-mono">
@@ -186,10 +188,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
               <button
                 type="submit"
-                disabled={isSyncing || !uid.trim()}
+                disabled={!isOnline || isSyncing || !uid.trim()}
                 aria-label="Sync Showcase"
                 className="min-h-[40px] lg:min-h-[36px] min-w-[44px] bg-[#1c2030] hover:bg-[#252b42] text-[#f3cf58] border border-[#d4af37]/50 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
-                title="Sync public showcase from Enka (adds newly seen characters without overwriting your customized builds)"
+                title={
+                  !isOnline
+                    ? 'Offline: showcase sync unavailable (local data and calculators remain available)'
+                    : 'Sync public showcase from Enka (adds newly seen characters without overwriting your customized builds)'
+                }
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin motion-reduce:animate-none' : ''}`}
@@ -200,6 +206,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </form>
           </div>
         </div>
+        {!isOnline && (
+          <div
+            role="status"
+            className="bg-amber-950/75 border-t border-amber-500/35 px-3 py-1.5 text-[11px] text-amber-100 flex items-center justify-center gap-2"
+          >
+            <WifiOff className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+            <span>
+              Offline Mode — Saved roster, artifacts, teams, and local calculators remain available; online showcase sync is paused.
+            </span>
+          </div>
+        )}
       </header>
 
       {/* Mobile Bottom Tab Bar (thumb-friendly, >= 48px touch targets, safe-area aware) */}
@@ -217,7 +234,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                aria-label={tab.label}
+                aria-label={
+                  tab.shortLabel === tab.label
+                    ? tab.label
+                    : `${tab.shortLabel} (${tab.label})`
+                }
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                   isActive ? 'text-[#f3cf58] font-bold' : 'text-zinc-400 hover:text-zinc-200'

@@ -7,7 +7,10 @@ import type {
   OwnedWeapon,
 } from '../types/genshin';
 import { getWeaponByKey } from '../data/weapons';
+import { CANONICAL_CHARACTER_IDS } from '../data/character-ids';
 import { validateGoodArtifact } from '../engines/artifact-validator';
+
+export const MAX_GOOD_JSON_BYTES = 10 * 1024 * 1024;
 
 // Common prepositions and conjunctions to keep lowercase in Genshin weapon names
 const LOWERCASE_WORDS = new Set(['of', 'the', 'in', 'for', 'and', 'to']);
@@ -43,6 +46,14 @@ export function parseGOODJSON(jsonString: string): {
     return { success: false, error: 'Empty JSON input.' };
   }
 
+  const byteSize = new TextEncoder().encode(jsonString).length;
+  if (byteSize > MAX_GOOD_JSON_BYTES) {
+    return {
+      success: false,
+      error: 'GOOD file exceeds the 10 MB safety limit. Trim unused records and retry.',
+    };
+  }
+
   let parsed: any;
   try {
     parsed = JSON.parse(jsonString);
@@ -51,7 +62,7 @@ export function parseGOODJSON(jsonString: string): {
     return { success: false, error: `Invalid JSON syntax: ${msg}` };
   }
 
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     return { success: false, error: 'Malformed JSON payload (expected an object).' };
   }
 
@@ -79,11 +90,31 @@ export interface GOODMapResult {
   profiles: Record<string, OwnedCharacterProfile>;
   rawWeapons: OwnedWeapon[];
   rawArtifacts: any[];
+  rejectedCharacters?: string[];
+  rejectedArtifactsCount?: number;
   summary: {
     importedCharacters: number;
     importedWeapons: number;
     importedArtifacts: number;
+    rejectedCharacters?: number;
+    rejectedArtifacts?: number;
+    duplicateCharacters?: number;
   };
+}
+
+export interface GOODImportDiffPreview {
+  mode: 'merge' | 'replace';
+  newCharacters: number;
+  updatedCharacters: number;
+  unchangedCharacters: number;
+  rejectedCharacters: string[];
+  removedCharacters: number;
+  newWeapons: number;
+  updatedWeapons: number;
+  newArtifacts: number;
+  updatedArtifacts: number;
+  replacedArtifacts: number;
+  preservedSummary: string;
 }
 
 /**
@@ -95,14 +126,22 @@ export function mapGOODToCelestiaProfiles(good: GOODData): GOODMapResult {
   const characters = good.characters || [];
   const weapons = good.weapons || [];
   const rawArtifacts: any[] = [];
+  const rejectedCharacters: string[] = [];
+  let rejectedArtifactsCount = 0;
+  let duplicateCharacters = 0;
+
   if (Array.isArray(good.artifacts)) {
     for (const art of good.artifacts) {
-      if (!art || typeof art !== 'object') continue;
+      if (!art || typeof art !== 'object') {
+        rejectedArtifactsCount++;
+        continue;
+      }
       const res = validateGoodArtifact(art);
       if (res.isValid && res.sanitizedPiece) {
         rawArtifacts.push(res.sanitizedPiece);
+      } else {
+        rejectedArtifactsCount++;
       }
-      // Corrupted / impossible artifacts failing game invariants are filtered out
     }
   }
   const rawWeapons: OwnedWeapon[] = [];
@@ -119,10 +158,11 @@ export function mapGOODToCelestiaProfiles(good: GOODData): GOODMapResult {
     const name = dbWeapon?.name || formatWeaponKeyToName(cleanKey);
     const level = Math.max(1, Math.min(90, Math.floor(Number(w.level) || 1)));
     const refinement = Math.max(1, Math.min(5, Math.floor(Number(w.refinement) || 1)));
-    const location =
+    const rawLoc =
       w.location && typeof w.location === 'string' && w.location.trim().length > 0
         ? w.location.trim()
         : undefined;
+    const location = rawLoc && CANONICAL_CHARACTER_IDS.has(rawLoc) ? rawLoc : undefined;
 
     const ownedWeapon: OwnedWeapon = {
       id: `${cleanKey}_${idx}`,
@@ -148,6 +188,13 @@ export function mapGOODToCelestiaProfiles(good: GOODData): GOODMapResult {
     if (!char.key || typeof char.key !== 'string') continue;
     const key = char.key.trim();
     if (!key) continue;
+    if (!CANONICAL_CHARACTER_IDS.has(key)) {
+      rejectedCharacters.push(key);
+      continue;
+    }
+    if (profiles[key]) {
+      duplicateCharacters++;
+    }
 
     const level = Math.max(1, Math.min(90, Math.floor(Number(char.level) || 1)));
     const constellation = Math.max(0, Math.min(6, Math.floor(Number(char.constellation) || 0)));
@@ -175,9 +222,9 @@ export function mapGOODToCelestiaProfiles(good: GOODData): GOODMapResult {
       ascension,
       talents: char.talent
         ? {
-            auto: Math.max(1, Math.min(10, Math.floor(Number(char.talent.auto) || 1))),
-            skill: Math.max(1, Math.min(10, Math.floor(Number(char.talent.skill) || 1))),
-            burst: Math.max(1, Math.min(10, Math.floor(Number(char.talent.burst) || 1))),
+            auto: Math.max(1, Math.min(15, Math.floor(Number(char.talent.auto) || 1))),
+            skill: Math.max(1, Math.min(15, Math.floor(Number(char.talent.skill) || 1))),
+            burst: Math.max(1, Math.min(15, Math.floor(Number(char.talent.burst) || 1))),
           }
         : undefined,
       weapon,
@@ -188,10 +235,15 @@ export function mapGOODToCelestiaProfiles(good: GOODData): GOODMapResult {
     profiles,
     rawWeapons,
     rawArtifacts,
+    rejectedCharacters,
+    rejectedArtifactsCount,
     summary: {
       importedCharacters: Object.keys(profiles).length,
       importedWeapons: equippedWeaponCount,
       importedArtifacts: rawArtifacts.length,
+      rejectedCharacters: rejectedCharacters.length,
+      rejectedArtifacts: rejectedArtifactsCount,
+      duplicateCharacters,
     },
   };
 }
@@ -258,6 +310,120 @@ export function mergeWeapons(
   }
 
   return merged;
+}
+
+function getArtifactSignature(art: any): string {
+  if (typeof art?.id === 'string' && art.id.trim()) {
+    return `id:${art.id.trim()}`;
+  }
+  const subs = Array.isArray(art?.substats)
+    ? art.substats.map((s: any) => `${s?.key}:${s?.value}`).join(',')
+    : '';
+  return `${art?.setKey ?? ''}|${art?.slotKey ?? ''}|${art?.level ?? ''}|${art?.rarity ?? ''}|${art?.mainStatKey ?? ''}|${art?.location ?? ''}|${subs}`;
+}
+
+/**
+ * Merges incoming GOOD artifacts with existing stored artifacts.
+ * In merge mode, retains unrelated local/manual artifacts and updates matching signatures.
+ */
+export function mergeArtifacts(
+  existing: any[],
+  incoming: any[],
+  overwriteAll: boolean
+): any[] {
+  if (overwriteAll) {
+    return [...incoming];
+  }
+
+  const bySignature = new Map<string, number>();
+  const merged = [...existing];
+  for (let i = 0; i < merged.length; i++) {
+    bySignature.set(getArtifactSignature(merged[i]), i);
+  }
+
+  for (const item of incoming) {
+    const sig = getArtifactSignature(item);
+    const existingIdx = bySignature.get(sig);
+    if (existingIdx !== undefined) {
+      merged[existingIdx] = item;
+    } else {
+      bySignature.set(sig, merged.length);
+      merged.push(item);
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * Computes a pre-apply diff preview between existing account state and an incoming GOOD map result.
+ */
+export function computeGOODImportDiff(
+  existingState: {
+    profiles: Record<string, OwnedCharacterProfile>;
+    weapons: OwnedWeapon[];
+    artifacts: any[];
+  },
+  incoming: GOODMapResult,
+  overwriteAll: boolean
+): GOODImportDiffPreview {
+  let newCharacters = 0;
+  let updatedCharacters = 0;
+  let unchangedCharacters = 0;
+
+  for (const [id, prof] of Object.entries(incoming.profiles)) {
+    const cur = existingState.profiles[id];
+    if (!cur) {
+      newCharacters++;
+    } else if (JSON.stringify(cur) === JSON.stringify(prof)) {
+      unchangedCharacters++;
+    } else {
+      updatedCharacters++;
+    }
+  }
+
+  const removedCharacters = overwriteAll
+    ? Object.keys(existingState.profiles).filter((id) => !incoming.profiles[id]).length
+    : 0;
+
+  const existingWeaponIds = new Set(existingState.weapons.map((w) => w.id));
+  let newWeapons = 0;
+  let updatedWeapons = 0;
+  for (const w of incoming.rawWeapons) {
+    if (existingWeaponIds.has(w.id)) updatedWeapons++;
+    else newWeapons++;
+  }
+
+  const existingArtifactSigs = new Set(existingState.artifacts.map(getArtifactSignature));
+  let newArtifacts = 0;
+  let updatedArtifacts = 0;
+  for (const art of incoming.rawArtifacts) {
+    if (existingArtifactSigs.has(getArtifactSignature(art))) updatedArtifacts++;
+    else newArtifacts++;
+  }
+
+  const replacedArtifacts = overwriteAll
+    ? existingState.artifacts.filter(
+        (art) => !incoming.rawArtifacts.some((inc) => getArtifactSignature(inc) === getArtifactSignature(art))
+      ).length
+    : 0;
+
+  return {
+    mode: overwriteAll ? 'replace' : 'merge',
+    newCharacters,
+    updatedCharacters,
+    unchangedCharacters,
+    rejectedCharacters: incoming.rejectedCharacters ?? [],
+    removedCharacters,
+    newWeapons,
+    updatedWeapons,
+    newArtifacts,
+    updatedArtifacts,
+    replacedArtifacts,
+    preservedSummary: overwriteAll
+      ? 'Replace clears unmentioned roster/armory/artifacts; pull budget, UID, and Abyss settings remain preserved.'
+      : 'Merge preserves existing unmentioned characters, custom weapons/artifacts, pull budget, UID, and Abyss settings.',
+  };
 }
 
 /**

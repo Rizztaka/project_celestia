@@ -24,9 +24,10 @@ import {
   type ValidationResult,
   type AccountConflictResult,
 } from '../services/backup';
-import { isDemoModeEnabled, isStorageAvailable, getLastStorageErrorInfo } from '../services/storage';
+import { isDemoModeEnabled, isStorageAvailable, getLastStorageErrorInfo, resetAccountData, type ResetScope } from '../services/storage';
 import { formatGameVersion, CURRENT_GAME_VERSION } from '../data/game-version';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
+import { DiagnosticsPanel } from './DiagnosticsPanel';
 
 interface AccountBackupModalProps {
   isOpen: boolean;
@@ -187,6 +188,13 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
   const handleRollback = () => {
     const ok = rollbackPreRestoreBackup();
     if (ok) {
+      try {
+        localStorage.removeItem('celestia_backup_pre_restore');
+      } catch {
+        // ignore cleanup error
+      }
+      setHasRollbackAvailable(false);
+      setLastBackupMeta(getLastBackupMeta());
       setStatusMessage({
         type: 'success',
         text: 'Successfully rolled back to the pre-restore state.',
@@ -198,6 +206,23 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
       setStatusMessage({
         type: 'error',
         text: 'Failed to rollback: pre-restore snapshot not found.',
+      });
+    }
+  };
+
+  const handleScopedReset = (scope: ResetScope, label: string) => {
+    const ok = resetAccountData(scope);
+    if (ok) {
+      setLastBackupMeta(getLastBackupMeta());
+      setStatusMessage({
+        type: 'success',
+        text: `${label} cleared without affecting unrelated data.`,
+      });
+      onRestoreSuccess?.();
+    } else {
+      setStatusMessage({
+        type: 'error',
+        text: `Failed to clear ${label.toLowerCase()}. Browser storage may be restricted.`,
       });
     }
   };
@@ -410,9 +435,42 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
                   <span>Download Celestia Backup (.json)</span>
                 </button>
                 <p className="text-xs text-zinc-400 text-center">
-                  Saves a timestamped, validated JSON file to your local device.
+                  Local browser storage is device-local only; game UIDs are showcase lookup IDs, not authentication.
                 </p>
               </div>
+
+              {/* Scoped Data Removal */}
+              <div className="p-4 rounded-xl bg-[#141624] border border-[#23283e] space-y-2.5">
+                <h4 className="text-xs font-semibold text-zinc-200">Scoped Data Removal (Targeted Cleanup):</h4>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  Clear a single cached domain in the active namespace without wiping your entire profile.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleScopedReset('cached_uid_metadata', 'Saved UID metadata')}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-xs text-zinc-200 cursor-pointer"
+                  >
+                    Clear UID Cache
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleScopedReset('preferences', 'Pull budget & Abyss preferences')}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-xs text-zinc-200 cursor-pointer"
+                  >
+                    Reset Preferences Only
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleScopedReset('selected_profile_roster', 'Active roster & inventory')}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/50 border border-rose-500/35 text-xs text-rose-200 cursor-pointer"
+                  >
+                    Clear Roster &amp; Items
+                  </button>
+                </div>
+              </div>
+
+              <DiagnosticsPanel />
             </div>
           )}
 

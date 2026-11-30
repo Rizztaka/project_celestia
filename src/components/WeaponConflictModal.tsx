@@ -15,6 +15,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
+import { ResilientImage } from './ResilientImage';
 
 interface WeaponConflictModalProps {
   isOpen: boolean;
@@ -914,13 +915,18 @@ export const WeaponConflictModal: React.FC<WeaponConflictModalProps> = ({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
                             {dbWeapon?.icon ? (
-                              <img
+                              <ResilientImage
                                 src={dbWeapon.icon}
                                 alt=""
                                 loading="lazy"
                                 decoding="async"
                                 referrerPolicy="no-referrer"
                                 className="w-10 h-10 rounded-lg bg-[#1a1e2e] object-contain p-0.5 border border-[#2c334d] shrink-0"
+                                fallback={
+                                  <div className="w-10 h-10 rounded-lg bg-[#1a1e2e] flex items-center justify-center text-[#d4af37] border border-[#2c334d] shrink-0">
+                                    <Swords className="w-5 h-5" aria-hidden="true" />
+                                  </div>
+                                }
                               />
                             ) : (
                               <div className="w-10 h-10 rounded-lg bg-[#1a1e2e] flex items-center justify-center text-[#d4af37] border border-[#2c334d] shrink-0">

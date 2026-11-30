@@ -2,19 +2,24 @@ import React, { useState, useEffect, useMemo, useTransition, useRef, useCallback
 import { Navbar } from './components/Navbar';
 import { ViewSkeleton } from './components/skeletons/ViewSkeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FeatureErrorBoundary } from './components/FeatureErrorBoundary';
+import { subscribeToGlobalErrors } from './services/global-error-handler';
+import { recordDiagnostic } from './services/diagnostics';
+import { normalizeError } from './services/error-service';
 import {
   getSavedProfiles,
-  saveProfiles,
+  saveProfilesResult,
   getSavedUid,
   saveUid,
   getSavedWeapons,
-  saveWeapons,
+  saveWeaponsResult,
   isDemoModeEnabled,
   setDemoModeEnabled,
   resetAccountData,
   isStorageAvailable,
-  getLastStorageErrorInfo,
+  getInitialMigrationResult,
 } from './services/storage';
+import { mapStorageErrorToAppError } from './services/error-service';
 import { fetchShowcaseFromEnka } from './services/enka';
 import type { OwnedCharacterProfile, OwnedWeapon } from './types/genshin';
 import { resolveWeaponAlias, normalizeWeaponKey } from './data/weapon-aliases';
@@ -35,6 +40,11 @@ function createRetryableLazy<T extends React.ComponentType<any>>(
             if (attempts <= maxRetries) {
               setTimeout(attempt, 500 * attempts);
             } else {
+              const appError = normalizeError(err, {
+                feature: 'lazy-view-loader',
+                fallbackCode: 'ERR_APP_CHUNK_LOAD',
+              });
+              recordDiagnostic(appError, 'internal');
               reject(err);
             }
           });
@@ -113,9 +123,26 @@ export const App: React.FC = () => {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [storageWarning, setStorageWarning] = useState<{
+    message: string;
+    canExportBackup: boolean;
+  } | null>(null);
 
   const notificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const skipNextPersistRef = useRef<boolean>(false);
+  const profilesRef = useRef<Record<string, OwnedCharacterProfile>>(profiles);
+  const weaponsRef = useRef<OwnedWeapon[]>(weapons);
+  const syncControllerRef = useRef<AbortController | null>(null);
+  const syncOpIdRef = useRef<number>(0);
+  const rosterRevisionRef = useRef<number>(0);
+  const isDemoModeRef = useRef<boolean>(isDemoMode);
+  const uidRef = useRef<string>(uid);
+
+  useEffect(() => {
+    profilesRef.current = profiles;
+    weaponsRef.current = weapons;
+    isDemoModeRef.current = isDemoMode;
+    uidRef.current = uid;
+  }, [profiles, weapons, isDemoMode, uid]);
 
   const dismissNotification = useCallback(() => {
     if (notificationTimerRef.current) {
@@ -144,17 +171,37 @@ export const App: React.FC = () => {
       if (notificationTimerRef.current) {
         clearTimeout(notificationTimerRef.current);
       }
+      syncControllerRef.current?.abort();
     };
   }, []);
 
-  // Probe storage availability on initialization and warn if blocked
   useEffect(() => {
-    if (!isStorageAvailable()) {
+    return subscribeToGlobalErrors((appError) => {
       showNotification(
         'error',
-        'Browser storage is unavailable or restricted. Account changes will not persist across browser restarts.',
-        7500
+        `${appError.userMessage} (${appError.code})`,
+        6500
       );
+    });
+  }, [showNotification]);
+
+  // Probe storage availability and migration health on initialization
+  useEffect(() => {
+    const migration = getInitialMigrationResult();
+    if (migration.error && migration.status !== 'up_to_date' && migration.status !== 'initialized') {
+      setStorageWarning({
+        message: migration.error,
+        canExportBackup: true,
+      });
+    }
+    if (!isStorageAvailable()) {
+      const msg =
+        'Browser storage is unavailable or restricted. Account changes remain in memory for this session only — export a backup to avoid losing changes.';
+      setStorageWarning({
+        message: msg,
+        canExportBackup: true,
+      });
+      showNotification('error', msg, 7500);
     }
   }, [showNotification]);
 
@@ -184,90 +231,127 @@ export const App: React.FC = () => {
     RosterView.reset();
   };
 
+  const commitProfilesSync = useCallback(
+    (
+      nextProfiles: Record<string, OwnedCharacterProfile>,
+      clearWarningOnSuccess = true
+    ): boolean => {
+      rosterRevisionRef.current += 1;
+      profilesRef.current = nextProfiles;
+      setProfiles(nextProfiles);
+
+      const write = saveProfilesResult(nextProfiles);
+      if (!write.ok) {
+        const mapped = write.error
+          ? mapStorageErrorToAppError(write.error, 'persistence-profiles')
+          : null;
+        if (mapped) {
+          recordDiagnostic(mapped, 'storage');
+        }
+        const msg =
+          write.error?.code === 'QUOTA_EXCEEDED'
+            ? 'Storage quota exceeded: character profiles could not be saved to browser storage. Export a backup now.'
+            : 'Browser storage unavailable: character changes exist in memory only.';
+        setStorageWarning({ message: msg, canExportBackup: true });
+        showNotification('error', msg, 6500);
+        return false;
+      }
+      if (clearWarningOnSuccess) {
+        setStorageWarning(null);
+      }
+      return true;
+    },
+    [showNotification]
+  );
+
+  const commitWeaponsSync = useCallback(
+    (nextWeapons: OwnedWeapon[], clearWarningOnSuccess = true): boolean => {
+      weaponsRef.current = nextWeapons;
+      setWeapons(nextWeapons);
+
+      const write = saveWeaponsResult(nextWeapons);
+      if (!write.ok) {
+        const mapped = write.error
+          ? mapStorageErrorToAppError(write.error, 'persistence-weapons')
+          : null;
+        if (mapped) {
+          recordDiagnostic(mapped, 'storage');
+        }
+        const msg =
+          write.error?.code === 'QUOTA_EXCEEDED'
+            ? 'Storage quota exceeded: weapons armory could not be saved to browser storage. Export a backup now.'
+            : 'Browser storage unavailable: weapon changes exist in memory only.';
+        setStorageWarning({ message: msg, canExportBackup: true });
+        showNotification('error', msg, 6500);
+        return false;
+      }
+      if (clearWarningOnSuccess) {
+        setStorageWarning(null);
+      }
+      return true;
+    },
+    [showNotification]
+  );
+
   const handleRestoreAccount = () => {
-    skipNextPersistRef.current = true;
-    setProfiles(getSavedProfiles());
-    setWeapons(getSavedWeapons());
-    setIsDemoMode(isDemoModeEnabled());
-    setUidState(getSavedUid());
+    const nextProfiles = getSavedProfiles();
+    const nextWeapons = getSavedWeapons();
+    const nextDemo = isDemoModeEnabled();
+    const nextUid = getSavedUid();
+    profilesRef.current = nextProfiles;
+    weaponsRef.current = nextWeapons;
+    isDemoModeRef.current = nextDemo;
+    uidRef.current = nextUid;
+    setProfiles(nextProfiles);
+    setWeapons(nextWeapons);
+    setIsDemoMode(nextDemo);
+    setUidState(nextUid);
     setNamespaceVersion((v) => v + 1);
+    setStorageWarning(null);
     handleResetViews();
   };
 
   // Derived owned character IDs list
   const ownedIds = useMemo(() => Object.keys(profiles), [profiles]);
-
-  // Sync roster profiles & legacy list to localStorage with error handling
-  useEffect(() => {
-    if (skipNextPersistRef.current) return;
-    if (!isStorageAvailable()) return;
-    const ok = saveProfiles(profiles);
-    if (!ok) {
-      const err = getLastStorageErrorInfo();
-      showNotification(
-        'error',
-        err?.code === 'QUOTA_EXCEEDED'
-          ? 'Storage quota exceeded: character profiles could not be saved to your browser.'
-          : 'Storage write failed: character profiles could not be saved.',
-        6000
-      );
-    }
-  }, [profiles, showNotification]);
-
-  // Sync weapons bag to localStorage with error handling
-  useEffect(() => {
-    if (skipNextPersistRef.current) {
-      skipNextPersistRef.current = false;
-      return;
-    }
-    if (!isStorageAvailable()) return;
-    const ok = saveWeapons(weapons);
-    if (!ok) {
-      const err = getLastStorageErrorInfo();
-      showNotification(
-        'error',
-        err?.code === 'QUOTA_EXCEEDED'
-          ? 'Storage quota exceeded: weapons armory could not be saved to your browser.'
-          : 'Storage write failed: weapons armory could not be saved.',
-        6000
-      );
-    }
-  }, [weapons, showNotification]);
+  const sessionEvaluatedAt = useMemo(() => {
+    const now = new Date();
+    return Number.isNaN(now.getTime()) ? undefined : now.toISOString().slice(0, 10);
+  }, []);
 
   const handleUpdateWeapons = (newWeapons: OwnedWeapon[]) => {
-    setWeapons(newWeapons);
-    const ok = saveWeapons(newWeapons);
-    if (!ok) {
-      showNotification('error', 'Failed to save updated weapons to storage.');
-    }
+    commitWeaponsSync(newWeapons);
   };
 
   const handleToggleDemoMode = (enable: boolean) => {
-    skipNextPersistRef.current = true;
+    syncControllerRef.current?.abort();
+    syncControllerRef.current = null;
+    syncOpIdRef.current += 1;
+    setIsSyncing(false);
+
     const ok = setDemoModeEnabled(enable);
     if (!ok) {
       showNotification('error', 'Unable to toggle Demo Mode due to storage restrictions.');
       return;
     }
+    isDemoModeRef.current = enable;
     setIsDemoMode(enable);
     setNamespaceVersion((v) => v + 1);
+    const nextProfs = getSavedProfiles();
+    const nextWeps = getSavedWeapons();
+    const nextUid = getSavedUid();
+    profilesRef.current = nextProfs;
+    weaponsRef.current = nextWeps;
+    uidRef.current = nextUid;
+    setProfiles(nextProfs);
+    setWeapons(nextWeps);
+    setUidState(nextUid);
+    setStorageWarning(null);
     if (enable) {
-      const demoProfs = getSavedProfiles();
-      const demoWeps = getSavedWeapons();
-      setProfiles(demoProfs);
-      setWeapons(demoWeps);
-      setUidState(getSavedUid());
       showNotification(
         'success',
         'Demo Mode enabled. You are exploring an isolated sandbox — your real account data is preserved.'
       );
     } else {
-      // Disabling demo mode switches back to authentic account without modifying or wiping real records
-      const realProfs = getSavedProfiles();
-      const realWeps = getSavedWeapons();
-      setProfiles(realProfs);
-      setWeapons(realWeps);
-      setUidState(getSavedUid());
       showNotification(
         'success',
         'Demo Mode disabled. Switched back to your authentic account data.'
@@ -276,13 +360,22 @@ export const App: React.FC = () => {
   };
 
   const handleResetAccount = () => {
-    skipNextPersistRef.current = true;
+    syncControllerRef.current?.abort();
+    syncControllerRef.current = null;
+    syncOpIdRef.current += 1;
+    setIsSyncing(false);
+
     resetAccountData();
+    isDemoModeRef.current = false;
+    uidRef.current = '';
     setIsDemoMode(false);
+    profilesRef.current = {};
+    weaponsRef.current = [];
     setProfiles({});
     setWeapons([]);
     setUidState('');
     setNamespaceVersion((v) => v + 1);
+    setStorageWarning(null);
     handleResetViews();
     showNotification(
       'success',
@@ -291,6 +384,7 @@ export const App: React.FC = () => {
   };
 
   const handleSetUid = (newUid: string) => {
+    uidRef.current = newUid;
     setUidState(newUid);
     const ok = saveUid(newUid);
     if (!ok) {
@@ -299,65 +393,81 @@ export const App: React.FC = () => {
   };
 
   const handleToggleOwned = (id: string) => {
-    setProfiles((prev) => {
-      const next = { ...prev };
-      if (next[id]) {
-        delete next[id];
-        // Unequip weapon into bag if character is removed
-        setWeapons((wPrev) =>
-          wPrev.map((w) => (w.location === id ? { ...w, location: undefined } : w))
-        );
-      } else {
-        next[id] = { id, level: 90, constellation: 0 };
+    const prev = profilesRef.current;
+    const next = { ...prev };
+    if (next[id]) {
+      delete next[id];
+      const nextWeapons = weaponsRef.current.map((w) =>
+        w.location === id ? { ...w, location: undefined } : w
+      );
+      const wepsOk = commitWeaponsSync(nextWeapons, false);
+      const profsOk = commitProfilesSync(next, false);
+      if (wepsOk && profsOk) {
+        setStorageWarning(null);
       }
-      return next;
-    });
+    } else {
+      next[id] = { id, level: 90, constellation: 0 };
+      commitProfilesSync(next);
+    }
   };
 
   const handleSetRoster = (ids: string[]) => {
-    setProfiles((prev) => {
-      const next: Record<string, OwnedCharacterProfile> = {};
-      for (const id of ids) {
-        next[id] = prev[id] || { id, level: 90, constellation: 0 };
-      }
-      return next;
-    });
-    setWeapons((wPrev) =>
-      wPrev.map((w) =>
-        w.location && !ids.includes(w.location) ? { ...w, location: undefined } : w
-      )
+    const prev = profilesRef.current;
+    const next: Record<string, OwnedCharacterProfile> = {};
+    for (const id of ids) {
+      next[id] = prev[id] || { id, level: 90, constellation: 0 };
+    }
+    const nextWeapons = weaponsRef.current.map((w) =>
+      w.location && !ids.includes(w.location) ? { ...w, location: undefined } : w
     );
+    const profsOk = commitProfilesSync(next, false);
+    const wepsOk = commitWeaponsSync(nextWeapons, false);
+    if (profsOk && wepsOk) {
+      setStorageWarning(null);
+    }
   };
 
   const handleUpdateProfile = (updated: OwnedCharacterProfile) => {
-    setProfiles((prev) => {
-      const next = { ...prev, [updated.id]: updated };
-      if (updated.weapon?.key) {
-        const canonicalKey =
-          resolveWeaponAlias(updated.weapon.key)?.key ||
-          normalizeWeaponKey(updated.weapon.key);
-        for (const [charId, p] of Object.entries(next)) {
-          if (charId !== updated.id && p?.weapon) {
-            const pKey =
-              resolveWeaponAlias(p.weapon.key)?.key ||
-              normalizeWeaponKey(p.weapon.key);
-            if (pKey === canonicalKey) {
-              next[charId] = { ...p, weapon: undefined };
-            }
+    const next = { ...profilesRef.current, [updated.id]: updated };
+    if (updated.weapon?.key) {
+      const canonicalKey =
+        resolveWeaponAlias(updated.weapon.key)?.key ||
+        normalizeWeaponKey(updated.weapon.key);
+      for (const [charId, p] of Object.entries(next)) {
+        if (charId !== updated.id && p?.weapon) {
+          const pKey =
+            resolveWeaponAlias(p.weapon.key)?.key ||
+            normalizeWeaponKey(p.weapon.key);
+          if (pKey === canonicalKey) {
+            next[charId] = { ...p, weapon: undefined };
           }
         }
       }
-      return next;
-    });
+    }
+    const profsOk = commitProfilesSync(next);
 
-    import('./services/armory-operations').then(({ syncArmoryOnProfileUpdate }) => {
-      setWeapons((prev) => syncArmoryOnProfileUpdate(prev, updated));
-    });
+    import('./services/armory-operations')
+      .then(({ syncArmoryOnProfileUpdate }) => {
+        const wepsOk = commitWeaponsSync(
+          syncArmoryOnProfileUpdate(weaponsRef.current, updated),
+          false
+        );
+        if (profsOk && wepsOk) {
+          setStorageWarning(null);
+        }
+      })
+      .catch((err) => {
+        const appError = normalizeError(err, {
+          feature: 'armory-sync',
+          fallbackCode: 'ERR_APP_CHUNK_LOAD',
+        });
+        recordDiagnostic(appError, 'internal');
+        showNotification('error', appError.userMessage, 5000);
+      });
   };
 
   const handleUpdateProfiles = (updatedProfiles: Record<string, OwnedCharacterProfile>) => {
-    setProfiles(updatedProfiles);
-    saveProfiles(updatedProfiles);
+    commitProfilesSync(updatedProfiles);
   };
 
   const handleImportProfiles = (
@@ -365,47 +475,85 @@ export const App: React.FC = () => {
     message: string,
     importedWeapons?: OwnedWeapon[]
   ) => {
-    setProfiles(newProfiles);
-    if (importedWeapons && importedWeapons.length > 0) {
-      setWeapons(importedWeapons);
-      saveWeapons(importedWeapons);
+    const savedProfsOk = commitProfilesSync(newProfiles, false);
+    let savedWepsOk = true;
+    if (importedWeapons) {
+      savedWepsOk = commitWeaponsSync(importedWeapons, false);
     }
-    showNotification('success', message, 5000);
+    setNamespaceVersion((v) => v + 1);
+    if (savedProfsOk && savedWepsOk) {
+      setStorageWarning(null);
+      showNotification('success', message, 5000);
+    }
   };
 
   const handleSyncShowcase = async () => {
-    if (!uid.trim()) return;
+    const startUid = uidRef.current.trim();
+    if (!startUid) return;
+
+    syncControllerRef.current?.abort();
+    const controller = new AbortController();
+    syncControllerRef.current = controller;
+    const opId = ++syncOpIdRef.current;
+    const startIsDemo = isDemoModeRef.current;
+    const startRevision = rosterRevisionRef.current;
+
     setIsSyncing(true);
     dismissNotification();
 
-    const result = await fetchShowcaseFromEnka(uid);
+    const result = await fetchShowcaseFromEnka(startUid, { signal: controller.signal });
+
+    // Discard stale or cancelled responses across newer requests, Demo Mode switches, or resets
+    if (
+      controller.signal.aborted ||
+      opId !== syncOpIdRef.current ||
+      startIsDemo !== isDemoModeRef.current
+    ) {
+      return;
+    }
+
     setIsSyncing(false);
+    syncControllerRef.current = null;
+
+    if (result.cancelled) {
+      return;
+    }
 
     if (result.success && result.avatarIds.length > 0) {
-      setProfiles((prev) => {
-        const next = { ...prev };
-        const hasAnyTraveler = Object.keys(prev).some((k) => k.startsWith('Traveler'));
+      // Conservative merge: preserve any manual roster/build edits made while sync was in flight
+      const currentProfiles = profilesRef.current;
+      const next = { ...currentProfiles };
+      const hasAnyTraveler = Object.keys(next).some((k) => k.startsWith('Traveler'));
+      let addedCount = 0;
 
-        for (const id of result.avatarIds) {
-          if (id === 'Traveler') {
-            if (!hasAnyTraveler && !next['TravelerPyro']) {
-              next['TravelerPyro'] = { id: 'TravelerPyro', level: 90, constellation: 6 };
-            }
-          } else if (!next[id]) {
-            next[id] = { id, level: 90, constellation: 0 };
+      for (const id of result.avatarIds) {
+        if (id === 'Traveler') {
+          if (!hasAnyTraveler && !next['TravelerPyro']) {
+            next['TravelerPyro'] = { id: 'TravelerPyro', level: 90, constellation: 6 };
+            addedCount++;
           }
+        } else if (!next[id]) {
+          next[id] = { id, level: 90, constellation: 0 };
+          addedCount++;
         }
-        return next;
-      });
+      }
+
+      const persistedOk = commitProfilesSync(next);
+      if (!persistedOk) return;
+      saveUid(startUid);
 
       const unknownNotice =
         result.unrecognizedIds && result.unrecognizedIds.length > 0
           ? ` (${result.unrecognizedIds.length} unknown character ID[s] skipped)`
           : '';
+      const concurrentNotice =
+        rosterRevisionRef.current - 1 !== startRevision
+          ? ` Concurrent local edits were preserved (${addedCount} new character[s] added).`
+          : '';
 
       showNotification(
         'success',
-        `Synced ${result.avatarIds.length} characters from ${result.nickname ?? 'Traveler'}'s showcase. Existing builds preserved.${unknownNotice}`,
+        `Synced ${result.avatarIds.length} characters from ${result.nickname ?? 'Traveler'}'s showcase (${result.source === 'allorigins_proxy' ? 'proxy' : 'Enka'}, ${new Date(result.fetchedAt || Date.now()).toLocaleTimeString()}). Existing builds preserved.${concurrentNotice}${unknownNotice}`,
         5500
       );
     } else if (result.success && result.avatarIds.length === 0) {
@@ -476,6 +624,27 @@ export const App: React.FC = () => {
           </div>
         )}
 
+        {/* Persistent Storage Integrity / Quota Alert Ribbon */}
+        {storageWarning && (
+          <div className="bg-rose-950/75 border-b border-rose-500/45 text-rose-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div role="alert" className="flex items-center gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 text-rose-300 shrink-0" aria-hidden="true" />
+                <span className="font-medium leading-snug">{storageWarning.message}</span>
+              </div>
+              {storageWarning.canExportBackup && (
+                <button
+                  type="button"
+                  onClick={() => setIsBackupModalOpen(true)}
+                  className="px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/45 text-rose-100 font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  Open Backup &amp; Export
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Main Content Area */}
         <main
           id="main-content"
@@ -498,6 +667,7 @@ export const App: React.FC = () => {
                       onUpdateProfiles={handleUpdateProfiles}
                       isDemoMode={isDemoMode}
                       onToggleDemoMode={handleToggleDemoMode}
+                      evaluatedAt={sessionEvaluatedAt}
                     />
                   )}
                   {activeTab === 'pulls' && (
@@ -506,6 +676,7 @@ export const App: React.FC = () => {
                       ownedIds={ownedIds}
                       profiles={profiles}
                       weapons={weapons}
+                      evaluatedAt={sessionEvaluatedAt}
                     />
                   )}
                   {activeTab === 'endgame' && (
@@ -513,9 +684,15 @@ export const App: React.FC = () => {
                       key={`endgame-${namespaceVersion}-${isDemoMode}`}
                       ownedIds={ownedIds}
                       profiles={profiles}
+                      evaluatedAt={sessionEvaluatedAt}
                     />
                   )}
-                  {activeTab === 'artifacts' && <ArtifactStopView />}
+                  {activeTab === 'artifacts' && (
+                    <ArtifactStopView
+                      key={`artifacts-${namespaceVersion}-${isDemoMode}`}
+                      evaluatedAt={sessionEvaluatedAt}
+                    />
+                  )}
                   {activeTab === 'roster' && (
                     <RosterView
                       ownedIds={ownedIds}
@@ -532,6 +709,7 @@ export const App: React.FC = () => {
                       onToggleDemoMode={handleToggleDemoMode}
                       onResetAccount={handleResetAccount}
                       onRestoreAccount={handleRestoreAccount}
+                      evaluatedAt={sessionEvaluatedAt}
                     />
                   )}
                 </>
@@ -542,21 +720,21 @@ export const App: React.FC = () => {
       </div>
 
       {/* Floating Accessible Toast Notification (always visible regardless of scroll position) */}
-      <div
-        aria-live={notification?.type === 'error' ? 'assertive' : 'polite'}
-        aria-atomic="true"
-        className="fixed bottom-[76px] md:bottom-5 right-4 left-4 sm:left-auto sm:w-full sm:max-w-md z-[60] pointer-events-none"
-      >
+      <div className="fixed bottom-[76px] md:bottom-5 right-4 left-4 sm:left-auto sm:w-full sm:max-w-md z-[60] pointer-events-none">
         {notification && (
           <div
-            role={notification.type === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto p-3.5 rounded-xl border flex items-start justify-between gap-3 text-xs font-medium shadow-2xl backdrop-blur-md ${
               notification.type === 'success'
                 ? 'bg-[#0c241b]/95 border-emerald-400/50 text-emerald-100'
                 : 'bg-[#2a0f18]/95 border-rose-400/50 text-rose-100'
             }`}
           >
-            <div className="flex items-start gap-2.5 min-w-0 pt-0.5">
+            <div
+              role={notification.type === 'error' ? 'alert' : 'status'}
+              aria-live={notification.type === 'error' ? 'assertive' : 'polite'}
+              aria-atomic="true"
+              className="flex items-start gap-2.5 min-w-0 pt-0.5"
+            >
               {notification.type === 'success' ? (
                 <CheckCircle2
                   className="w-4 h-4 shrink-0 text-emerald-300 mt-0.5"
@@ -584,9 +762,11 @@ export const App: React.FC = () => {
 
       {/* Global Weapon Armory & Conflict Resolver Modal */}
       {isArmoryOpen && (
-        <ErrorBoundary
+        <FeatureErrorBoundary
+          feature="weapon-conflict-modal"
+          variant="modal"
           fallbackTitle="Unable to Open Armory"
-          onRetry={() => setIsArmoryOpen(false)}
+          onClose={() => setIsArmoryOpen(false)}
         >
           <Suspense fallback={<ModalLoadingFallback label="Loading Armory…" />}>
             <WeaponConflictModal
@@ -595,17 +775,19 @@ export const App: React.FC = () => {
               weapons={weapons}
               onUpdateWeapons={handleUpdateWeapons}
               profiles={profiles}
-              onUpdateProfiles={setProfiles}
+              onUpdateProfiles={handleUpdateProfiles}
             />
           </Suspense>
-        </ErrorBoundary>
+        </FeatureErrorBoundary>
       )}
 
       {/* Global Account Backup & Restore Modal */}
       {isBackupModalOpen && (
-        <ErrorBoundary
+        <FeatureErrorBoundary
+          feature="account-backup-modal"
+          variant="modal"
           fallbackTitle="Unable to Open Backup & Restore"
-          onRetry={() => setIsBackupModalOpen(false)}
+          onClose={() => setIsBackupModalOpen(false)}
         >
           <Suspense fallback={<ModalLoadingFallback label="Loading Backup & Restore…" />}>
             <AccountBackupModal
@@ -614,7 +796,7 @@ export const App: React.FC = () => {
               onRestoreSuccess={handleRestoreAccount}
             />
           </Suspense>
-        </ErrorBoundary>
+        </FeatureErrorBoundary>
       )}
 
       {/* Footer (extra bottom clearance on mobile for fixed bottom navigation bar) */}

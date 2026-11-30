@@ -145,3 +145,25 @@
   - Verify: `pnpm run verify:all`
   - Files: `e2e/journeys/13-reliability-ux.spec.ts` through `e2e/journeys/19-endgame-theater-reliability-disclosure.spec.ts`, `docs/ROADMAP.md`, `docs/decisions/0010-team-aware-artifact-optimizer-scope.md`, `docs/decisions/0004-m9-data-trust-and-recommendation-reliability.md`, `docs/plans/CURRENT_HANDOFF.md`, `docs/knowledge/celestia-reference.md`, `GEMINI.md`
 
+# Task List: M10 — Reliability, Account Safety and Recovery (M10.0 – M10.9)
+
+- [x] Task 10.1: Typed Error Pipeline, Global Capture, Async Hook & Fault Boundaries (`M10.1`)
+  - Scope: Created `src/types/errors.ts`, `src/services/error-service.ts`, `src/services/global-error-handler.ts`, `src/services/diagnostics.ts`, `src/hooks/useAsyncOperation.ts`, `src/components/FeatureErrorBoundary.tsx`; updated `src/main.tsx`, `src/components/ErrorBoundary.tsx`, `src/components/LazyCharacterDetailModal.tsx`, `src/App.tsx`, `RosterView.tsx`, `PullAdvisorView.tsx`, `ArtifactStopView.tsx`.
+  - Verify: `error-service.test.ts`, `global-error-handler.test.ts`, `useAsyncOperation.test.ts`, `FeatureErrorBoundary.test.tsx`.
+
+- [x] Task 10.2: Validated Local Persistence, Synchronous Commits & Fail-Closed Migrations (`M10.2`)
+  - Scope: Created `src/services/storage-schemas.ts`; hardened `src/services/storage-migration.ts`, `src/services/storage.ts`, `src/App.tsx` (sync profile/weapon commits, quota warning banner, keyed `ArtifactStopView`), `src/components/ArtifactStopView.tsx`.
+  - Verify: `storage.test.ts`, `storage-migration.test.ts`, `storage-schemas.test.ts`, `e2e/journeys/09b-persistence-failures.spec.ts`.
+
+- [x] Task 10.3: Transactional GOOD Import, UID Sync Concurrency & HTTP Resilience (`M10.3`, `M10.5`)
+  - Scope: Created `src/services/http-client.ts`, `src/services/good-import-commit.ts`, `src/hooks/useOnlineStatus.ts`, `src/components/ResilientImage.tsx`; updated `src/services/enka.ts`, `src/services/good-parser.ts`, `GoodImportExportModal.tsx`, `Navbar.tsx`, `App.tsx`, `PullAdvisorView.tsx`, `WeaponConflictModal.tsx`.
+  - Verify: `http-client.test.ts`, `enka.test.ts`, `good-parser.test.ts`, `good-import-commit.test.ts`, `e2e/journeys/05-uid-sync.spec.ts`.
+
+- [x] Task 10.4: Account Isolation, Scoped Resets & Recoverable Worker Cooldown (`M10.4`, `M10.6`)
+  - Scope: Hardened `detectAccountConflict` (`src/services/backup.ts`), `AccountBackupModal.tsx` (`ResetScope` buttons, rollback refresh, privacy notice), `RosterView.tsx` (`Select All` confirmation & Undo), `solver-worker.ts`, and `solver-dispatcher.ts` (15s timeout, 10s cooldown recovery, `AbortSignal`, `inputVersion` rejection).
+  - Verify: `backup.test.ts`, `account-isolation.test.ts`, `solver-dispatcher.test.ts`, `solver-dispatcher-resilience.test.ts`.
+
+- [x] Task 10.5: Presentation Hardening, WCAG 2.2 AA Compliance, Diagnostics & Closure Verification (`M10.7`, `M10.8`, `M10.9`)
+  - Scope: Fixed `DEF-09`, `DEF-10`, `DEF-11` (`reliability-presentation.ts`, views & `DataFreshnessBadge` `referenceDate`) without altering `recommendation-reliability.ts`; hardened `InfoTooltip.tsx`, `useModalAccessibility.ts`, live-region button separation, and WCAG 2.5.3 `buildTriggerAriaLabel`; added `DiagnosticsPanel.tsx`, pinned `DataFreshnessBadge.test.tsx`, added `m10-recovery-integration.test.ts` & `20-m10-resilience-recovery.spec.ts`, and authored M10 architecture/closure docs.
+  - Verify: `pnpm run verify:all` & 5x Mobile WebKit UID-sync stress test.
+

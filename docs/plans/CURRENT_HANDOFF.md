@@ -1,50 +1,41 @@
-# Project Celestia — Current Handoff (Post-M9 Closure)
+# Project Celestia — Current Handoff (Post-M10 Closure)
 
-- **Date:** 2026-11-27
+- **Date:** 2026-11-29
 - **Active Branch:** `master`
 - **Active Game Version Baseline:** `7.2` (`src/data/game-version.ts`)
-- **Completed Milestones:** M0 – M9 (Phases 1–4)
-- **Next Milestone:** **M10 — Reliability, Account Safety and Recovery**
+- **Completed Milestones:** M0 – M10 (M10.0 – M10.9)
+- **Next Milestone:** **M11 — Performance and Responsiveness**
 
 ---
 
-## 1. What M9 Completed
+## 1. What M10 Completed (Keeping M9 Policy Engine Intact)
 
-1. **Centralized Data Trust & Freshness Evaluator (Phases 1–2)**:
-   - Decoupled 5-axis reliability contract (`VerificationState`, `TemporalState`, `RecommendationMode`, `ReliabilityStatus`, `RecommendationReliability`) in `src/types/genshin.ts`.
-   - Single-policy central evaluator SSOT in `src/services/recommendation-reliability.ts` (`schedule_window`, `version_bound`, `patch_cadence`, `sandbox`), unified `src/services/data-freshness.ts`, purged deprecated `effectiveEndDate`, future-version quarantine, and archive compromise guards.
-   - 36 canonical dataset records audited in `src/data/provenance-registry.ts` (passes 7-Axis Audit via `pnpm run audit:data`).
-2. **Full Analytical Engine Integration & Worker Parity (Phase 3)**:
-   - All 10 public recommendation endpoints emit `RecommendationReliability` via `src/services/engine-reliability.ts`, with Web Worker `structuredClone` parity in `src/workers/solver-worker.ts` and `src/services/solver-dispatcher.ts`.
-   - Unattested local heuristic tables (`SIGNATURE_WEAPONS`, `CONSTELLATION_SPIKES`, `C0_ROI_HEURISTICS`, `THEATER_BOSS_INFO`, `THEATER_DIFFICULTIES`, `BORROW_PREMIER_RANKINGS`, `DOMAIN_CONSTANTS`, `DOMAIN_PAIRS_REGISTRY`, `STRONGBOX_SETS_SET`, and artifact probability/transmuter/set-bonus constants) remain fail-closed (`qualified`, `isActionable: false`).
-3. **Full UI Reliability Disclosure Across All 9 Surfaces (Phase 4)**:
-   - Pure 7-predicate provenance matcher & presentation formatter in `src/services/reliability-presentation.ts` with explicit 6-state mapping (`Verified`, `Estimated`, `Unknown`, `Expired`, `Unsupported`, plus UI-level `Unavailable` error handling).
-   - Shared UI components (`RecommendationReliabilityBadge`, `RecommendationReliabilityBanner`, `ReliabilityDetailsPanel`) integrated across:
-     1. `TeamGeneratorView` (Main Best Teams)
-     2. `TeamGeneratorView` (Quick Swap Weapon Modal)
-     3. `CharacterDetailModal` (Weapon Suitability)
-     4. `PullAdvisorView` (Banner & Sandbox Advisor)
-     5. `AbyssDualTeamView` (Floor 12 Dual-Half & Swap Halves)
-     6. `EndgameView` (Abyss Chamber Reference Guide — synced with `customCycle` & `abyssEvaluatedAt`)
-     7. `ImaginariumTheaterView` (Schedule Auto-Draft & Season Analysis — date-aware default season + async reducer)
-     8. `ImaginariumTheaterView` (Support Cast Borrow Advisor)
-     9. `ArtifactStopView` (Resin ROI & Stop-Farming)
-   - Split text-only `role="status"` / `role="alert"` regions from interactive `<button>` controls across all views.
-4. **Documentation & Scope Reconciliation**:
-   - Reconciled `docs/ROADMAP.md`, `docs/decisions/0010-team-aware-artifact-optimizer-scope.md` (superseding the old v1 artifact-optimization exclusion), `docs/decisions/0004-m9-data-trust-and-recommendation-reliability.md` (ADR-009), `tasks/plan.md`, `tasks/todo.md`, `docs/knowledge/celestia-reference.md`, and `GEMINI.md`.
+1. **Error Handling, Async Lifecycle & Sanitized Diagnostics (`M10.1`, `M10.9`)**:
+   - Canonical `AppError` / `CelestiaErrorCode` / `normalizeError` / `mapStorageErrorToAppError` in `src/types/errors.ts` and `src/services/error-service.ts`.
+   - Global capture in `src/services/global-error-handler.ts` (`src/main.tsx`), feature-level `FeatureErrorBoundary`, retryable lazy imports, `useAsyncOperation` lifecycle state machine, and 50-entry UID/secret-redacted `diagnostics.ts` ring buffer surfaced through `DiagnosticsPanel` inside `AccountBackupModal`.
+2. **Local Persistence, Schema Validation & Transactional Migration (`M10.2`)**:
+   - Non-destructive structural validators (`src/services/storage-schemas.ts`) across `STORAGE_SCHEMA_CATALOG` (`FORBIDDEN_RECORD_KEYS` prototype guard, `1..15` talent clamping, `read*Result` & `save*Result`), 7-step fail-closed `migrateStorageIfNeeded()` (`aborted_snapshot_quota`, `unsupported_future_version`), synchronous `App.tsx` persistence commits, and persistent `storageWarning` banner while preserving initial entry bundle under budget.
+3. **Import, UID Sync & External Network Resilience (`M10.3`, `M10.5`)**:
+   - `fetchJsonWithResilience` (`src/services/http-client.ts`), hardened `parseEnkaPayload` & `fetchShowcaseFromEnka` (`src/services/enka.ts`), 10 MiB GOOD size limit + canonical character check + pre-apply `computeGOODImportDiff` preview (`src/services/good-parser.ts`, `GoodImportExportModal.tsx`), transactional `applyGOODImportTransaction` (`src/services/good-import-commit.ts`), `AbortController` + concurrent-edit preservation in `handleSyncShowcase`, `useOnlineStatus` offline banner/gating (`Navbar.tsx`), and `ResilientImage` fallback badges.
+4. **Account Isolation & Privacy Boundaries (`M10.4`)**:
+   - Demo (`celestia_v2_demo_*`) vs. Authentic (`celestia_v2_*`) isolation, UID/unlabeled-account overwrite protection (`detectAccountConflict`), `ResetScope` selective deletion (`cached_uid_metadata`, `preferences`, `selected_profile_roster`), `AccountBackupModal` rollback metadata refresh, `Select All (128)` confirmation + Undo bar (`RosterView.tsx`), and explicit device-local privacy notice.
+5. **Worker Recovery & Reliability Presentation Hardening (`M10.6`, `M10.7`, `M10.8`)**:
+   - Bounded 15s worker timeout, `AbortSignal` cancellation without silent main-thread fallback, `10s` recoverable cooldown (`getSolverWorkerHealth`, `resetSolverWorkerForRecovery`), and `inputVersion` stale rejection (`solver-dispatcher.ts`, `solver-worker.ts`).
+   - Kept `src/services/recommendation-reliability.ts` completely untouched (`ADR-009`); fixed empty-state honesty (`DEF-09`), synchronized `evaluatedAt` (`DEF-10`), deterministic `selectDefaultBannerSelection()` fallback (`DEF-11`), `InfoTooltip` mobile target/Escape/viewport clamping, nested `modalStack` in `useModalAccessibility`, live-region button separation, and WCAG 2.5.3 `buildTriggerAriaLabel` label-in-name alignment.
 
 ---
 
-## 2. Verification & Deployment Baseline
+## 2. Verification & Architecture References
 
-- **CI Quality Gate (`.github/workflows/quality-gate.yml`)**: `pnpm run verify:all` (`lint`, `typecheck`, `test`, `audit:data`, `verify:ssot`, `build`, `check:budget`, `test:e2e` across Desktop Chromium, Desktop Firefox, Mobile Chromium Pixel 5, Mobile WebKit iPhone 13).
-- **Deployment Parity Procedure**: No `vercel.json` or `.vercel/` directory is checked into this client-first Vite repo; after pushing the verified release commit to `origin/master`, confirm the live Vercel deployment commit SHA matches `git rev-parse HEAD` via the Vercel dashboard or CLI outside the commit itself (avoiding circular commit-hash edits).
+- **Completion Report & Evidence**: [m10-completion-report.md](../reports/m10-completion-report.md) · [m10-test-evidence.md](../reports/m10-test-evidence.md) · [m10-accessibility-report.md](../reports/m10-accessibility-report.md)
+- **Architecture Specifications**: [docs/architecture/](../architecture/reliability-architecture.md)
+- **Quality Gate**: `pnpm run verify:all` (`lint`, `typecheck`, `test`, `audit:data`, `verify:ssot`, `build`, `check:budget`, `test:e2e`) across Desktop Chromium, Desktop Firefox, Mobile Chromium (Pixel 5), and Mobile WebKit (iPhone 13).
+- **Preserved Repository State**: `m9-phase4-unified` (`47b7096`) and existing untracked reference bundles remain untouched.
 
 ---
 
-## 3. Next Up: M10 — Reliability, Account Safety and Recovery
+## 3. Next Up: M11 — Performance and Responsiveness
 
-Proceed strictly in roadmap order (`M10 → M11 → M12 → M13.1–M13.8 → M14`):
-1. Harden `GOOD` / `Enka` import validation and partial-failure preservation.
-2. Standardize explicit `Unavailable` UI recovery across network, storage, and worker+fallback failure paths.
-3. Expand account-isolation, backup/restore rollback, and recovery test coverage before M11 performance profiling.
+Proceed strictly in roadmap order (`M11 → M12 → M13.1–M13.8 → M14`):
+1. Profile large game-data bundle splitting, lazy loading, worker vs. main-thread solver hotspots, artifact search scaling, and unnecessary React rerenders.
+2. Measure before optimizing, preserving all M9 reliability invariants and M10 error/persistence/recovery safeguards.

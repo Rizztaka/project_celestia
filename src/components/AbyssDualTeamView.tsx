@@ -301,6 +301,7 @@ export function startAbyssSolveRequest(
 ): () => void {
   const requestId = ++guards.requestIdRef.current;
   let isEffectActive = true;
+  const controller = new AbortController();
 
   const isCurrentAndActive = () =>
     isEffectActive && guards.isMountedRef.current && requestId === guards.requestIdRef.current;
@@ -308,6 +309,7 @@ export function startAbyssSolveRequest(
   const cleanup = () => {
     isEffectActive = false;
     guards.requestIdRef.current += 1;
+    controller.abort();
   };
 
   guards.dispatch({ type: 'SOLVE_STARTED' });
@@ -320,7 +322,9 @@ export function startAbyssSolveRequest(
   let dispatchPromise: Promise<AbyssDualTeamPlan>;
   try {
     dispatchPromise = Promise.resolve(
-      runDispatch(params.ownedIds, params.profiles, params.activeCycle, executionContext),
+      runDispatch(params.ownedIds, params.profiles, params.activeCycle, executionContext, {
+        signal: controller.signal,
+      }),
     );
   } catch (err: unknown) {
     if (isCurrentAndActive()) {
@@ -348,6 +352,7 @@ export function startAbyssSolveRequest(
       }
     })
     .catch((err: unknown) => {
+      if (err instanceof Error && err.name === 'AbortError') return;
       if (!isCurrentAndActive()) return;
       guards.dispatch({ type: 'SOLVE_FAILED', error: formatAbyssSolveError(err) });
     });

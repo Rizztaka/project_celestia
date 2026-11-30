@@ -9,6 +9,10 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+// Tracks open modal stack order so nested dialogs cleanly keep scroll locked and only the topmost intercepts Escape/Tab.
+const modalStack: symbol[] = [];
+let baselineBodyOverflow: string | null = null;
+
 interface UseModalAccessibilityOptions {
   isOpen: boolean;
   onClose: () => void;
@@ -17,11 +21,11 @@ interface UseModalAccessibilityOptions {
 }
 
 /**
- * Enforces WCAG dialog interaction patterns:
- * - Closes on Escape
- * - Traps Tab / Shift+Tab inside the active modal
- * - Locks background page scrolling while open
- * - Restores focus to the triggering element on close
+ * Enforces WCAG dialog interaction patterns with nested modal stack safety:
+ * - Closes topmost dialog on Escape
+ * - Traps Tab / Shift+Tab inside the topmost modal only
+ * - Preserves background scroll lock until all stacked modals close
+ * - Restores focus to the originating element on close
  */
 export function useModalAccessibility({
   isOpen,
@@ -39,13 +43,21 @@ export function useModalAccessibility({
   useEffect(() => {
     if (!isOpen) return;
 
+    const modalToken = Symbol('celestia-modal');
+    if (modalStack.length === 0) {
+      baselineBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    modalStack.push(modalToken);
+
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const isTopmostModal = () =>
+      modalStack.length > 0 && modalStack[modalStack.length - 1] === modalToken;
 
     const focusInitial = () => {
+      if (!isTopmostModal()) return;
       if (initialFocusRef?.current) {
         initialFocusRef.current.focus();
         return;
@@ -65,6 +77,8 @@ export function useModalAccessibility({
     const rafId = window.requestAnimationFrame(focusInitial);
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopmostModal()) return;
+
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current();
@@ -105,7 +119,16 @@ export function useModalAccessibility({
     return () => {
       window.cancelAnimationFrame(rafId);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
+
+      const idx = modalStack.lastIndexOf(modalToken);
+      if (idx !== -1) {
+        modalStack.splice(idx, 1);
+      }
+      if (modalStack.length === 0 && baselineBodyOverflow !== null) {
+        document.body.style.overflow = baselineBodyOverflow;
+        baselineBodyOverflow = null;
+      }
+
       if (previousFocusRef.current && document.contains(previousFocusRef.current)) {
         previousFocusRef.current.focus();
       }

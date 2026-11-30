@@ -114,6 +114,7 @@ const CharacterPortraitBase: React.FC<CharacterPortraitProps> = ({
 
       {showRarity && rarity && (
         <div
+          aria-hidden="true"
           className={`absolute ${sizeConfig.badge} bg-black/90 rounded font-bold text-[#d4af37] border border-[#d4af37]/40 leading-tight z-10 pointer-events-none`}
         >
           {'★'.repeat(Math.max(1, Math.min(5, Math.floor(rarity))))}

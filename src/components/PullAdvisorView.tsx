@@ -19,9 +19,11 @@ import { CHARACTERS } from '../data/characters';
 import { CURRENT_GAME_VERSION } from '../data/game-version';
 import { getWeaponByKey } from '../data/weapons';
 import { getSavedPullBudget, savePullBudget } from '../services/storage';
-import { selectDefaultBannerId } from '../services/reliability-presentation';
+import { selectDefaultBannerSelection } from '../services/reliability-presentation';
 import { LazyCharacterDetailModal } from './LazyCharacterDetailModal';
+import { FeatureErrorBoundary } from './FeatureErrorBoundary';
 import { CharacterPortrait } from './CharacterPortrait';
+import { ResilientImage } from './ResilientImage';
 import { PullBudgetCard } from './PullBudgetCard';
 import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
@@ -56,19 +58,32 @@ interface PullAdvisorViewProps {
   ownedIds: string[];
   profiles?: Record<string, OwnedCharacterProfile>;
   weapons?: OwnedWeapon[];
+  evaluatedAt?: string;
 }
 
 export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
   ownedIds,
   profiles,
   weapons,
+  evaluatedAt,
 }) => {
+  const effectiveRefDate = useMemo(() => {
+    if (!evaluatedAt) return new Date();
+    const parsed = new Date(`${evaluatedAt}T12:00:00.000Z`);
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  }, [evaluatedAt]);
+
+  const initialBannerSelection = useMemo(
+    () => selectDefaultBannerSelection(effectiveRefDate),
+    [effectiveRefDate],
+  );
+
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
   const [selectedDistributionItem, setSelectedDistributionItem] =
     useState<EnhancedPullAdvice | null>(null);
   const [isAssumptionsOpen, setIsAssumptionsOpen] = useState(false);
   const [expandedBreakdowns, setExpandedBreakdowns] = useState<Record<string, boolean>>({});
-  const [bannerFilter, setBannerFilter] = useState<string>(() => selectDefaultBannerId());
+  const [bannerFilter, setBannerFilter] = useState<string>(initialBannerSelection.bannerId);
   const [isReliabilityDetailsOpen, setIsReliabilityDetailsOpen] = useState(false);
   const reliabilityDetailsId = useId();
   const [budget, setBudget] = useState<PullBudgetState>(() => getSavedPullBudget());
@@ -117,8 +132,9 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
       effectiveWeapons,
       deferredBudget,
       bannerFilter,
+      evaluatedAt !== undefined ? { evaluatedAt } : undefined,
     );
-  }, [effectiveProfiles, effectiveWeapons, deferredBudget, bannerFilter]);
+  }, [effectiveProfiles, effectiveWeapons, deferredBudget, bannerFilter, evaluatedAt]);
   const recommendations = pullAdviceResult.items;
 
   const displayedRecommendations = showAll
@@ -359,7 +375,7 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
           pullAdviceResult.reliability.status === 'unsupported'
             ? {
                 label: 'Reset Banner Filter',
-                onClick: () => setBannerFilter(selectDefaultBannerId()),
+                onClick: () => setBannerFilter(selectDefaultBannerSelection(effectiveRefDate).bannerId),
                 variant: 'recovery',
               }
             : undefined
@@ -411,10 +427,11 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
                       {item.targetType === 'Signature_Weapon' && dbWeapon ? (
                         <>
                           <div className="relative w-12 h-12 rounded-xl bg-gradient-to-b from-[#5c4424] to-[#1c1710] border-2 border-[#d4af37]/70 p-1 flex items-center justify-center shadow-md overflow-hidden">
-                            <img
+                            <ResilientImage
                               src={dbWeapon.icon}
                               alt={dbWeapon.name}
                               className="w-10 h-10 object-contain drop-shadow-md"
+                              fallback={<Compass className="w-5 h-5 text-[#f3cf58]" aria-hidden="true" />}
                             />
                           </div>
                           {char && (
@@ -729,34 +746,63 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
         </section>
       )}
 
+      {initialBannerSelection.reason === 'expired_archive_fallback' &&
+        bannerFilter === initialBannerSelection.bannerId && (
+          <div
+            role="status"
+            className="bg-amber-950/50 border border-amber-500/40 rounded-xl px-4 py-2.5 text-xs text-amber-100 flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              No active or upcoming static banner phase is scheduled for the current evaluation date; showing the most recent archived banner phase for planning reference.
+            </span>
+          </div>
+        )}
+
       {/* Character Details Modal */}
       <LazyCharacterDetailModal
         character={selectedCharacter}
         onClose={() => setSelectedCharacter(null)}
         isOwned={selectedCharacter ? Boolean(effectiveProfiles[selectedCharacter.id]) : false}
+        evaluatedAt={evaluatedAt}
       />
 
       {/* Probability Distribution Modal */}
       {selectedDistributionItem && (
-        <Suspense fallback={null}>
-          <LazyPullDistributionModal
-            item={selectedDistributionItem}
-            onClose={() => setSelectedDistributionItem(null)}
-            pullsAvailable={selectedDistributionItem?.odds.pullsAvailable}
-            budget={budget}
-            bannerFilter={bannerFilter}
-          />
-        </Suspense>
+        <FeatureErrorBoundary
+          feature="pull-distribution-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open Pull Distribution"
+          onClose={() => setSelectedDistributionItem(null)}
+        >
+          <Suspense fallback={null}>
+            <LazyPullDistributionModal
+              item={selectedDistributionItem}
+              onClose={() => setSelectedDistributionItem(null)}
+              pullsAvailable={selectedDistributionItem?.odds.pullsAvailable}
+              budget={budget}
+              bannerFilter={bannerFilter}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
       )}
 
       {/* Gacha Assumptions & Methodology Modal */}
       {isAssumptionsOpen && (
-        <Suspense fallback={null}>
-          <LazyGachaAssumptionsModal
-            isOpen={isAssumptionsOpen}
-            onClose={() => setIsAssumptionsOpen(false)}
-          />
-        </Suspense>
+        <FeatureErrorBoundary
+          feature="gacha-assumptions-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open Assumptions & Methodology"
+          onClose={() => setIsAssumptionsOpen(false)}
+        >
+          <Suspense fallback={null}>
+            <LazyGachaAssumptionsModal
+              isOpen={isAssumptionsOpen}
+              onClose={() => setIsAssumptionsOpen(false)}
+              referenceDate={effectiveRefDate}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
       )}
     </div>
   );

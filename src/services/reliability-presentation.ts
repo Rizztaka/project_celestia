@@ -247,7 +247,7 @@ function formatContextTag(mode: RecommendationMode, temporalState: TemporalState
 }
 
 function buildTriggerAriaLabel(badgeLabel: string, actionabilityLabel: string): string {
-  return `Reliability: ${badgeLabel} (${actionabilityLabel}). Toggle reliability details.`;
+  return `${badgeLabel} ${actionabilityLabel} — Reliability. Toggle reliability details.`;
 }
 
 /**
@@ -503,15 +503,29 @@ export function formatReliabilityPresentation(
  * 3. Most recent historical banner (`endDate` descending, then `startDate` descending, ties by index).
  * 4. First entry in `BANNER_PHASES`, or `'sandbox'` when empty.
  */
-export function selectDefaultBannerId(refDate: Date = new Date()): string {
+export type DefaultBannerSelectionReason =
+  | 'active'
+  | 'upcoming'
+  | 'expired_archive_fallback'
+  | 'empty';
+
+export interface DefaultBannerSelection {
+  bannerId: string;
+  reason: DefaultBannerSelectionReason;
+}
+
+export function selectDefaultBannerSelection(refDate: Date = new Date()): DefaultBannerSelection {
   const formatted = formatDateUtc(refDate);
   if (!formatted) {
-    return BANNER_PHASES[0]?.id ?? 'sandbox';
+    return {
+      bannerId: BANNER_PHASES[0]?.id ?? 'sandbox',
+      reason: BANNER_PHASES.length > 0 ? 'expired_archive_fallback' : 'empty',
+    };
   }
 
   const active = getActiveBannerPhase(refDate);
   if (active) {
-    return active.id;
+    return { bannerId: active.id, reason: 'active' };
   }
 
   const dateStr = formatted.dateStr;
@@ -539,7 +553,7 @@ export function selectDefaultBannerId(refDate: Date = new Date()): string {
     upcoming.sort(
       (a, b) => compareCodeUnit(a.startDate, b.startDate) || a.index - b.index,
     );
-    return upcoming[0].id;
+    return { bannerId: upcoming[0].id, reason: 'upcoming' };
   }
 
   if (expired.length > 0) {
@@ -549,8 +563,15 @@ export function selectDefaultBannerId(refDate: Date = new Date()): string {
         compareCodeUnit(b.startDate, a.startDate) ||
         a.index - b.index,
     );
-    return expired[0].id;
+    return { bannerId: expired[0].id, reason: 'expired_archive_fallback' };
   }
 
-  return BANNER_PHASES[0]?.id ?? 'sandbox';
+  return {
+    bannerId: BANNER_PHASES[0]?.id ?? 'sandbox',
+    reason: 'empty',
+  };
+}
+
+export function selectDefaultBannerId(refDate: Date = new Date()): string {
+  return selectDefaultBannerSelection(refDate).bannerId;
 }

@@ -203,6 +203,7 @@ export function startTheaterSolveRequest(
   },
 ): () => void {
   const reqId = ++deps.requestIdRef.current;
+  const controller = new AbortController();
   const inputKey = buildTheaterSolveInputKey(params);
   const runSolve = deps.dispatchSolveFn ?? dispatchAutoDraftTheater;
 
@@ -215,11 +216,12 @@ export function startTheaterSolveRequest(
     userLocks && Object.keys(userLocks).length > 0 ? userLocks : undefined,
     params.profiles,
     { evaluatedAt: params.evaluatedAt },
+    { signal: controller.signal },
   )
     .then((res) => {
-      if (!deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
+      if (controller.signal.aborted || !deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
       deps.scheduleTransition(() => {
-        if (!deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
+        if (controller.signal.aborted || !deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
         const actsWithLocks = res.acts.map((a) => ({
           ...a,
           isLocked: lockedActNumbers.has(a.actNumber),
@@ -233,7 +235,8 @@ export function startTheaterSolveRequest(
       });
     })
     .catch((err: unknown) => {
-      if (!deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
+      if (err instanceof Error && err.name === 'AbortError') return;
+      if (controller.signal.aborted || !deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
       const message =
         err instanceof Error && err.message.trim().length > 0
           ? err.message
@@ -242,6 +245,7 @@ export function startTheaterSolveRequest(
     });
 
   return () => {
+    controller.abort();
     if (deps.requestIdRef.current === reqId) {
       deps.requestIdRef.current += 1;
     }
@@ -1005,7 +1009,6 @@ export const ImaginariumTheaterView: React.FC<ImaginariumTheaterViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedCharacter(char)}
-                    aria-label={`Inspect ${char.name} details`}
                     className="flex items-center gap-3 cursor-pointer text-left bg-transparent border-0 p-0 w-full"
                   >
                     <CharacterPortrait
@@ -1052,8 +1055,12 @@ export const ImaginariumTheaterView: React.FC<ImaginariumTheaterViewProps> = ({
               );
             })}
           </div>
+        ) : borrowResult.reliability.status === 'unsupported' ? (
+          <div role="status" className="text-xs text-amber-200 italic py-1">
+            Support cast borrow suggestions are currently unavailable because season data or element prerequisites are unsupported.
+          </div>
         ) : (
-          <div className="text-xs text-zinc-300 italic py-1">
+          <div role="status" className="text-xs text-zinc-300 italic py-1">
             Your roster already possesses all premier characters eligible for this season.
           </div>
         )}
@@ -1106,7 +1113,6 @@ export const ImaginariumTheaterView: React.FC<ImaginariumTheaterViewProps> = ({
                 key={char.id}
                 type="button"
                 onClick={() => setSelectedCharacter(char)}
-                aria-label={`${char.name}, ${vigor} vigor remaining, inspect details`}
                 className={`group shrink-0 rounded-xl p-2 w-22 flex flex-col items-center gap-1.5 cursor-pointer transition-colors relative border ${
                   isBorrowed
                     ? 'bg-emerald-950/30 border-emerald-400/60 hover:bg-emerald-950/50'
@@ -1543,7 +1549,6 @@ export const ImaginariumTheaterView: React.FC<ImaginariumTheaterViewProps> = ({
                             <button
                               type="button"
                               onClick={() => setSelectedCharacter(member)}
-                              aria-label={`View ${member.name} build and details`}
                               className="w-full cursor-pointer flex flex-col items-center gap-1 bg-transparent border-0 p-0 text-center"
                             >
                               <CharacterPortrait

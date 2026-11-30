@@ -148,10 +148,10 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
           onSelectCharacter(char);
         }}
         onFocus={onPrefetch}
-        aria-label={`View ${char.name} build and profile details`}
         className="w-full flex flex-col items-center text-center pt-2 pb-1 z-10 bg-transparent border-0 rounded-xl cursor-pointer"
       >
         <div
+          aria-hidden="true"
           className={`mb-2.5 transition-opacity ${
             isOwned ? 'opacity-100' : 'opacity-75 group-hover:opacity-100'
           }`}
@@ -177,6 +177,7 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
           {char.name}
         </div>
         <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">{char.roles[0]}</div>
+        <span className="sr-only"> — View {char.name} build and profile details</span>
       </button>
 
       {/* Quick-Switch Tags for Element-Specific Traveler Portraits (sibling outside details button) */}

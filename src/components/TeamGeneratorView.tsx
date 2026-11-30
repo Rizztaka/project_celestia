@@ -71,6 +71,7 @@ interface TeamGeneratorViewProps {
   onUpdateProfiles?: (profiles: Record<string, OwnedCharacterProfile>) => void;
   isDemoMode?: boolean;
   onToggleDemoMode?: (enabled: boolean) => void;
+  evaluatedAt?: string;
 }
 
 const ELEMENT_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -146,6 +147,7 @@ export function buildTeamGenerationInputKey(params: TeamGenerationRequestParams)
     profiles: normalizedProfiles,
     weaponBag: normalizedWeapons,
     showCatalogFallback: Boolean(params.showCatalogFallback),
+    ...(params.evaluatedAt !== undefined ? { evaluatedAt: params.evaluatedAt } : {}),
   });
 }
 
@@ -192,6 +194,7 @@ export interface TeamGenerationRequestParams {
   profiles?: Record<string, OwnedCharacterProfile>;
   weaponBag: OwnedWeapon[];
   showCatalogFallback: boolean;
+  evaluatedAt?: string;
 }
 
 export interface TeamGenerationLifecycleGuards {
@@ -218,6 +221,7 @@ export function startTeamGenerationRequest(
 ): () => void {
   const requestId = ++guards.requestIdRef.current;
   let isEffectActive = true;
+  const controller = new AbortController();
 
   const isCurrentAndActive = () =>
     isEffectActive && guards.isMountedRef.current && requestId === guards.requestIdRef.current;
@@ -225,6 +229,7 @@ export function startTeamGenerationRequest(
   const cleanup = () => {
     isEffectActive = false;
     guards.requestIdRef.current += 1;
+    controller.abort();
   };
 
   if (params.ownedIds.length < 4 && !params.showCatalogFallback) {
@@ -235,6 +240,8 @@ export function startTeamGenerationRequest(
   guards.dispatch({ type: 'SOLVE_STARTED' });
 
   const inputKey = buildTeamGenerationInputKey(params);
+  const executionContext =
+    params.evaluatedAt !== undefined ? { evaluatedAt: params.evaluatedAt } : undefined;
   const runDispatch = guards.dispatcher ?? dispatchGenerateBestTeams;
   let dispatchPromise: Promise<RecommendationCollection<TeamRecommendation>>;
   try {
@@ -245,6 +252,8 @@ export function startTeamGenerationRequest(
         params.profiles,
         params.weaponBag,
         params.showCatalogFallback,
+        executionContext,
+        { signal: controller.signal },
       ),
     );
   } catch (err: unknown) {
@@ -268,6 +277,7 @@ export function startTeamGenerationRequest(
       }
     })
     .catch((err: unknown) => {
+      if (err instanceof Error && err.name === 'AbortError') return;
       if (!isCurrentAndActive()) return;
       guards.dispatch({ type: 'SOLVE_FAILED', error: formatTeamGenerationError(err) });
     });
@@ -449,6 +459,7 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
   onUpdateProfiles,
   isDemoMode: _isDemoMode,
   onToggleDemoMode,
+  evaluatedAt,
 }) => {
   const [focusId, setFocusId] = useState<string>('');
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
@@ -494,8 +505,9 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
       profiles,
       weaponBag,
       showCatalogFallback,
+      evaluatedAt,
     }),
-    [ownedIds, focusId, profiles, weaponBag, showCatalogFallback],
+    [ownedIds, focusId, profiles, weaponBag, showCatalogFallback, evaluatedAt],
   );
   const currentSolveInputKey = useMemo(
     () => buildTeamGenerationInputKey(solveParams),
@@ -1504,7 +1516,7 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
         })}
       </div>
 
-      {/* Empty State when no teams match (suppressed when Insufficient Roster banner or error alert is shown) */}
+      {/* Empty State when no teams match (suppressed when Insufficient Roster banner, error alert, or unsupported state is shown) */}
       {teams.length === 0 && !isInsufficientRoster && !solverError && (
         <section
           aria-label="Empty team recommendations status"
@@ -1514,12 +1526,22 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
             <p role="status" className="text-xs text-zinc-300">
               Calculating optimal team recommendations…
             </p>
+          ) : visibleTeamResult?.reliability.status === 'unsupported' ? (
+            <div className="space-y-3">
+              <Users className="w-8 h-8 mx-auto text-amber-300" aria-hidden="true" />
+              <h2 className="text-base font-bold text-amber-100 font-serif">
+                Team Analysis Unavailable for Current Prerequisites
+              </h2>
+              <p role="status" className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
+                Required team or synergy model data is unsupported for this selection. Check the reliability notice above rather than treating this as zero viable teams.
+              </p>
+            </div>
           ) : (
             <>
-              <div role="status" className="space-y-3">
+              <div className="space-y-3">
                 <Users className="w-8 h-8 mx-auto text-zinc-400" aria-hidden="true" />
                 <h2 className="text-base font-bold text-zinc-100 font-serif">No Matching Teams Found</h2>
-                <p className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
+                <p role="status" className="text-xs text-zinc-300 max-w-md mx-auto leading-relaxed">
                   {focusId && !ownedIds.includes(focusId)
                     ? `You do not currently own ${getCharacterName(focusId)}. Enable theoretical catalog teams to explore compositions with them.`
                     : 'Could not generate full 4-character compositions with the current filters and roster.'}

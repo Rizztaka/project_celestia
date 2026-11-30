@@ -117,6 +117,7 @@ interface CharacterDetailModalProps {
   weapons?: OwnedWeapon[];
   onUpdateWeapons?: (weapons: OwnedWeapon[]) => void;
   onSelectCharacter?: (char: Character) => void;
+  evaluatedAt?: string;
 }
 
 const ELEMENT_THEMES: Record<
@@ -192,6 +193,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   weapons,
   onUpdateWeapons,
   onSelectCharacter,
+  evaluatedAt,
 }) => {
   const [internalCharacter, setInternalCharacter] = useState<Character | null>(propCharacter);
   useEffect(() => {
@@ -236,8 +238,13 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   // Retain full RecommendationCollection envelope (items + reliability) at modal boundary
   const weaponRankingResult = useMemo(() => {
     if (!character) return null;
-    return rankWeaponsForCharacter(character, activeWeapons);
-  }, [character, activeWeapons]);
+    return rankWeaponsForCharacter(
+      character,
+      activeWeapons,
+      undefined,
+      evaluatedAt !== undefined ? { evaluatedAt } : undefined,
+    );
+  }, [character, activeWeapons, evaluatedAt]);
   const rankedOwnedWeapons = weaponRankingResult?.items ?? [];
 
   const [showManualCustomizer, setShowManualCustomizer] = useState(false);
@@ -1037,17 +1044,17 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                   </form>
                 )}
 
-                {/* Transfer Notification Toast */}
+                {/* Transfer Notification Toast (keep interactive dismiss control outside live region) */}
                 {transferToast && (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="bg-amber-950/60 border border-amber-400/50 text-amber-100 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 shadow-md"
-                  >
-                    <span className="flex items-center gap-2">
+                  <div className="bg-amber-950/60 border border-amber-400/50 text-amber-100 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 shadow-md">
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex items-center gap-2 min-w-0"
+                    >
                       <Sparkles className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
                       <span>{transferToast}</span>
-                    </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setTransferToast(null)}

@@ -67,7 +67,11 @@ const TEAM_PRESETS: Array<{ id: TeamPresetKey; label: string; desc: string }> = 
   { id: 'hyperbloom', label: 'Hyperbloom', desc: 'Transformative Reaction' },
 ];
 
-export const ArtifactStopView: React.FC = () => {
+export interface ArtifactStopViewProps {
+  evaluatedAt?: string;
+}
+
+export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt }) => {
   const [selectedCharId, setSelectedCharId] = useState<string>('Nefer');
   const [viewMode, setViewMode] = useState<'equipped' | 'builder' | 'slider'>('equipped');
   const [selectedTeamPreset, setSelectedTeamPreset] = useState<TeamPresetKey>('unbuffed');
@@ -124,15 +128,23 @@ export const ArtifactStopView: React.FC = () => {
   const deferredEncyclopediaSearch = useDeferredValue(encyclopediaSearch);
   const [artifactsMaster, setArtifactsMaster] = useState<ArtifactSetMaster[]>([]);
   const [isLoadingEncyclopedia, setIsLoadingEncyclopedia] = useState<boolean>(false);
+  const [encyclopediaLoadError, setEncyclopediaLoadError] = useState<string | null>(null);
+  const [encyclopediaReloadToken, setEncyclopediaReloadToken] = useState<number>(0);
 
   useEffect(() => {
     if (mainTab !== 'encyclopedia' || artifactsMaster.length > 0) return;
     let active = true;
     setIsLoadingEncyclopedia(true);
+    setEncyclopediaLoadError(null);
     import('../data/artifacts-master')
       .then((mod) => {
         if (active) {
           setArtifactsMaster(mod.ARTIFACTS_MASTER);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setEncyclopediaLoadError('Unable to load the Artifact Encyclopedia module. Check your connection and retry.');
         }
       })
       .finally(() => {
@@ -141,7 +153,7 @@ export const ArtifactStopView: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [mainTab, artifactsMaster.length]);
+  }, [mainTab, artifactsMaster.length, encyclopediaReloadToken]);
 
   const [rarityFilter, setRarityFilter] = useState<'All' | '5' | '4' | '3' | '1-2'>('All');
   const [combatFilter, setCombatFilter] = useState<'All' | 'combat' | 'non-combat'>('All');
@@ -228,14 +240,14 @@ export const ArtifactStopView: React.FC = () => {
   const char = CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0];
   const charConfig = getCharacterStatWeights(char.id);
 
-  const savedRawArtifacts = useMemo(() => {
+  const savedRawArtifacts = (() => {
     const saved = getSavedArtifacts();
     if (saved && saved.length > 0) return saved;
     if (isDemoModeEnabled()) {
       return DEFAULT_DEMO_ARTIFACTS;
     }
     return [];
-  }, []);
+  })();
 
   const equippedFromRoster = useMemo(() => {
     return extractEquippedArtifactsForCharacter(savedRawArtifacts, char.id);
@@ -257,6 +269,7 @@ export const ArtifactStopView: React.FC = () => {
 
   const analysis = useMemo(() => {
     const stopOpts = { goal: investmentGoal };
+    const execContext = evaluatedAt !== undefined ? { evaluatedAt } : undefined;
     if (viewMode === 'slider' || (!activeSlots && viewMode !== 'builder')) {
       return estimateBuildFromSliders(
         char.name,
@@ -266,9 +279,10 @@ export const ArtifactStopView: React.FC = () => {
         isReactionScaler,
         teamContext,
         stopOpts,
+        execContext,
       );
     }
-    return analyzeArtifactBuild(char.id, activeSlots || {}, teamContext, stopOpts);
+    return analyzeArtifactBuild(char.id, activeSlots || {}, teamContext, stopOpts, execContext);
   }, [
     viewMode,
     char.id,
@@ -280,6 +294,7 @@ export const ArtifactStopView: React.FC = () => {
     isReactionScaler,
     teamContext,
     investmentGoal,
+    evaluatedAt,
   ]);
 
   const statusColors = {
@@ -1320,7 +1335,7 @@ export const ArtifactStopView: React.FC = () => {
             </div>
           </div>
 
-          {/* Loading / Empty Encyclopedia State */}
+          {/* Loading / Error / Empty Encyclopedia State */}
           {isLoadingEncyclopedia ? (
             <div
               role="status"
@@ -1328,17 +1343,33 @@ export const ArtifactStopView: React.FC = () => {
             >
               Loading artifact encyclopedia…
             </div>
+          ) : encyclopediaLoadError ? (
+            <div className="bg-[#121420] border border-rose-500/40 rounded-2xl p-8 text-center space-y-3">
+              <div role="alert" className="space-y-1.5">
+                <p className="text-sm font-bold text-rose-200 font-serif">
+                  Artifact Encyclopedia Unavailable
+                </p>
+                <p className="text-xs text-zinc-300">{encyclopediaLoadError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEncyclopediaReloadToken((t) => t + 1)}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#d4af37] hover:bg-[#e5c14d] text-[#0a0b0e] text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Retry Load</span>
+              </button>
+            </div>
           ) : filteredArtifactSets.length === 0 ? (
-            <div
-              role="status"
-              className="bg-[#121420] border border-[#24293d] rounded-2xl p-8 text-center space-y-3"
-            >
-              <p className="text-sm font-bold text-zinc-100 font-serif">
-                No Artifact Sets Match Your Search
-              </p>
-              <p className="text-xs text-zinc-300">
-                Try broadening your keyword or clearing the active rarity and category filters.
-              </p>
+            <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-8 text-center space-y-3">
+              <div role="status" className="space-y-1.5">
+                <p className="text-sm font-bold text-zinc-100 font-serif">
+                  No Artifact Sets Match Your Search
+                </p>
+                <p className="text-xs text-zinc-300">
+                  Try broadening your keyword or clearing the active rarity and category filters.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={resetEncyclopediaFilters}

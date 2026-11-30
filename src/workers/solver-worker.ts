@@ -84,13 +84,31 @@ export function handleSolverWorkerMessage(
   e: MessageEvent,
   postResponse: (message: unknown) => void,
 ): void {
-  const { id, type, payload } = e.data || {};
+  const envelope = e.data;
+  if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) {
+    return;
+  }
+  const { id, type, inputVersion, payload } = envelope as {
+    id?: unknown;
+    type?: unknown;
+    inputVersion?: unknown;
+    payload?: Record<string, unknown>;
+  };
+
+  if (typeof id !== 'number' || typeof type !== 'string') {
+    return;
+  }
+
+  if (type === 'CANCEL') {
+    return;
+  }
+
   try {
     const result = executeSolverWorkerTask(type, payload || {});
-    postResponse({ id, type, result });
+    postResponse({ id, type, ...(inputVersion !== undefined ? { inputVersion } : {}), result });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    postResponse({ id, type, error: message });
+    postResponse({ id, type, ...(inputVersion !== undefined ? { inputVersion } : {}), error: message });
   }
 }
 

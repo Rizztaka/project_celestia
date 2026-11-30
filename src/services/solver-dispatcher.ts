@@ -12,11 +12,23 @@ import type {
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
 import type { TheaterScheduleResult } from '../engines/theater-solver';
 
+export interface SolverDispatchOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+export interface SolverWorkerHealth {
+  mode: 'worker' | 'cooldown_fallback' | 'no_worker';
+  consecutiveFailures: number;
+  activeRequests: number;
+}
+
+const DEFAULT_WORKER_TIMEOUT_MS = 15000;
+const WORKER_COOLDOWN_MS = 10000;
+
 /**
  * Resolves an explicit UTC evaluation date once at dispatch time without importing
  * heavy data/evaluator modules so the dispatcher chunk stays under the 20 KB budget.
- * Explicitly supplied `evaluatedAt` strings (even invalid ones) are forwarded verbatim
- * and never replaced by the system clock; the system clock is used only when omitted.
  */
 function withResolvedExecutionContext(
   executionContext?: RecommendationExecutionContext,
@@ -35,22 +47,83 @@ function withResolvedExecutionContext(
 }
 
 let workerInstance: Worker | null = null;
-let workerFailed = false;
+let consecutiveFailures = 0;
+let cooldownUntil = 0;
 let messageIdSeq = 0;
+const latestVersionByType = new Map<string, number>();
 const pendingCallbacks = new Map<
   number,
-  { resolve: (val: any) => void; reject: (err: any) => void }
+  {
+    type: string;
+    inputVersion: number;
+    timer: ReturnType<typeof setTimeout>;
+    cleanupAbort?: () => void;
+    resolve: (val: any) => void;
+    reject: (err: any) => void;
+  }
 >();
+
+function createCancelledError(): Error {
+  const err = new Error('Calculation cancelled');
+  err.name = 'AbortError';
+  return err;
+}
+
+function isCancellationError(err: unknown): boolean {
+  return err instanceof Error && err.name === 'AbortError';
+}
 
 function rejectAllPending(reason: Error) {
   for (const [id, cb] of pendingCallbacks.entries()) {
+    clearTimeout(cb.timer);
+    cb.cleanupAbort?.();
     pendingCallbacks.delete(id);
     cb.reject(reason);
   }
 }
 
+function terminateBrokenWorker(reason: string) {
+  consecutiveFailures += 1;
+  if (consecutiveFailures >= 2) {
+    cooldownUntil = Date.now() + WORKER_COOLDOWN_MS;
+  }
+  try {
+    workerInstance?.terminate();
+  } catch {
+    // Ignore termination errors
+  }
+  workerInstance = null;
+  rejectAllPending(new Error(reason));
+}
+
+export function resetSolverWorkerForRecovery(): void {
+  consecutiveFailures = 0;
+  cooldownUntil = 0;
+  try {
+    workerInstance?.terminate();
+  } catch {
+    // Ignore termination errors
+  }
+  workerInstance = null;
+  rejectAllPending(new Error('Solver worker reset for recovery'));
+}
+
+export function getSolverWorkerHealth(): SolverWorkerHealth {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+    return { mode: 'no_worker', consecutiveFailures, activeRequests: pendingCallbacks.size };
+  }
+  return {
+    mode: Date.now() < cooldownUntil ? 'cooldown_fallback' : 'worker',
+    consecutiveFailures,
+    activeRequests: pendingCallbacks.size,
+  };
+}
+
 function getWorker(): Worker | null {
-  if (workerFailed || typeof window === 'undefined' || typeof Worker === 'undefined') {
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+    return null;
+  }
+  if (Date.now() < cooldownUntil) {
     return null;
   }
   if (!workerInstance) {
@@ -60,78 +133,156 @@ function getWorker(): Worker | null {
         { type: 'module' },
       );
       workerInstance.onmessage = (e: MessageEvent) => {
-        const { id, result, error } = e.data || {};
+        const msg = e.data;
+        if (!msg || typeof msg !== 'object' || typeof msg.id !== 'number') {
+          return;
+        }
+        const { id, result, error } = msg as { id: number; result?: unknown; error?: string };
         const cb = pendingCallbacks.get(id);
-        if (cb) {
-          pendingCallbacks.delete(id);
-          if (error) {
-            cb.reject(new Error(error));
-          } else {
-            cb.resolve(result);
-          }
+        if (!cb) return;
+
+        clearTimeout(cb.timer);
+        cb.cleanupAbort?.();
+        pendingCallbacks.delete(id);
+
+        if (cb.inputVersion < (latestVersionByType.get(cb.type) ?? 0)) {
+          cb.reject(createCancelledError());
+          return;
+        }
+
+        if (error) {
+          cb.reject(new Error(error));
+        } else {
+          consecutiveFailures = 0;
+          cooldownUntil = 0;
+          cb.resolve(result);
         }
       };
       workerInstance.onerror = (err) => {
-        console.error('[SolverWorker] Worker error, falling back to main thread:', err);
-        workerFailed = true;
-        workerInstance?.terminate();
-        workerInstance = null;
-        rejectAllPending(new Error('Solver worker crashed'));
+        console.error('[SolverWorker] Worker crashed, falling back cleanly:', err);
+        terminateBrokenWorker('Solver worker crashed');
       };
     } catch {
-      workerFailed = true;
+      consecutiveFailures += 1;
+      cooldownUntil = Date.now() + WORKER_COOLDOWN_MS;
       workerInstance = null;
     }
   }
   return workerInstance;
 }
 
-function runWorkerTask<T>(type: string, payload: Record<string, unknown>): Promise<T> {
+function runWorkerTask<T>(
+  type: string,
+  payload: Record<string, unknown>,
+  inputVersion: number,
+  options?: SolverDispatchOptions
+): Promise<T> {
+  if (options?.signal?.aborted) {
+    return Promise.reject(createCancelledError());
+  }
+
   const worker = getWorker();
   if (!worker) {
     return Promise.reject(new Error('Worker unavailable'));
   }
 
   const id = ++messageIdSeq;
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_WORKER_TIMEOUT_MS;
+
   return new Promise<T>((resolve, reject) => {
-    pendingCallbacks.set(id, { resolve, reject });
+    const timer = setTimeout(() => {
+      if (pendingCallbacks.has(id)) {
+        terminateBrokenWorker(`Solver worker timed out after ${timeoutMs}ms`);
+      }
+    }, timeoutMs);
+
+    const onAbort = () => {
+      const entry = pendingCallbacks.get(id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      pendingCallbacks.delete(id);
+      try {
+        worker.postMessage({ id, type: 'CANCEL' });
+      } catch {
+        // Ignore post-termination cancel errors
+      }
+      reject(createCancelledError());
+    };
+
+    options?.signal?.addEventListener('abort', onAbort, { once: true });
+    const cleanupAbort = options?.signal
+      ? () => options.signal?.removeEventListener('abort', onAbort)
+      : undefined;
+
+    pendingCallbacks.set(id, {
+      type,
+      inputVersion,
+      timer,
+      cleanupAbort,
+      resolve,
+      reject,
+    });
+
     try {
-      worker.postMessage({ id, type, payload });
+      worker.postMessage({ id, type, inputVersion, payload });
     } catch (err) {
+      clearTimeout(timer);
+      cleanupAbort?.();
       pendingCallbacks.delete(id);
       reject(err);
     }
   });
 }
 
-/**
- * Offloads dual Abyss Floor 12 solving to a Web Worker when available,
- * dynamically importing the solver on the main thread only if workers are unavailable.
- */
+async function runWithWorkerAndFallback<T>(
+  type: string,
+  payload: Record<string, unknown>,
+  fallbackFn: () => Promise<T>,
+  options?: SolverDispatchOptions
+): Promise<T> {
+  if (options?.signal?.aborted) {
+    throw createCancelledError();
+  }
+
+  const inputVersion = (latestVersionByType.get(type) ?? 0) + 1;
+  latestVersionByType.set(type, inputVersion);
+
+  try {
+    return await runWorkerTask<T>(type, payload, inputVersion, options);
+  } catch (err) {
+    if (options?.signal?.aborted || isCancellationError(err)) {
+      throw createCancelledError();
+    }
+    if (inputVersion < (latestVersionByType.get(type) ?? 0)) {
+      throw createCancelledError();
+    }
+    const result = await fallbackFn();
+    if (options?.signal?.aborted || inputVersion < (latestVersionByType.get(type) ?? 0)) {
+      throw createCancelledError();
+    }
+    return result;
+  }
+}
+
 export async function dispatchSolveAbyss(
   ownedIds: string[],
   rosterProfiles?: Record<string, OwnedCharacterProfile>,
   cycle?: AbyssCycleConfig,
   executionContext?: RecommendationExecutionContext,
+  options?: SolverDispatchOptions,
 ): Promise<AbyssDualTeamPlan> {
   const resolvedContext = withResolvedExecutionContext(executionContext);
-  try {
-    return await runWorkerTask<AbyssDualTeamPlan>('SOLVE_ABYSS', {
-      ownedIds,
-      rosterProfiles,
-      cycle,
-      executionContext: resolvedContext,
-    });
-  } catch {
-    const { solveAbyssDualTeams } = await import('../engines/abyss-solver');
-    return solveAbyssDualTeams(ownedIds, rosterProfiles, cycle, resolvedContext);
-  }
+  return runWithWorkerAndFallback<AbyssDualTeamPlan>(
+    'SOLVE_ABYSS',
+    { ownedIds, rosterProfiles, cycle, executionContext: resolvedContext },
+    async () => {
+      const { solveAbyssDualTeams } = await import('../engines/abyss-solver');
+      return solveAbyssDualTeams(ownedIds, rosterProfiles, cycle, resolvedContext);
+    },
+    options
+  );
 }
 
-/**
- * Offloads team recommendation generation to a Web Worker when available,
- * dynamically importing the generator on the main thread only if workers are unavailable.
- */
 export async function dispatchGenerateBestTeams(
   availableIds: string[],
   focusCharacterId?: string,
@@ -139,34 +290,34 @@ export async function dispatchGenerateBestTeams(
   ownedWeapons?: OwnedWeapon[],
   allowCatalogFallback?: boolean,
   executionContext?: RecommendationExecutionContext,
+  options?: SolverDispatchOptions,
 ): Promise<RecommendationCollection<TeamRecommendation>> {
   const resolvedContext = withResolvedExecutionContext(executionContext);
-  try {
-    return await runWorkerTask<RecommendationCollection<TeamRecommendation>>('GENERATE_TEAMS', {
+  return runWithWorkerAndFallback<RecommendationCollection<TeamRecommendation>>(
+    'GENERATE_TEAMS',
+    {
       availableIds,
       focusCharacterId,
       rosterProfiles,
       ownedWeapons,
       allowCatalogFallback,
       executionContext: resolvedContext,
-    });
-  } catch {
-    const { generateBestTeams } = await import('../engines/team-generator');
-    return generateBestTeams(
-      availableIds,
-      focusCharacterId,
-      rosterProfiles,
-      ownedWeapons,
-      allowCatalogFallback,
-      resolvedContext,
-    );
-  }
+    },
+    async () => {
+      const { generateBestTeams } = await import('../engines/team-generator');
+      return generateBestTeams(
+        availableIds,
+        focusCharacterId,
+        rosterProfiles,
+        ownedWeapons,
+        allowCatalogFallback,
+        resolvedContext,
+      );
+    },
+    options
+  );
 }
 
-/**
- * Offloads Imaginarium Theater auto-drafting to a Web Worker when available,
- * dynamically importing the solver on the main thread only if workers are unavailable.
- */
 export async function dispatchAutoDraftTheater(
   eligible: Character[],
   difficulty: TheaterDifficulty,
@@ -174,26 +325,30 @@ export async function dispatchAutoDraftTheater(
   userLocks?: Record<number, string[]>,
   rosterProfiles?: Record<string, OwnedCharacterProfile>,
   executionContext?: RecommendationExecutionContext,
+  options?: SolverDispatchOptions,
 ): Promise<TheaterScheduleResult> {
   const resolvedContext = withResolvedExecutionContext(executionContext);
-  try {
-    return await runWorkerTask<TheaterScheduleResult>('SOLVE_THEATER', {
+  return runWithWorkerAndFallback<TheaterScheduleResult>(
+    'SOLVE_THEATER',
+    {
       eligible,
       difficulty,
       season,
       userLocks,
       rosterProfiles,
       executionContext: resolvedContext,
-    });
-  } catch {
-    const { autoDraftTheaterSchedule } = await import('../engines/theater-solver');
-    return autoDraftTheaterSchedule(
-      eligible,
-      difficulty,
-      season,
-      userLocks,
-      rosterProfiles,
-      resolvedContext,
-    );
-  }
+    },
+    async () => {
+      const { autoDraftTheaterSchedule } = await import('../engines/theater-solver');
+      return autoDraftTheaterSchedule(
+        eligible,
+        difficulty,
+        season,
+        userLocks,
+        rosterProfiles,
+        resolvedContext,
+      );
+    },
+    options
+  );
 }

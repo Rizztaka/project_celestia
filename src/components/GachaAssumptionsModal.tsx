@@ -27,11 +27,13 @@ import { DataFreshnessBadge } from './DataFreshnessBadge';
 interface GachaAssumptionsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  referenceDate?: Date;
 }
 
 export const GachaAssumptionsModal: React.FC<GachaAssumptionsModalProps> = ({
   isOpen,
   onClose,
+  referenceDate,
 }) => {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -116,7 +118,7 @@ export const GachaAssumptionsModal: React.FC<GachaAssumptionsModalProps> = ({
               <Target className="w-4 h-4 text-purple-300 shrink-0" aria-hidden="true" />
               <span>1. Character Event Wish: 4-State Capturing Radiance</span>
             </h3>
-            <DataFreshnessBadge datasetId={CHARACTER_BANNER_RULES.provenanceId} />
+            <DataFreshnessBadge datasetId={CHARACTER_BANNER_RULES.provenanceId} referenceDate={referenceDate} />
           </div>
           <div className="text-xs text-zinc-200 space-y-2.5 leading-relaxed">
             <p>
@@ -185,7 +187,7 @@ export const GachaAssumptionsModal: React.FC<GachaAssumptionsModalProps> = ({
               <Shield className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
               <span>2. Weapon Event Wish: 1 Fate Point &amp; 75/25 Off-Banner Carryover</span>
             </h3>
-            <DataFreshnessBadge datasetId={WEAPON_BANNER_RULES.provenanceId} />
+            <DataFreshnessBadge datasetId={WEAPON_BANNER_RULES.provenanceId} referenceDate={referenceDate} />
           </div>
           <div className="text-xs text-zinc-200 space-y-2 leading-relaxed">
             <p>
@@ -232,7 +234,7 @@ export const GachaAssumptionsModal: React.FC<GachaAssumptionsModalProps> = ({
                 <Compass className="w-4 h-4 text-cyan-300 shrink-0" aria-hidden="true" />
                 <span>3. Chronicled Wish Rules</span>
               </h3>
-              <DataFreshnessBadge datasetId={CHRONICLED_BANNER_RULES.provenanceId} />
+              <DataFreshnessBadge datasetId={CHRONICLED_BANNER_RULES.provenanceId} referenceDate={referenceDate} />
             </div>
             <ul className="list-disc pl-5 text-xs text-zinc-300 space-y-1.5 leading-relaxed">
               <li>
@@ -268,7 +270,7 @@ export const GachaAssumptionsModal: React.FC<GachaAssumptionsModalProps> = ({
                 <Sparkles className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
                 <span>4. Featured 4-Star Targets</span>
               </h3>
-              <DataFreshnessBadge datasetId={FOUR_STAR_RULES.provenanceId} />
+              <DataFreshnessBadge datasetId={FOUR_STAR_RULES.provenanceId} referenceDate={referenceDate} />
             </div>
             <ul className="list-disc pl-5 text-xs text-zinc-300 space-y-1.5 leading-relaxed">
               <li>
@@ -308,7 +310,7 @@ export const GachaAssumptionsModal: React.FC<GachaAssumptionsModalProps> = ({
                 {(STARGLITTER_CASHBACK_RATE * 100).toFixed(0)}%)
               </span>
             </h3>
-            <DataFreshnessBadge datasetId={STARGLITTER_CASHBACK_CONFIG.provenanceId} />
+            <DataFreshnessBadge datasetId={STARGLITTER_CASHBACK_CONFIG.provenanceId} referenceDate={referenceDate} />
           </div>
           <p className="text-xs text-zinc-300 leading-relaxed">
             The core mathematical probability distributions remain strictly pure. When the optional{' '}

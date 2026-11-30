@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useId } from 'react';
+import React, { useState, useRef, useEffect, useId, useLayoutEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
 
 export interface InfoTooltipProps {
@@ -19,7 +19,11 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
   align = 'center',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [horizontalShift, setHorizontalShift] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const pointerInitiatedFocusRef = useRef(false);
   const tooltipId = useId();
 
   useEffect(() => {
@@ -31,11 +35,12 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
       }
     };
 
-    // Capture phase ensures Escape closes the tooltip before bubbling to any parent modal
+    // Capture phase ensures Escape closes tooltip before bubbling to any parent modal
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
         setIsOpen(false);
+        triggerRef.current?.focus();
       }
     };
 
@@ -48,6 +53,23 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
+  }, [isOpen]);
+
+  // Clamp tooltip inside viewport bounds on narrow mobile screens (e.g. 320px)
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setHorizontalShift(0);
+      return;
+    }
+    const el = popoverRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    const margin = 8;
+    if (rect.left < margin) {
+      setHorizontalShift(Math.round(margin - rect.left));
+    } else if (rect.right > window.innerWidth - margin) {
+      setHorizontalShift(Math.round(window.innerWidth - margin - rect.right));
+    }
   }, [isOpen]);
 
   const iconSize = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
@@ -74,31 +96,48 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
       onMouseLeave={() => setIsOpen(false)}
     >
       <button
+        ref={triggerRef}
         type="button"
         aria-label={title || 'Information'}
         aria-expanded={isOpen}
         aria-describedby={isOpen ? tooltipId : undefined}
+        onPointerDown={() => {
+          pointerInitiatedFocusRef.current = true;
+        }}
         onClick={(e) => {
           e.stopPropagation();
+          pointerInitiatedFocusRef.current = false;
           setIsOpen((prev) => !prev);
         }}
-        onFocus={() => setIsOpen(true)}
+        onFocus={() => {
+          if (pointerInitiatedFocusRef.current) {
+            return;
+          }
+          setIsOpen(true);
+        }}
         onBlur={(e) => {
+          pointerInitiatedFocusRef.current = false;
           if (!containerRef.current?.contains(e.relatedTarget as Node)) {
             setIsOpen(false);
           }
         }}
-        className="inline-flex items-center justify-center p-1.5 -m-1 rounded-full transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-[28px] sm:min-h-[28px] p-1.5 -m-2 sm:-m-1 rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f3cf58]"
       >
         <HelpCircle className={`${iconSize} ${iconClassName} transition-colors`} aria-hidden="true" />
       </button>
 
       {isOpen && (
         <div
+          ref={popoverRef}
           id={tooltipId}
           role="tooltip"
           onClick={(e) => e.stopPropagation()}
-          className={`absolute z-50 ${positionClasses} w-64 sm:w-72 max-w-[calc(100vw-32px)] p-3 rounded-xl bg-[#161927] border border-[#323954] shadow-2xl text-left pointer-events-auto backdrop-blur-md`}
+          style={
+            horizontalShift !== 0
+              ? { marginLeft: `${horizontalShift}px` }
+              : undefined
+          }
+          className={`absolute z-50 ${positionClasses} w-64 sm:w-72 max-w-[calc(100vw-24px)] p-3 rounded-xl bg-[#161927] border border-[#323954] shadow-2xl text-left pointer-events-auto backdrop-blur-md`}
         >
           {title && (
             <div className="font-semibold text-xs text-[#f3cf58] mb-1.5 border-b border-[#262c44] pb-1">

@@ -368,11 +368,11 @@ export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            aria-label={`Edit ${slotName} piece and substats`}
             className="w-full min-h-[38px] mt-2 py-1.5 px-3 rounded-xl bg-[#161a29] hover:bg-[#202538] text-zinc-200 hover:text-white border border-[#2c334d] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <Edit2 className="w-3 h-3 text-[#d4af37]" aria-hidden="true" />
             <span>Edit Substats</span>
+            <span className="sr-only"> for {slotName}</span>
           </button>
         )}
       </div>

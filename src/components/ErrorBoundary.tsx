@@ -1,5 +1,7 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { AlertTriangle, RotateCcw, Download } from 'lucide-react';
+import { recordDiagnostic, sanitizeDiagnosticString, sanitizeDiagnosticUrl } from '../services/diagnostics';
+import { normalizeError } from '../services/error-service';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -16,6 +18,8 @@ interface ErrorBoundaryState {
 export interface ErrorReportData {
   timestamp: string;
   error: string;
+  errorCode?: string;
+  activeMode: 'demo' | 'authentic';
   stack?: string;
   componentStack?: string;
   userAgent: string;
@@ -23,6 +27,7 @@ export interface ErrorReportData {
   schemaVersion: number;
   rosterCount: number;
   weaponCount: number;
+  artifactCount: number;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -36,50 +41,73 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Celestia View Error caught by ErrorBoundary:', error, errorInfo);
+    const appError = normalizeError(error, {
+      feature: this.props.fallbackTitle || 'root-view',
+      fallbackCode: 'ERR_APP_RENDER',
+    });
+    recordDiagnostic(appError, 'internal');
     this.setState({ errorInfo });
   }
 
   public generateErrorReport(): ErrorReportData {
     let rosterCount = 0;
     let weaponCount = 0;
+    let artifactCount = 0;
     let schemaVersion = 2;
+    let activeMode: 'demo' | 'authentic' = 'authentic';
     try {
       if (typeof localStorage !== 'undefined') {
-        const rosterRaw = localStorage.getItem('celestia_v2_owned_roster');
-        rosterCount = rosterRaw ? JSON.parse(rosterRaw).length : 0;
-        const weaponsRaw = localStorage.getItem('celestia_v2_raw_weapons');
-        weaponCount = weaponsRaw ? JSON.parse(weaponsRaw).length : 0;
+        const isDemo = localStorage.getItem('celestia_v2_demo_mode') === 'true';
+        activeMode = isDemo ? 'demo' : 'authentic';
+        const rosterRaw = localStorage.getItem(
+          isDemo ? 'celestia_v2_demo_roster' : 'celestia_v2_owned_roster'
+        );
+        const parsedRoster = rosterRaw ? JSON.parse(rosterRaw) : null;
+        rosterCount = Array.isArray(parsedRoster) ? parsedRoster.length : 0;
+        const weaponsRaw = localStorage.getItem(
+          isDemo ? 'celestia_v2_demo_weapons' : 'celestia_v2_raw_weapons'
+        );
+        const parsedWeapons = weaponsRaw ? JSON.parse(weaponsRaw) : null;
+        weaponCount = Array.isArray(parsedWeapons) ? parsedWeapons.length : 0;
+        const artifactsRaw = localStorage.getItem(
+          isDemo ? 'celestia_v2_demo_artifacts' : 'celestia_v2_raw_artifacts'
+        );
+        const parsedArtifacts = artifactsRaw ? JSON.parse(artifactsRaw) : null;
+        artifactCount = Array.isArray(parsedArtifacts) ? parsedArtifacts.length : 0;
         const vRaw = localStorage.getItem('celestia_schema_version');
-        schemaVersion = vRaw ? parseInt(vRaw, 10) : 2;
+        const parsedVersion = vRaw ? parseInt(vRaw, 10) : 2;
+        schemaVersion = Number.isFinite(parsedVersion) ? parsedVersion : 2;
       }
     } catch {
       // ignore
     }
 
     // Sanitize URL to strip sensitive query parameters like UID
-    let sanitizedUrl = '';
-    try {
-      if (typeof window !== 'undefined' && window.location?.href) {
-        const parsedUrl = new URL(window.location.href);
-        if (parsedUrl.searchParams.has('uid')) {
-          parsedUrl.searchParams.set('uid', '[REDACTED]');
-        }
-        sanitizedUrl = parsedUrl.toString();
-      }
-    } catch {
-      sanitizedUrl = typeof window !== 'undefined' ? window.location?.href || '' : '';
-    }
+    const sanitizedUrl =
+      typeof window !== 'undefined' && window.location?.href
+        ? sanitizeDiagnosticUrl(window.location.href)
+        : '';
+
+    const normalized = this.state.error
+      ? normalizeError(this.state.error, {
+          feature: this.props.fallbackTitle || 'root-view',
+          fallbackCode: 'ERR_APP_RENDER',
+        })
+      : null;
 
     return {
       timestamp: new Date().toISOString(),
-      error: this.state.error?.message || 'Unknown Error',
-      stack: this.state.error?.stack || '',
+      error: sanitizeDiagnosticString(this.state.error?.message || 'Unknown Error', 240),
+      ...(normalized ? { errorCode: normalized.code } : {}),
+      activeMode,
+      stack: this.state.error?.stack ? sanitizeDiagnosticString(this.state.error.stack, 1200) : '',
       componentStack: this.state.errorInfo?.componentStack || '',
       userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Node/Test',
       url: sanitizedUrl,
       schemaVersion,
       rosterCount,
       weaponCount,
+      artifactCount,
     };
   }
 
@@ -95,7 +123,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       console.error('Failed to download error report:', err);
     }

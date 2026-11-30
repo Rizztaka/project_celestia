@@ -1,5 +1,6 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import type { Character, OwnedCharacterProfile, OwnedWeapon } from '../types/genshin';
+import { FeatureErrorBoundary } from './FeatureErrorBoundary';
 
 export interface CharacterDetailModalProps {
   character: Character | null;
@@ -13,6 +14,7 @@ export interface CharacterDetailModalProps {
   weapons?: OwnedWeapon[];
   onUpdateWeapons?: (weapons: OwnedWeapon[]) => void;
   onSelectCharacter?: (char: Character) => void;
+  evaluatedAt?: string;
 }
 
 let modalLoaderPromise: Promise<{ default: React.ComponentType<CharacterDetailModalProps> }> | null = null;
@@ -31,13 +33,31 @@ export function preloadCharacterDetailModal() {
   return modalLoaderPromise;
 }
 
-const LazyModal = React.lazy(preloadCharacterDetailModal);
+let LazyModal = React.lazy(preloadCharacterDetailModal);
 
 export const LazyCharacterDetailModal: React.FC<CharacterDetailModalProps> = (props) => {
+  const [retrySeed, setRetrySeed] = useState(0);
+
   if (!props.character) return null;
+
+  const handleRetry = () => {
+    modalLoaderPromise = null;
+    LazyModal = React.lazy(preloadCharacterDetailModal);
+    setRetrySeed((s) => s + 1);
+  };
+
   return (
-    <Suspense fallback={null}>
-      <LazyModal {...props} />
-    </Suspense>
+    <FeatureErrorBoundary
+      key={`${props.character.id}-${retrySeed}`}
+      feature="character-detail-modal"
+      variant="modal"
+      fallbackTitle="Unable to Open Character Details"
+      onRetry={handleRetry}
+      onClose={props.onClose}
+    >
+      <Suspense fallback={null}>
+        <LazyModal {...props} />
+      </Suspense>
+    </FeatureErrorBoundary>
   );
 };

@@ -26,7 +26,7 @@ vi.mock('react', async (importOriginal) => {
 
 import { ABYSS_CYCLES, createCustomSandboxCycle } from '../data/abyss-schedules';
 import { analyzeEndgameReadiness } from '../engines/endgame-helper';
-import { EndgameView } from './EndgameView';
+import { AbyssSubtabSection } from './AbyssSubtabSection';
 
 function extractElementInnerHtmlByAttr(html: string, attrPattern: RegExp): string[] {
   const results: string[] = [];
@@ -88,21 +88,12 @@ describe('EndgameView Component (M9 Phase 4 — Surface #6 Reliability Disclosur
   const sampleRoster = ['Nefer', 'Furina', 'Nahida', 'KukiShinobu', 'Mavuika', 'Bennett', 'Zhongli', 'Yelan'];
 
   it('mounts Abyss Chamber Reference reliability disclosure with valid aria-controls even while collapsed', () => {
-    let stateCallIndex = 0;
-    activeHookRunner = {
-      useState: (<T,>(initial: T | (() => T)) => {
-        const idx = stateCallIndex++;
-        const resolved = typeof initial === 'function' ? (initial as () => T)() : initial;
-        // EndgameView first useState is activeSubTab ('theater' -> override to 'abyss')
-        if (idx === 0) {
-          return ['abyss' as unknown as T, () => {}];
-        }
-        return [resolved, () => {}];
-      }) as HookRunner['useState'],
-    };
-
     const abyssHtml = renderToString(
-      <EndgameView ownedIds={sampleRoster} evaluatedAt="2026-11-23" />,
+      <AbyssSubtabSection
+        ownedIds={sampleRoster}
+        abyssEvaluatedAt="2026-11-23"
+        onSelectCharacter={() => {}}
+      />,
     ).replace(/<!--\s*-->/g, '');
 
     expect(abyssHtml).toContain('Enemy Lineup, Resistances &amp; Positioning Reference Guide');
@@ -149,5 +140,18 @@ describe('EndgameView Component (M9 Phase 4 — Surface #6 Reliability Disclosur
     expect(sandbox.reliability.status).toBe('qualified');
     expect(sandbox.reliability.mode).toBe('sandbox_simulation');
     expect(sandbox.reliability.isActionable).toBe(false);
+  });
+
+  it('defaults to Imaginarium Theater subtab without mounting Abyss subtab and recovers on retry', async () => {
+    const { EndgameView } = await import('./EndgameView');
+    const html = renderToString(
+      <EndgameView ownedIds={sampleRoster} evaluatedAt="2026-11-23" />,
+    ).replace(/<!--\s*-->/g, '');
+
+    expect(html).toContain('id="endgame-tab-theater"');
+    expect(html).toContain('id="endgame-tab-abyss"');
+    expect(html).toContain('id="endgame-panel-theater"');
+    expect(html).not.toContain('id="endgame-panel-abyss"');
+    expect(html).not.toContain('id="abyss-chamber-reference"');
   });
 });

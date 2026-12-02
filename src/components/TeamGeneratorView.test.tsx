@@ -91,7 +91,9 @@ import {
   TeamGeneratorReliabilitySection,
   QuickSwapReliabilitySection,
   buildTeamGenerationInputKey,
+  clearTeamGenerationCache,
   createInitialTeamGeneratorSolveState,
+  getTeamGenerationCacheSize,
   teamGeneratorSolveReducer,
   startTeamGenerationRequest,
   initialQuickSwapModalState,
@@ -243,6 +245,7 @@ const sampleWeapons: OwnedWeapon[] = [
 describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
   afterEach(() => {
     activeHookRunner = null;
+    clearTeamGenerationCache();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -1039,6 +1042,96 @@ describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
         }),
       ).not.toBe(baseKey);
     });
+
+    it('caches recent solves up to 4 entries, hits cache on equivalent reordered inputs, and misses on evaluatedAt changes', async () => {
+      clearTeamGenerationCache();
+      expect(getTeamGenerationCacheSize()).toBe(0);
+
+      const harness = createHarness();
+      const collection = generateBestTeams(sampleRoster, undefined, undefined, sampleWeapons, false, {
+        evaluatedAt: '2026-11-23',
+      });
+      const dispatcher = vi.fn().mockResolvedValue(collection);
+
+      startTeamGenerationRequest(
+        {
+          ownedIds: sampleRoster,
+          weaponBag: sampleWeapons,
+          showCatalogFallback: false,
+          evaluatedAt: '2026-11-23',
+        },
+        {
+          requestIdRef: harness.requestIdRef,
+          isMountedRef: harness.isMountedRef,
+          dispatch: harness.dispatch,
+          dispatcher,
+          useCache: true,
+        },
+      );
+      await flushMicrotasks();
+      expect(dispatcher).toHaveBeenCalledTimes(1);
+      expect(getTeamGenerationCacheSize()).toBe(1);
+
+      // Reordered roster + cloned weapons -> cache hit
+      startTeamGenerationRequest(
+        {
+          ownedIds: [...sampleRoster].reverse(),
+          weaponBag: sampleWeapons.map((w) => ({ ...w })),
+          showCatalogFallback: false,
+          evaluatedAt: '2026-11-23',
+        },
+        {
+          requestIdRef: harness.requestIdRef,
+          isMountedRef: harness.isMountedRef,
+          dispatch: harness.dispatch,
+          dispatcher,
+          useCache: true,
+        },
+      );
+      expect(dispatcher).toHaveBeenCalledTimes(1);
+
+      // Changing evaluatedAt -> cache miss
+      startTeamGenerationRequest(
+        {
+          ownedIds: sampleRoster,
+          weaponBag: sampleWeapons,
+          showCatalogFallback: false,
+          evaluatedAt: '2026-12-20',
+        },
+        {
+          requestIdRef: harness.requestIdRef,
+          isMountedRef: harness.isMountedRef,
+          dispatch: harness.dispatch,
+          dispatcher,
+          useCache: true,
+        },
+      );
+      await flushMicrotasks();
+      expect(dispatcher).toHaveBeenCalledTimes(2);
+
+      // Fill beyond maxEntries = 4
+      for (const focusId of ['Nefer', 'Furina', 'Nahida']) {
+        startTeamGenerationRequest(
+          {
+            ownedIds: sampleRoster,
+            focusId,
+            weaponBag: sampleWeapons,
+            showCatalogFallback: false,
+            evaluatedAt: '2026-11-23',
+          },
+          {
+            requestIdRef: harness.requestIdRef,
+            isMountedRef: harness.isMountedRef,
+            dispatch: harness.dispatch,
+            dispatcher,
+            useCache: true,
+          },
+        );
+        await flushMicrotasks();
+      }
+      expect(getTeamGenerationCacheSize()).toBe(4);
+      clearTeamGenerationCache();
+    });
   });
 
   describe('4. Component-level TeamGeneratorView integration', () => {
@@ -1275,6 +1368,7 @@ describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
         ) => {
           triggerButtonClick(matcher);
           renderCycle();
+          await vi.dynamicImportSettled();
           await flushMicrotasks();
           renderCycle();
         },

@@ -80,8 +80,8 @@ let swapHalvesOverride:
     ) => AbyssDualTeamPlan)
   | null = null;
 
-vi.mock('../engines/abyss-solver', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../engines/abyss-solver')>();
+vi.mock('../engines/abyss-swap', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../engines/abyss-swap')>();
   return {
     ...actual,
     swapAbyssDualHalves: (
@@ -105,8 +105,10 @@ import {
   AbyssTeamPlanResults,
   abyssDualTeamReducer,
   buildAbyssSolveInputKey,
+  clearAbyssSolveCache,
   createAbyssSwapHandlers,
   deriveAbyssDualViewState,
+  getAbyssSolveCacheSize,
   initialAbyssDualTeamState,
   startAbyssSolveRequest,
   type AbyssDualTeamAction,
@@ -244,6 +246,7 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
   afterEach(() => {
     activeHookRunner = null;
     swapHalvesOverride = null;
+    clearAbyssSolveCache();
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -856,6 +859,75 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
           evaluatedAt: '2026-12-20',
         }),
       ).not.toBe(baseKey);
+    });
+
+    it('caches recent solves up to capacity 4, reuses cache hits, and misses on evaluatedAt or demo mode changes', async () => {
+      clearAbyssSolveCache();
+      expect(getAbyssSolveCacheSize()).toBe(0);
+
+      const harness = createLifecycleHarness();
+      const solvedPlan = abyssSolver.solveAbyssDualTeams(sampleRoster, undefined, cycle72, {
+        evaluatedAt: '2026-11-23',
+      });
+      const dispatcher = vi.fn().mockResolvedValue(solvedPlan);
+
+      startAbyssSolveRequest(
+        { ownedIds: sampleRoster, activeCycle: cycle72, evaluatedAt: '2026-11-23' },
+        {
+          requestIdRef: harness.requestIdRef,
+          isMountedRef: harness.isMountedRef,
+          dispatch: harness.dispatch,
+          dispatcher,
+          useCache: true,
+        },
+      );
+      await flushMicrotasks();
+      expect(dispatcher).toHaveBeenCalledTimes(1);
+      expect(getAbyssSolveCacheSize()).toBe(1);
+
+      // Re-running with reordered roster hits cache without invoking dispatcher
+      startAbyssSolveRequest(
+        { ownedIds: [...sampleRoster].reverse(), activeCycle: cycle72, evaluatedAt: '2026-11-23' },
+        {
+          requestIdRef: harness.requestIdRef,
+          isMountedRef: harness.isMountedRef,
+          dispatch: harness.dispatch,
+          dispatcher,
+          useCache: true,
+        },
+      );
+      expect(dispatcher).toHaveBeenCalledTimes(1);
+
+      // Changing evaluatedAt misses cache
+      startAbyssSolveRequest(
+        { ownedIds: sampleRoster, activeCycle: cycle72, evaluatedAt: '2026-12-20' },
+        {
+          requestIdRef: harness.requestIdRef,
+          isMountedRef: harness.isMountedRef,
+          dispatch: harness.dispatch,
+          dispatcher,
+          useCache: true,
+        },
+      );
+      await flushMicrotasks();
+      expect(dispatcher).toHaveBeenCalledTimes(2);
+
+      // Evicts beyond capacity 4
+      for (const cycle of [cycle53, createCustomSandboxCycle(), { ...cycle72, id: 'cycle-extra' }]) {
+        startAbyssSolveRequest(
+          { ownedIds: sampleRoster, activeCycle: cycle, evaluatedAt: '2026-11-23' },
+          {
+            requestIdRef: harness.requestIdRef,
+            isMountedRef: harness.isMountedRef,
+            dispatch: harness.dispatch,
+            dispatcher,
+            useCache: true,
+          },
+        );
+        await flushMicrotasks();
+      }
+      expect(getAbyssSolveCacheSize()).toBe(4);
+      clearAbyssSolveCache();
     });
 
     function depsChanged(prev: readonly unknown[] | undefined, next: readonly unknown[] | undefined): boolean {

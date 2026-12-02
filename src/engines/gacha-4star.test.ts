@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculate4StarTargetOdds,
+  clear4StarPmfCache,
   generate4StarProbabilityDistribution,
+  get4StarPmfCacheSize,
 } from './gacha-4star';
 
 describe('Gacha 4-Star Target Engine (Absorbing Markov Model)', () => {
@@ -97,5 +99,22 @@ describe('Gacha 4-Star Target Engine (Absorbing Markov Model)', () => {
 
     const nanPity = calculate4StarTargetOdds(10, NaN as any, false);
     expect(nanPity.pullsAvailable).toBe(10);
+  });
+
+  it('reuses pull-independent 4-star PMFs across pullsAvailable while segregating guarantee and banner state', () => {
+    clear4StarPmfCache();
+    expect(get4StarPmfCacheSize()).toBe(0);
+
+    const lowPulls = calculate4StarTargetOdds(15, 3, false, 1, 'character');
+    const highPulls = calculate4StarTargetOdds(65, 3, false, 1, 'character');
+    expect(get4StarPmfCacheSize()).toBe(1);
+    expect(highPulls.expectedPulls).toBe(lowPulls.expectedPulls);
+    expect(highPulls.cumulativeProbability).toBeGreaterThan(lowPulls.cumulativeProbability);
+
+    const guaranteed = calculate4StarTargetOdds(15, 3, true, 1, 'character');
+    const weaponBanner = calculate4StarTargetOdds(15, 3, false, 1, 'weapon');
+    expect(get4StarPmfCacheSize()).toBe(3);
+    expect(guaranteed.expectedPulls).toBeLessThan(lowPulls.expectedPulls);
+    expect(weaponBanner.expectedPulls).toBeGreaterThan(lowPulls.expectedPulls);
   });
 });

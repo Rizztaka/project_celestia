@@ -4,6 +4,7 @@ import {
   mapGOODToCelestiaProfiles,
   mergeRosterProfiles,
   mergeWeapons,
+  computeGOODImportDiff,
   calculateDefaultAscension,
   exportToGOODJSON,
   formatWeaponKeyToName,
@@ -419,6 +420,63 @@ describe('GOOD Parser Service', () => {
       const overwritten = mergeWeapons(existing, incoming, true);
       expect(overwritten.length).toBe(1);
       expect(overwritten[0].key).toBe('TheCatch');
+    });
+
+    it('updates overlapping weapon IDs in-place and computes exact GOOD import diffs with duplicates', () => {
+      const merged = mergeWeapons(
+        [
+          { id: 'w1', key: 'StaffOfHoma', name: 'Staff of Homa', level: 80, refinement: 1, location: 'HuTao' },
+          { id: 'w2', key: 'FavoniusSword', name: 'Favonius Sword', level: 70, refinement: 2 },
+        ],
+        [
+          { id: 'w2', key: 'FavoniusSword', name: 'Favonius Sword', level: 90, refinement: 5, location: 'Furina' },
+          { id: 'w3', key: 'TheCatch', name: 'The Catch', level: 90, refinement: 5, location: 'Xiangling' },
+        ],
+        false,
+      );
+      expect(merged.map((w) => w.id)).toEqual(['w1', 'w2', 'w3']);
+      expect(merged[1].refinement).toBe(5);
+      expect(merged[1].location).toBe('Furina');
+
+      const sharedArt = {
+        setKey: 'CrimsonWitchOfFlames',
+        slotKey: 'flower' as const,
+        rarity: 5,
+        mainStatKey: 'hp' as const,
+        level: 20,
+        location: 'HuTao',
+        lock: true,
+        substats: [{ key: 'critRate_' as const, value: 3.9 }],
+      };
+      const replacedArt = { ...sharedArt, slotKey: 'plume' as const, mainStatKey: 'atk' as const };
+      const newArt = { ...sharedArt, slotKey: 'sands' as const, mainStatKey: 'eleMas' as const };
+
+      const diff = computeGOODImportDiff(
+        {
+          profiles: {},
+          weapons: [{ id: 'w1', key: 'StaffOfHoma', name: 'Staff of Homa', level: 90, refinement: 1 }],
+          artifacts: [sharedArt, sharedArt, replacedArt],
+        },
+        {
+          profiles: {},
+          rawWeapons: [{ id: 'w1', key: 'StaffOfHoma', name: 'Staff of Homa', level: 90, refinement: 1 }],
+          rawArtifacts: [sharedArt, newArt],
+          rejectedCharacters: [],
+          rejectedArtifactsCount: 0,
+          summary: {
+            importedCharacters: 0,
+            importedWeapons: 1,
+            importedArtifacts: 2,
+            rejectedCharacters: 0,
+            rejectedArtifacts: 0,
+            duplicateCharacters: 0,
+          },
+        },
+        true,
+      );
+      expect(diff.updatedArtifacts).toBe(1);
+      expect(diff.newArtifacts).toBe(1);
+      expect(diff.replacedArtifacts).toBe(1);
     });
   });
 

@@ -6,11 +6,14 @@ import {
   autoDraftTheaterSchedule,
   filterEligibleTheaterRoster,
 } from '../engines/theater-solver';
+import { setDemoModeEnabled } from '../services/storage';
 import {
   ImaginariumTheaterView,
   TheaterReliabilitySection,
   TheaterBorrowReliabilitySection,
   buildTheaterSolveInputKey,
+  clearTheaterSolveCache,
+  getTheaterSolveCacheSize,
   initialTheaterSolveState,
   theaterSolveReducer,
   startTheaterSolveRequest,
@@ -68,8 +71,10 @@ function hasNestedButtons(html: string): boolean {
 
 describe('ImaginariumTheaterView Component (M9 Phase 4 — Surfaces #7 & #8)', () => {
   afterEach(() => {
+    clearTheaterSolveCache();
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   const sampleRoster = [
@@ -216,5 +221,122 @@ describe('ImaginariumTheaterView Component (M9 Phase 4 — Surfaces #7 & #8)', (
     expect(borrowHtml).toContain('Support Cast Borrow Advisor — Reliability Details');
     expect(borrowHtml).toContain('Data State: Estimated');
     expect(CHARACTERS.length).toBe(128);
+  });
+
+  it('caches Theater solves up to 4 entries while segregating userLocks, lockedActNumbers, and Demo Mode', async () => {
+    clearTheaterSolveCache();
+    expect(getTheaterSolveCacheSize()).toBe(0);
+
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => store.clear(),
+    });
+
+    const activeSeason = THEATER_SEASONS[0];
+    const eligible = filterEligibleTheaterRoster(
+      ['Furina', 'RaidenShogun', 'Kazuha', 'Nahida', 'Bennett', 'Xingqiu', 'Xiangling', 'Yelan'],
+      activeSeason,
+    ).eligible;
+    const baseResult = autoDraftTheaterSchedule(eligible, 'Normal', activeSeason, undefined, undefined, {
+      evaluatedAt: '2026-11-23',
+    });
+
+    let state = initialTheaterSolveState;
+    const dispatch = (action: Parameters<typeof theaterSolveReducer>[1]) => {
+      state = theaterSolveReducer(state, action);
+    };
+    const requestIdRef = { current: 0 };
+    const isMountedRef = { current: true };
+    const spySolve = vi.fn().mockResolvedValue(baseResult);
+    const params = {
+      effectiveEligible: eligible,
+      difficulty: 'Normal' as const,
+      activeSeason,
+      evaluatedAt: '2026-11-23',
+    };
+
+    startTheaterSolveRequest(params, undefined, new Set(), {
+      requestIdRef,
+      isMountedRef,
+      dispatch,
+      scheduleTransition: (cb) => cb(),
+      dispatchSolveFn: spySolve,
+      useCache: true,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(spySolve).toHaveBeenCalledTimes(1);
+    expect(getTheaterSolveCacheSize()).toBe(1);
+
+    // Identical input + locks -> cache hit
+    startTheaterSolveRequest(params, undefined, new Set(), {
+      requestIdRef,
+      isMountedRef,
+      dispatch,
+      scheduleTransition: (cb) => cb(),
+      dispatchSolveFn: spySolve,
+      useCache: true,
+    });
+    expect(spySolve).toHaveBeenCalledTimes(1);
+
+    // Changing userLocks or lockedActNumbers -> cache miss
+    startTheaterSolveRequest(params, { 3: ['Furina'] }, new Set([3]), {
+      requestIdRef,
+      isMountedRef,
+      dispatch,
+      scheduleTransition: (cb) => cb(),
+      dispatchSolveFn: spySolve,
+      useCache: true,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(spySolve).toHaveBeenCalledTimes(2);
+    expect(state.scheduleResult?.acts.find((a) => a.actNumber === 3)?.isLocked).toBe(true);
+
+    // Switching Demo Mode -> cache miss
+    setDemoModeEnabled(true);
+    startTheaterSolveRequest(params, undefined, new Set(), {
+      requestIdRef,
+      isMountedRef,
+      dispatch,
+      scheduleTransition: (cb) => cb(),
+      dispatchSolveFn: spySolve,
+      useCache: true,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(spySolve).toHaveBeenCalledTimes(3);
+
+    // Capacity bounded at 4
+    setDemoModeEnabled(false);
+    startTheaterSolveRequest({ ...params, difficulty: 'Visionary' }, undefined, new Set(), {
+      requestIdRef,
+      isMountedRef,
+      dispatch,
+      scheduleTransition: (cb) => cb(),
+      dispatchSolveFn: spySolve,
+      useCache: true,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    startTheaterSolveRequest({ ...params, difficulty: 'Hard' }, undefined, new Set(), {
+      requestIdRef,
+      isMountedRef,
+      dispatch,
+      scheduleTransition: (cb) => cb(),
+      dispatchSolveFn: spySolve,
+      useCache: true,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(getTheaterSolveCacheSize()).toBe(4);
+    clearTheaterSolveCache();
   });
 });

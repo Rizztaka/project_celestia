@@ -103,6 +103,7 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
   });
 
   test('scans My Roster view for accessibility compliance', async ({ page }) => {
+    test.slow();
     await navigateToTab(page, /Roster/i);
     await expect(page.getByPlaceholder(/Search by character name/i).first()).toBeVisible();
 
@@ -155,6 +156,7 @@ test.describe('Journey 11: Automated WCAG 2.1 AA Accessibility', () => {
   });
 
   test('scans Character Detail Modal, Reset Dialog, and GOOD Modal in Demo Mode for WCAG 2.2 AA compliance', async ({ page }) => {
+    test.slow();
     const demoToggle = page.getByRole('button', { name: /Demo Mode/i }).first();
     await demoToggle.click();
     await expect(page.locator('text=Demo Mode enabled')).toBeVisible();

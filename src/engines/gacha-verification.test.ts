@@ -26,7 +26,9 @@ import {
   calculateWeaponBannerOdds,
   calculateChronicledWishOdds,
   calculateMultiCopyOdds,
+  clear5StarPmfCache,
   generateProbabilityDistribution,
+  get5StarPmfCacheSizes,
   sanitizePullBudget,
 } from './gacha-math';
 import {
@@ -562,6 +564,27 @@ describe('M8 Independent Gacha Verification Suite', () => {
       // 4-star at pity 9/10 guaranteed: 100% 4★ on next pull -> 1/3 chance to hit target on pull 1
       const fourStarEdge = calculate4StarTargetOdds(1, 9, true, 1, 'character');
       expect(fourStarEdge.cumulativeProbability).toBeCloseTo(1 / 3, 4);
+    });
+
+    it('reuses pull-independent 5-star PMFs across pullsAvailable while distinguishing guarantees and Capturing Radiance streak', () => {
+      clear5StarPmfCache();
+      expect(get5StarPmfCacheSizes()).toEqual({ characterMultiCopySteps: 0, targetPmf: 0 });
+
+      const cLow = calculateCharacterBannerOdds(30, 15, false, 0);
+      const cHigh = calculateCharacterBannerOdds(150, 15, false, 0);
+      expect(get5StarPmfCacheSizes()).toEqual({ characterMultiCopySteps: 1, targetPmf: 1 });
+      expect(cHigh.expectedPulls).toBe(cLow.expectedPulls);
+      expect(cHigh.cumulativeProbability).toBeGreaterThan(cLow.cumulativeProbability);
+
+      const cGuar = calculateCharacterBannerOdds(30, 15, true, 0);
+      const cStreak2 = calculateCharacterBannerOdds(30, 15, false, 2);
+      expect(cGuar.expectedPulls).toBeLessThan(cLow.expectedPulls);
+      expect(cStreak2.expectedPulls).toBeLessThan(cLow.expectedPulls);
+
+      const wNoGuar = calculateWeaponBannerOdds(65, 10, 0, false);
+      const wGuar = calculateWeaponBannerOdds(65, 10, 0, true);
+      expect(wGuar.cumulativeProbability).toBeGreaterThan(wNoGuar.cumulativeProbability);
+      expect(wGuar.expectedPulls).toBeLessThan(wNoGuar.expectedPulls);
     });
   });
 });

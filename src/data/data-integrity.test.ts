@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { BANNER_PHASES } from './banners';
 import { THEATER_SEASONS, THEATER_BOSS_INFO } from './theater-seasons';
-import { ABYSS_CYCLES, DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from './abyss-schedules';
+import {
+  ABYSS_CYCLES,
+  DEFAULT_ACTIVE_ABYSS_CYCLE_ID,
+  createCustomSandboxCycle,
+} from './abyss-schedules';
+import {
+  createDefaultCustomSandboxCycle,
+  DEFAULT_ACTIVE_ABYSS_CYCLE_ID as LIGHTWEIGHT_DEFAULT_ABYSS_CYCLE_ID,
+} from './abyss-cycle-ids';
 import { CHARACTERS } from './characters';
 import { WEAPONS_DATA, getWeaponByKey } from './weapons';
 import { AVAILABLE_SCALING_KEYS } from './talent-scaling';
@@ -689,6 +697,92 @@ describe('Data-Source Integrity Verification', () => {
         const rot = CHARACTER_ROTATIONS[char.id.toLowerCase()];
         expect(rot, `Missing rotation profile for "${char.id}"`).toBeDefined();
       }
+    });
+
+    it('enforces exact parity between lightweight abyss-cycle-ids sandbox template and ABYSS_CYCLES[0]', () => {
+      expect(LIGHTWEIGHT_DEFAULT_ABYSS_CYCLE_ID).toBe(DEFAULT_ACTIVE_ABYSS_CYCLE_ID);
+      expect(createDefaultCustomSandboxCycle()).toEqual(createCustomSandboxCycle());
+    });
+
+    it('enforces 100% SSOT parity between derived core datasets and canonical characters/weapons', async () => {
+      const {
+        CHARACTERS_CORE,
+        CHARACTER_CORE_BY_ID,
+        CHARACTER_CORE_BY_NORM_KEY,
+      } = await import('./characters-core');
+      const { CHARACTER_CONSTELLATION_SUMMARIES } = await import(
+        './character-constellation-summaries'
+      );
+      const {
+        WEAPONS_CORE,
+        WEAPONS_CORE_BY_KEY,
+        WEAPONS_CORE_BY_TYPE,
+        getWeaponCoreByKey,
+      } = await import('./weapons-core');
+
+      expect(CHARACTERS_CORE).toHaveLength(CHARACTERS.length);
+      for (let i = 0; i < CHARACTERS.length; i++) {
+        const full = CHARACTERS[i];
+        const core = CHARACTERS_CORE[i];
+        expect(core.id).toBe(full.id);
+        expect(core.name).toBe(full.name);
+        expect(core.element).toBe(full.element);
+        expect(core.weapon).toBe(full.weapon);
+        expect(core.rarity).toBe(full.rarity);
+        expect(core.roles).toEqual(full.roles);
+        expect(core.tags).toEqual(full.tags);
+        expect(core.icon).toBe(full.icon);
+        expect(core.sideIcon).toBe(full.sideIcon);
+        expect(core.stats).toEqual(full.stats);
+        expect(core.build).toEqual(
+          full.build
+            ? {
+                ...full.build,
+                artifacts: full.build.artifacts.map((a) => ({ name: a.name, pieces: a.pieces })),
+              }
+            : undefined,
+        );
+        expect(core.burstEnergyCost).toBe(full.talents?.find((t) => t.type === 'burst')?.energyCost);
+        expect(CHARACTER_CONSTELLATION_SUMMARIES[full.id]).toEqual(
+          (full.constellations ?? []).map((c) => ({
+            level: c.level,
+            name: c.name,
+            summary: c.description.slice(0, 140) + (c.description.length > 140 ? '...' : ''),
+          })),
+        );
+        expect(CHARACTER_CORE_BY_ID.get(full.id)).toBe(core);
+        expect(CHARACTER_CORE_BY_NORM_KEY.get(full.id.toLowerCase())).toBe(core);
+      }
+
+      expect(WEAPONS_CORE).toHaveLength(WEAPONS_DATA.length);
+      let groupedTotal = 0;
+      for (const list of Object.values(WEAPONS_CORE_BY_TYPE)) {
+        groupedTotal += list.length;
+      }
+      expect(groupedTotal).toBe(WEAPONS_DATA.length);
+
+      for (let i = 0; i < WEAPONS_DATA.length; i++) {
+        const full = WEAPONS_DATA[i];
+        const core = WEAPONS_CORE[i];
+        expect(core.key).toBe(full.key);
+        expect(core.name).toBe(full.name);
+        expect(core.weaponType).toBe(full.weaponType);
+        expect(core.rarity).toBe(full.rarity);
+        expect(core.isCombatWeapon).toBe(full.isCombatWeapon);
+        expect(core.baseAtk).toBe(full.baseAtk);
+        expect(core.subStatType).toBe(full.subStatType);
+        expect(core.subStatValue).toBe(full.subStatValue);
+        expect(core.tags).toEqual(full.tags);
+        expect(core.icon).toBe(full.icon);
+        expect(WEAPONS_CORE_BY_KEY[full.key]).toBe(core);
+        expect(getWeaponCoreByKey(full.key)?.key).toBe(full.key);
+        expect(getWeaponCoreByKey(full.name)?.key).toBe(getWeaponByKey(full.name)?.key);
+      }
+      expect(getWeaponCoreByKey('homa')?.key).toBe('StaffOfHoma');
+      expect(getWeaponCoreByKey('ttds')?.key).toBe('ThrillingTalesOfDragonSlayers');
+      expect(getWeaponCoreByKey('pjws')?.key).toBe('PrimordialJadeWingedSpear');
+      expect(getWeaponCoreByKey('widsith')?.key).toBe('TheWidsith');
+      expect(getWeaponCoreByKey('catch')?.key).toBe('TheCatch');
     });
   });
 });

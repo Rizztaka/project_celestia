@@ -31,6 +31,7 @@ import {
   clearLastStorageError,
   classifyStorageError,
   getAuthenticAccountSummary,
+  clearStorageReadCache,
 } from './storage';
 import {
   equipWeaponToCharacter,
@@ -1082,6 +1083,90 @@ describe('Storage Service - Persistence and Reset Semantics', () => {
       clearLastStorageError();
       expect(getLastStorageError()).toBeNull();
       expect(getLastStorageErrorInfo()).toBeNull();
+    });
+
+    it('caches parsed storage reads by raw string identity, invalidates on external mutations/Demo Mode/rollback, and isolates caller mutations', () => {
+      clearStorageReadCache();
+
+      const artifacts = [
+        {
+          id: 'cache_art_1',
+          setKey: 'EmblemOfSeveredFate',
+          slotKey: 'flower',
+          level: 20,
+          rarity: 5,
+          mainStatKey: 'hp',
+          lock: true,
+          substats: [{ key: 'critRate_', value: 3.9 }],
+        },
+      ];
+      saveArtifacts(artifacts);
+      saveProfiles({
+        Furina: { id: 'Furina', level: 90, constellation: 0, talents: { auto: 6, skill: 9, burst: 10 } },
+      });
+      saveWeapons([
+        {
+          id: 'cache_w_1',
+          key: 'FavoniusSword',
+          name: 'Favonius Sword',
+          level: 90,
+          refinement: 5,
+          rarity: 4,
+          location: 'Furina',
+        },
+      ]);
+
+      const parseSpy = vi.spyOn(JSON, 'parse');
+
+      // First read populates cache
+      const a1 = getSavedArtifacts();
+      const p1 = getSavedProfiles();
+      const w1 = getSavedWeapons();
+      expect(a1).toHaveLength(1);
+      expect(p1.Furina?.id).toBe('Furina');
+      expect(w1).toHaveLength(1);
+      const parseCallsAfterCold = parseSpy.mock.calls.length;
+      expect(parseCallsAfterCold).toBeGreaterThanOrEqual(3);
+
+      // Consecutive reads with unchanged localStorage raw values skip JSON.parse completely
+      const a2 = getSavedArtifacts();
+      const p2 = getSavedProfiles();
+      const w2 = getSavedWeapons();
+      expect(a2).toEqual(a1);
+      expect(p2).toEqual(p1);
+      expect(w2).toEqual(w1);
+      expect(parseSpy).toHaveBeenCalledTimes(parseCallsAfterCold);
+
+      // Mutating returned arrays/maps externally (including nested objects/arrays) must not corrupt cached subsequent reads
+      a2.push({ id: 'mutated_external' });
+      a2[0].substats[0].value = 999;
+      p2.Nefer = { id: 'Nefer', level: 90, constellation: 6 };
+      if (p2.Furina?.talents) {
+        p2.Furina.talents.auto = 99;
+      }
+      w2[0].name = 'MutatedSword';
+      w2.pop();
+      expect(getSavedArtifacts()).toHaveLength(1);
+      expect(getSavedArtifacts()[0].substats[0].value).toBe(3.9);
+      expect(getSavedProfiles().Nefer).toBeUndefined();
+      expect(getSavedProfiles().Furina?.talents?.auto).toBe(6);
+      expect(getSavedWeapons()).toHaveLength(1);
+      expect(getSavedWeapons()[0].name).toBe('Favonius Sword');
+
+      // Bypassing storage helpers with direct localStorage.setItem invalidates immediately
+      localStorage.setItem(
+        'celestia_v2_raw_artifacts',
+        JSON.stringify([...artifacts, { ...artifacts[0], id: 'cache_art_2' }]),
+      );
+      expect(getSavedArtifacts()).toHaveLength(2);
+
+      // Toggling Demo Mode switches namespace cleanly
+      setDemoModeEnabled(true);
+      expect(getSavedArtifacts()).toEqual([]);
+      setDemoModeEnabled(false);
+      expect(getSavedArtifacts()).toHaveLength(2);
+
+      parseSpy.mockRestore();
     });
   });
 });

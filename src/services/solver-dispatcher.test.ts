@@ -45,6 +45,7 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
 
   function installProductionWorkerHandlerTransport(options?: { shouldFail?: boolean }) {
     let handlerInvocations = 0;
+    let lastPostedMessage: unknown = null;
 
     class MockProductionHandlerTransport {
       onmessage: ((e: MessageEvent) => void) | null = null;
@@ -52,6 +53,7 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
 
       postMessage(message: unknown) {
         handlerInvocations++;
+        lastPostedMessage = message;
         const clonedInbound = structuredClone(message);
         queueMicrotask(() => {
           if (options?.shouldFail) {
@@ -72,7 +74,10 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
 
     vi.stubGlobal('window', {});
     vi.stubGlobal('Worker', MockProductionHandlerTransport);
-    return { getInvocationCount: () => handlerInvocations };
+    return {
+      getInvocationCount: () => handlerInvocations,
+      getLastPostedMessage: () => lastPostedMessage,
+    };
   }
 
   it('safely imports solver-worker.ts when self is unavailable and invokes production handleSolverWorkerMessage', async () => {
@@ -272,6 +277,12 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
     );
 
     expect(tracker.getInvocationCount()).toBe(1);
+    const posted = tracker.getLastPostedMessage() as { payload?: Record<string, unknown> } | null;
+    expect(posted?.payload?.eligible).toBeUndefined();
+    expect(Array.isArray(posted?.payload?.eligibleOverrides)).toBe(true);
+    expect((posted?.payload?.eligibleOverrides as Array<Record<string, unknown>>).length).toBe(
+      eligible.length,
+    );
     expect(workerTheater).toEqual(fallbackTheater);
     expect(workerTheater.reliability.status).toBe('qualified');
     expect(workerTheater.reliability.isActionable).toBe(false);

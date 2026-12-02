@@ -1,11 +1,11 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
 /**
  * Common test helper fixtures for Project Celestia E2E tests.
  */
 
 export async function clearAllStorage(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     window.localStorage.clear();
   });
@@ -40,10 +40,7 @@ export async function navigateToTab(page: Page, name: string | RegExp): Promise<
   await page.locator('header [role="progressbar"]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   // Ensure the target tab button has stabilized and is not in pending animation
   await tabButton.waitFor({ state: 'visible' });
-  await page.waitForFunction(
-    (el) => !el?.classList.contains('animate-pulse'),
-    await tabButton.elementHandle()
-  ).catch(() => {});
+  await expect(tabButton).not.toHaveClass(/animate-pulse/, { timeout: 5000 }).catch(() => {});
 }
 
 export async function enableDemoMode(page: Page): Promise<void> {

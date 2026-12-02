@@ -1,6 +1,56 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
-import { ArtifactStopView } from './ArtifactStopView';
+import * as storage from '../services/storage';
+import { ArtifactSlotCard } from './ArtifactSlotCard';
+
+type HookRunner = {
+  useState: <T>(initial: T | (() => T)) => [T, (next: T | ((prev: T) => T)) => void];
+  useMemo: <T>(factory: () => T, deps?: readonly unknown[]) => T;
+  useCallback: <T extends (...args: never[]) => unknown>(fn: T, deps?: readonly unknown[]) => T;
+  useRef: <T>(initial: T) => { current: T };
+  useEffect: (effect: () => void | (() => void), deps?: readonly unknown[]) => void;
+  useDeferredValue: <T>(value: T) => T;
+  useId: () => string;
+};
+
+let activeHookRunner: HookRunner | null = null;
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  const hooks = {
+    useState: (<T,>(initial: T | (() => T)) =>
+      activeHookRunner ? activeHookRunner.useState(initial) : actual.useState(initial)) as typeof actual.useState,
+    useMemo: (<T,>(factory: () => T, deps?: readonly unknown[]) =>
+      activeHookRunner ? activeHookRunner.useMemo(factory, deps) : actual.useMemo(factory, deps as never)) as typeof actual.useMemo,
+    useCallback: (<T extends (...args: never[]) => unknown>(fn: T, deps?: readonly unknown[]) =>
+      activeHookRunner ? activeHookRunner.useCallback(fn, deps) : actual.useCallback(fn, deps as never)) as typeof actual.useCallback,
+    useRef: (<T,>(initial: T) =>
+      activeHookRunner ? activeHookRunner.useRef(initial) : actual.useRef(initial)) as typeof actual.useRef,
+    useEffect: ((effect: () => void | (() => void), deps?: readonly unknown[]) => {
+      if (activeHookRunner) {
+        activeHookRunner.useEffect(effect, deps);
+        return;
+      }
+      actual.useEffect(effect, deps);
+    }) as typeof actual.useEffect,
+    useDeferredValue: (<T,>(value: T) =>
+      activeHookRunner ? activeHookRunner.useDeferredValue(value) : actual.useDeferredValue(value)) as typeof actual.useDeferredValue,
+    useId: (() =>
+      activeHookRunner ? activeHookRunner.useId() : actual.useId()) as typeof actual.useId,
+  };
+  const actualDefault = (actual as { default?: Record<string, unknown> }).default;
+  return {
+    ...actual,
+    ...hooks,
+    default: {
+      ...(actualDefault ?? actual),
+      ...hooks,
+    },
+  };
+});
+
+import * as React from 'react';
+import { ArtifactStopView, EncyclopediaSetCard } from './ArtifactStopView';
 
 function decodeHtmlEntities(html: string): string {
   return html
@@ -151,5 +201,95 @@ describe('ArtifactStopView Component (M9 Phase 4 — Slice 3.2)', () => {
         expect(content).not.toMatch(/<button\b/i);
       }
     }
+  });
+
+  describe('M11.4 Render & Memoization Stability', () => {
+    afterEach(() => {
+      activeHookRunner = null;
+      vi.restoreAllMocks();
+    });
+
+    it('wraps ArtifactSlotCard and EncyclopediaSetCard in React.memo and skips re-reading getSavedArtifacts on slider/disclosure updates', () => {
+      expect((ArtifactSlotCard as unknown as { $$typeof?: symbol }).$$typeof).toBe(
+        Symbol.for('react.memo'),
+      );
+      expect((EncyclopediaSetCard as unknown as { $$typeof?: symbol }).$$typeof).toBe(
+        Symbol.for('react.memo'),
+      );
+
+      const getSavedArtifactsSpy = vi.spyOn(storage, 'getSavedArtifacts').mockReturnValue([]);
+
+      const stateSlots: unknown[] = [];
+      const memoSlots: Array<{ deps?: readonly unknown[]; value: unknown }> = [];
+      const refSlots: Array<{ current: unknown }> = [];
+      let stateIdx = 0;
+      let memoIdx = 0;
+      let refIdx = 0;
+      const setters: {
+        slider: ((v: number) => void) | null;
+        disclosure: ((fn: (prev: boolean) => boolean) => void) | null;
+      } = { slider: null, disclosure: null };
+
+      activeHookRunner = {
+        useState: (<T,>(initial: T | (() => T)) => {
+          const i = stateIdx++;
+          if (!(i in stateSlots)) {
+            stateSlots[i] = typeof initial === 'function' ? (initial as () => T)() : initial;
+          }
+          const setter = (next: T | ((prev: T) => T)) => {
+            stateSlots[i] =
+              typeof next === 'function' ? (next as (prev: T) => T)(stateSlots[i] as T) : next;
+          };
+          if (initial === 65) setters.slider = setter as unknown as (v: number) => void;
+          if (i === 5) {
+            setters.disclosure = setter as unknown as (fn: (prev: boolean) => boolean) => void;
+          }
+          return [stateSlots[i] as T, setter];
+        }) as HookRunner['useState'],
+        useMemo: (<T,>(factory: () => T, deps?: readonly unknown[]) => {
+          const i = memoIdx++;
+          const prev = memoSlots[i];
+          const same =
+            prev &&
+            prev.deps &&
+            deps &&
+            prev.deps.length === deps.length &&
+            prev.deps.every((d, k) => Object.is(d, deps[k]));
+          if (!same) {
+            memoSlots[i] = { deps, value: factory() };
+          }
+          return memoSlots[i].value as T;
+        }) as HookRunner['useMemo'],
+        useCallback: (<T extends (...args: never[]) => unknown>(fn: T) => fn) as HookRunner['useCallback'],
+        useRef: (<T,>(initial: T) => {
+          const i = refIdx++;
+          if (!(i in refSlots)) refSlots[i] = { current: initial };
+          return refSlots[i] as { current: T };
+        }) as HookRunner['useRef'],
+        useEffect: () => {},
+        useDeferredValue: <T,>(v: T) => v,
+        useId: () => 'm11-test-id',
+      };
+
+      const renderPass = () => {
+        stateIdx = 0;
+        memoIdx = 0;
+        refIdx = 0;
+        (ArtifactStopView as unknown as (p: Record<string, unknown>) => React.ReactNode)({});
+      };
+
+      renderPass();
+      expect(getSavedArtifactsSpy).toHaveBeenCalledTimes(1);
+
+      // Update critRate slider and toggle disclosure panel multiple times
+      setters.slider?.(72.5);
+      renderPass();
+      setters.slider?.(80.1);
+      renderPass();
+      setters.disclosure?.((p) => !p);
+      renderPass();
+
+      expect(getSavedArtifactsSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

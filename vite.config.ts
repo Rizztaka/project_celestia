@@ -12,6 +12,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('src/data/characters-core.ts')) {
+            return 'core-characters';
+          }
+          if (normalized.includes('src/data/weapons-core.ts')) {
+            return 'core-weapons';
+          }
           if (normalized.includes('src/data/characters.ts')) {
             return 'genshin-characters';
           }
@@ -47,6 +53,12 @@ export default defineConfig({
           }
           if (normalized.includes('node_modules/lucide-react')) {
             return 'vendor-lucide';
+          }
+          if (normalized.includes('src/data/characters-core.ts')) {
+            return 'core-characters';
+          }
+          if (normalized.includes('src/data/weapons-core.ts')) {
+            return 'core-weapons';
           }
           if (normalized.includes('src/data/characters.ts')) {
             return 'genshin-characters';

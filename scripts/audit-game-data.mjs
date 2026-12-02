@@ -14,6 +14,11 @@
 
 import fs from 'fs';
 import path from 'path';
+import {
+  buildCharactersCoreContent,
+  buildConstellationSummariesContent,
+  buildWeaponsCoreContent,
+} from './sync-core-datasets.mjs';
 
 function readFileNormalized(filePath) {
   return fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
@@ -534,6 +539,40 @@ for (const activeId of activeCoreIds) {
 }
 
 console.log(`  ✓ ${provMap.size} Provenance records audited with verificationMethod, verifiedFields, and specific evidence`);
+
+// Core dataset projection SSOT parity check
+const expectedCharsCore = buildCharactersCoreContent(characters).replace(/\r\n/g, '\n');
+const actualCharsCore = fs.existsSync('src/data/characters-core.ts')
+  ? readFileNormalized('src/data/characters-core.ts')
+  : '';
+if (actualCharsCore !== expectedCharsCore) {
+  recordError(
+    'Axis 1',
+    'src/data/characters-core.ts is out of sync with src/data/characters.ts — run "node scripts/sync-core-datasets.mjs"',
+  );
+}
+
+const expectedConstellationSummaries = buildConstellationSummariesContent(characters).replace(/\r\n/g, '\n');
+const actualConstellationSummaries = fs.existsSync('src/data/character-constellation-summaries.ts')
+  ? readFileNormalized('src/data/character-constellation-summaries.ts')
+  : '';
+if (actualConstellationSummaries !== expectedConstellationSummaries) {
+  recordError(
+    'Axis 1',
+    'src/data/character-constellation-summaries.ts is out of sync with src/data/characters.ts — run "node scripts/sync-core-datasets.mjs"',
+  );
+}
+
+const expectedWeaponsCore = buildWeaponsCoreContent(weapons).replace(/\r\n/g, '\n');
+const actualWeaponsCore = fs.existsSync('src/data/weapons-core.ts')
+  ? readFileNormalized('src/data/weapons-core.ts')
+  : '';
+if (actualWeaponsCore !== expectedWeaponsCore) {
+  recordError(
+    'Axis 1',
+    'src/data/weapons-core.ts is out of sync with src/data/weapons.ts — run "node scripts/sync-core-datasets.mjs"',
+  );
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Summary

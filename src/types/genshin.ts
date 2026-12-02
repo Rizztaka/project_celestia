@@ -128,11 +128,18 @@ export interface Character {
   title?: string;
   constellationName?: string;
   stats?: CharacterStats;
+  burstEnergyCost?: number;
+  constellationSummaries?: Array<{ level: number; name: string; summary: string }>;
   talents?: CharacterTalent[];
   constellations?: CharacterConstellation[];
   build?: RecommendedBuild;
   rotationProfile?: CharacterRotationProfile;
 }
+
+export type CoreCharacter = Omit<
+  Character,
+  'description' | 'title' | 'constellationName' | 'talents' | 'constellations'
+>;
 
 export interface EquippedWeapon {
   name: string;
@@ -165,6 +172,11 @@ export interface WeaponData {
   tags?: string[]; // e.g. ['crit', 'energy', 'em', 'normal-buff', 'team-buff']
   icon?: string;
 }
+
+export type CoreWeaponData = Omit<
+  WeaponData,
+  'passiveName' | 'passiveDesc' | 'refinements' | 'ascensionCosts'
+>;
 
 export interface ArtifactSetMaster {
   id: string;

@@ -1,7 +1,10 @@
 import React, { useState, useMemo, useRef, useEffect, useDeferredValue } from 'react';
 import type { OwnedWeapon, OwnedCharacterProfile, WeaponType } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
-import { WEAPONS_BY_TYPE, getWeaponByKey } from '../data/weapons';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
+import {
+  WEAPONS_CORE_BY_TYPE as WEAPONS_BY_TYPE,
+  getWeaponCoreByKey as getWeaponByKey,
+} from '../data/weapons-core';
 import {
   Swords,
   X,

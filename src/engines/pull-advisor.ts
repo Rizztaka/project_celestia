@@ -1,4 +1,5 @@
 import type {
+  Character,
   EnhancedPullAdvice,
   OwnedCharacterProfile,
   OwnedWeapon,
@@ -7,9 +8,13 @@ import type {
   RecommendationCollection,
   RecommendationExecutionContext,
 } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
+import {
+  CHARACTERS_CORE as CHARACTERS,
+  CHARACTER_CORE_BY_ID,
+} from '../data/characters-core';
+import { CHARACTER_CONSTELLATION_SUMMARIES } from '../data/character-constellation-summaries';
 import { BANNER_PHASES } from '../data/banners';
-import { getWeaponByKey } from '../data/weapons';
+import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
 import {
   calculateCharacterBannerOdds,
   calculateWeaponBannerOdds,
@@ -1266,7 +1271,7 @@ export function evaluatePullRecommendations(ownedIds: string[]): PullAdvice[] {
   const adviceList: PullAdvice[] = [];
 
   for (const candidateId of PULL_CANDIDATES) {
-    const char = CHARACTERS.find((c) => c.id === candidateId);
+    const char = CHARACTER_CORE_BY_ID.get(candidateId);
     if (!char) continue;
 
     // RULE 1: IF THE PLAYER ALREADY OWNS THIS CHARACTER, NEVER TELL THEM TO PULL C0!
@@ -1377,6 +1382,36 @@ export function evaluatePullRecommendations(ownedIds: string[]): PullAdvice[] {
 
   // Sort descending by value score
   return adviceList.sort((a, b) => b.score - a.score);
+}
+
+let cachedSandboxCandidateCharIds: readonly string[] | null = null;
+let cachedSandboxCandidateWeaponKeys: readonly string[] | null = null;
+
+function getDefaultSandboxCandidateCharIds(): readonly string[] {
+  if (!cachedSandboxCandidateCharIds) {
+    cachedSandboxCandidateCharIds = Object.freeze(
+      CHARACTERS.filter((c) => !c.id.startsWith('Traveler')).map((c) => c.id),
+    );
+  }
+  return cachedSandboxCandidateCharIds;
+}
+
+function getDefaultSandboxCandidateWeaponKeys(): readonly string[] {
+  if (!cachedSandboxCandidateWeaponKeys) {
+    cachedSandboxCandidateWeaponKeys = Object.freeze(
+      Array.from(
+        new Set([
+          ...Object.values(SIGNATURE_WEAPONS).map((sw) => sw.weaponKey),
+          ...CHARACTERS.flatMap((c) => {
+            const topW = c.build?.weapons?.[0];
+            const dbW = topW ? getWeaponByKey(topW.name) : undefined;
+            return dbW && dbW.rarity === 5 ? [dbW.key] : [];
+          }),
+        ]),
+      ),
+    );
+  }
+  return cachedSandboxCandidateWeaponKeys;
 }
 
 /**
@@ -1504,8 +1539,8 @@ export function evaluateComprehensivePullROI(
   );
   const hasNefer = ownedSet.has('Nefer');
 
-  let candidateCharIds: string[] = [];
-  let candidateWeaponKeys: string[] = [];
+  let candidateCharIds: readonly string[] = [];
+  let candidateWeaponKeys: readonly string[] = [];
 
   if (selectedBanner) {
     candidateCharIds = [
@@ -1515,17 +1550,8 @@ export function evaluateComprehensivePullROI(
     candidateWeaponKeys = selectedBanner.weaponBanner.featuredWeapons;
   } else {
     // Universal sandbox mode: evaluates all 122 playable gacha characters (omitting free story Travelers) & 5★ signature weapons
-    candidateCharIds = CHARACTERS.filter((c) => !c.id.startsWith('Traveler')).map((c) => c.id);
-    candidateWeaponKeys = Array.from(
-      new Set([
-        ...Object.values(SIGNATURE_WEAPONS).map((sw) => sw.weaponKey),
-        ...CHARACTERS.flatMap((c) => {
-          const topW = c.build?.weapons?.[0];
-          const dbW = topW ? getWeaponByKey(topW.name) : undefined;
-          return dbW && dbW.rarity === 5 ? [dbW.key] : [];
-        }),
-      ]),
-    );
+    candidateCharIds = getDefaultSandboxCandidateCharIds();
+    candidateWeaponKeys = getDefaultSandboxCandidateWeaponKeys();
   }
 
   const requiredDatasetIds: string[] = [
@@ -1586,7 +1612,7 @@ export function evaluateComprehensivePullROI(
 
   // 1. Evaluate Characters (C0 for unowned, Constellations for owned)
   for (const charId of candidateCharIds) {
-    const char = CHARACTERS.find((c) => c.id === charId);
+    const char = CHARACTER_CORE_BY_ID.get(charId);
     if (!char) continue;
 
     if (!ownedSet.has(charId)) {
@@ -1922,57 +1948,67 @@ export function evaluateComprehensivePullROI(
             caution: nextSpike.description,
             odds: spikeOdds,
           });
-        } else if (char.constellations && char.constellations.length > currentConst) {
-          const nextConst = char.constellations[currentConst];
-          const isDPS = char.roles.includes('On-Field DPS');
-          const isBuffer = char.roles.includes('Buffer/Shred');
-          const baseScore = char.rarity === 5 ? (isBuffer ? 82 : isDPS ? 78 : 75) : 60;
-          const baseUplift = char.rarity === 5 ? (isBuffer ? 16 : isDPS ? 18 : 12) : 8;
+        } else {
+          const constellationList =
+            (char as Character).constellations ??
+            char.constellationSummaries ??
+            CHARACTER_CONSTELLATION_SUMMARIES[charId];
+          if (constellationList && constellationList.length > currentConst) {
+            const nextConst = constellationList[currentConst];
+            const rawSummary =
+              'description' in nextConst ? nextConst.description : nextConst.summary;
+            const formattedSummary =
+              rawSummary.length > 140 ? rawSummary.slice(0, 140) + '...' : rawSummary;
+            const isDPS = char.roles.includes('On-Field DPS');
+            const isBuffer = char.roles.includes('Buffer/Shred');
+            const baseScore = char.rarity === 5 ? (isBuffer ? 82 : isDPS ? 78 : 75) : 60;
+            const baseUplift = char.rarity === 5 ? (isBuffer ? 16 : isDPS ? 18 : 12) : 8;
 
-          let tier: EnhancedPullAdvice['tier'] = 'Situational';
-          if (baseScore >= 90) tier = 'Must Pull';
-          else if (baseScore >= 75) tier = 'High Value';
-          else if (baseScore < 50) tier = 'Skip / Redundant';
+            let tier: EnhancedPullAdvice['tier'] = 'Situational';
+            if (baseScore >= 90) tier = 'Must Pull';
+            else if (baseScore >= 75) tier = 'High Value';
+            else if (baseScore < 50) tier = 'Skip / Redundant';
 
-          const targetCopies = Math.max(1, nextConst.level - currentConst);
-          const constOdds =
-            char.rarity === 4
-              ? calculate4StarTargetOdds(totalPulls, 0, false, targetCopies, 'character')
-              : isChronicledBanner
-                ? calculateMultiCopyOdds(
-                    'chronicled',
-                    targetCopies,
-                    totalPulls,
-                    budget.chronicledPity ?? 0,
-                    false,
-                    budget.chronicledFatePoints ?? 0,
-                  )
-                : calculateMultiCopyOdds(
-                    'character',
-                    targetCopies,
-                    totalPulls,
-                    budget.characterPity,
-                    budget.characterGuaranteed,
-                    budget.consecutiveLossCount ?? 0,
-                  );
+            const targetCopies = Math.max(1, nextConst.level - currentConst);
+            const constOdds =
+              char.rarity === 4
+                ? calculate4StarTargetOdds(totalPulls, 0, false, targetCopies, 'character')
+                : isChronicledBanner
+                  ? calculateMultiCopyOdds(
+                      'chronicled',
+                      targetCopies,
+                      totalPulls,
+                      budget.chronicledPity ?? 0,
+                      false,
+                      budget.chronicledFatePoints ?? 0,
+                    )
+                  : calculateMultiCopyOdds(
+                      'character',
+                      targetCopies,
+                      totalPulls,
+                      budget.characterPity,
+                      budget.characterGuaranteed,
+                      budget.consecutiveLossCount ?? 0,
+                    );
 
-          adviceList.push({
-            id: `const_${charId}_${nextConst.level}`,
-            name: `${char.name} C${nextConst.level}`,
-            targetType: 'Constellation',
-            characterId: charId,
-            targetLevelText: `C${nextConst.level} ${nextConst.name}`,
-            score: baseScore,
-            tier,
-            teamDamageUpliftPct: baseUplift,
-            unlockedArchetypes: [],
-            accountBenefits: [
-              `Unlocks ${char.name}'s C${nextConst.level}: ${nextConst.name}`,
-              nextConst.description.slice(0, 140) + (nextConst.description.length > 140 ? '...' : ''),
-            ],
-            caution: `Evaluating next constellation step for owned C${currentConst} ${char.name}.`,
-            odds: constOdds,
-          });
+            adviceList.push({
+              id: `const_${charId}_${nextConst.level}`,
+              name: `${char.name} C${nextConst.level}`,
+              targetType: 'Constellation',
+              characterId: charId,
+              targetLevelText: `C${nextConst.level} ${nextConst.name}`,
+              score: baseScore,
+              tier,
+              teamDamageUpliftPct: baseUplift,
+              unlockedArchetypes: [],
+              accountBenefits: [
+                `Unlocks ${char.name}'s C${nextConst.level}: ${nextConst.name}`,
+                formattedSummary,
+              ],
+              caution: `Evaluating next constellation step for owned C${currentConst} ${char.name}.`,
+              odds: constOdds,
+            });
+          }
         }
       }
     }
@@ -1980,15 +2016,45 @@ export function evaluateComprehensivePullROI(
 
   // 2. Evaluate Signature Weapons
   const evaluatedWeaponKeys = new Set<string>();
+  const candidateWeaponKeySet = new Set<string>();
+  for (const candidateKey of candidateWeaponKeys) {
+    candidateWeaponKeySet.add(candidateKey);
+    const resolvedCandidateKey = getWeaponByKey(candidateKey)?.key;
+    if (resolvedCandidateKey) {
+      candidateWeaponKeySet.add(resolvedCandidateKey);
+    }
+  }
+
+  const ownedWeaponMaxRefinementMap = new Map<string, number>();
+  const recordOwnedWeaponRefinement = (
+    rawKey: string,
+    rawName: string | undefined,
+    refinement: number | undefined,
+  ) => {
+    const canonicalKey =
+      (getWeaponByKey(rawKey) || (rawName ? getWeaponByKey(rawName) : undefined))?.key || rawKey;
+    const ref = refinement ?? 1;
+    const prev = ownedWeaponMaxRefinementMap.get(canonicalKey);
+    if (prev === undefined || ref > prev) {
+      ownedWeaponMaxRefinementMap.set(canonicalKey, ref);
+    }
+  };
+  for (const w of ownedWeapons) {
+    recordOwnedWeaponRefinement(w.key, w.name, w.refinement);
+  }
+  for (const p of Object.values(ownedProfiles)) {
+    if (p.weapon) {
+      recordOwnedWeaponRefinement(p.weapon.key, p.weapon.name, p.weapon.refinement);
+    }
+  }
 
   const evaluateSignature = (charId: string, sigConfig: SignatureWeaponConfig) => {
     const sigCanonicalKey =
       (getWeaponByKey(sigConfig.weaponKey) || getWeaponByKey(sigConfig.name))?.key ||
       sigConfig.weaponKey;
 
-    const isCandidate = candidateWeaponKeys.some(
-      (k) => ((getWeaponByKey(k)?.key || k) === sigCanonicalKey) || k === sigConfig.weaponKey,
-    );
+    const isCandidate =
+      candidateWeaponKeySet.has(sigCanonicalKey) || candidateWeaponKeySet.has(sigConfig.weaponKey);
     if (!isCandidate) {
       return;
     }
@@ -1997,21 +2063,11 @@ export function evaluateComprehensivePullROI(
     }
     evaluatedWeaponKeys.add(sigCanonicalKey);
 
-    const char = CHARACTERS.find((c) => c.id === charId);
+    const char = CHARACTER_CORE_BY_ID.get(charId);
     const dbWeapon = getWeaponByKey(sigConfig.weaponKey) || getWeaponByKey(sigConfig.name);
 
     // Check if player already owns this signature weapon (matching canonical or alias keys)
-    const ownsSignature =
-      ownedWeapons.some((w) => {
-        const wKey = (getWeaponByKey(w.key) || getWeaponByKey(w.name))?.key || w.key;
-        return wKey === sigCanonicalKey;
-      }) ||
-      Object.values(ownedProfiles).some((p) => {
-        if (!p.weapon) return false;
-        const pKey =
-          (getWeaponByKey(p.weapon.key) || getWeaponByKey(p.weapon.name))?.key || p.weapon.key;
-        return pKey === sigCanonicalKey;
-      });
+    const ownsSignature = ownedWeaponMaxRefinementMap.has(sigCanonicalKey);
 
     if (ownsSignature) {
       if (selectedBanner) {
@@ -2043,27 +2099,12 @@ export function evaluateComprehensivePullROI(
     // Check substitutes across all owned weapons and profiles (using highest refinement owned)
     for (const sub of sigConfig.substitutes) {
       const subCanonicalKey = getWeaponByKey(sub.key)?.key || sub.key;
-      const ownedMatches = ownedWeapons.filter((w) => {
-        const wKey = (getWeaponByKey(w.key) || getWeaponByKey(w.name))?.key || w.key;
-        return wKey === subCanonicalKey;
-      });
-      const equippedMatches = Object.values(ownedProfiles)
-        .map((p) => p.weapon)
-        .filter((w): w is NonNullable<typeof w> => {
-          if (!w) return false;
-          const wKey = (getWeaponByKey(w.key) || getWeaponByKey(w.name))?.key || w.key;
-          return wKey === subCanonicalKey;
-        });
-
-      const allMatches = [...ownedMatches, ...equippedMatches];
-      if (allMatches.length > 0) {
-        const maxRef = Math.max(...allMatches.map((w) => w.refinement ?? 1));
-        if (!sub.minRefinement || maxRef >= sub.minRefinement) {
-          uplift = Math.max(4, uplift - sub.penaltyPct);
-          score = Math.max(35, score - sub.penaltyPct * 2);
-          caution = sub.penaltyReason;
-          break;
-        }
+      const maxRef = ownedWeaponMaxRefinementMap.get(subCanonicalKey);
+      if (maxRef !== undefined && (!sub.minRefinement || maxRef >= sub.minRefinement)) {
+        uplift = Math.max(4, uplift - sub.penaltyPct);
+        score = Math.max(35, score - sub.penaltyPct * 2);
+        caution = sub.penaltyReason;
+        break;
       }
     }
 
@@ -2119,7 +2160,7 @@ export function evaluateComprehensivePullROI(
     // 2. Dynamic signature weapon evaluation for remaining candidate characters (restricted to 5★ characters)
     for (const charId of candidateCharIds) {
       if (SIGNATURE_WEAPONS[charId]) continue;
-      const char = CHARACTERS.find((c) => c.id === charId);
+      const char = CHARACTER_CORE_BY_ID.get(charId);
       if (!char || char.rarity !== 5) continue;
 
       const topWeapon = char.build?.weapons?.[0];

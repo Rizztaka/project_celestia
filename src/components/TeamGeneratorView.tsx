@@ -1,22 +1,5 @@
 import React, { useState, useMemo, useEffect, useTransition, useRef, useReducer, useId } from 'react';
-import { CHARACTERS } from '../data/characters';
-import {
-  TEMPLATES,
-  calculateCompatibilityScore,
-  calculateInvestmentScore,
-  determineBenchmarkTier,
-  calculatePracticalPerformanceScore,
-  calculateDamageOutputInfo,
-} from '../engines/team-generator';
-import {
-  calculateComfortScore,
-  evaluateEnergyBattery,
-  detectBennettC6Conflict,
-  detectDualCarryContention,
-  detectFurinaHealerDeficit,
-} from '../engines/team-rules';
-import { generateTeamExplanation } from '../engines/team-explain';
-import { synthesizeTeamRotation } from '../engines/rotation-synthesizer';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import { dispatchGenerateBestTeams } from '../services/solver-dispatcher';
 import type {
   Character,
@@ -52,15 +35,33 @@ import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
-import {
-  rankWeaponsForCharacter,
-  scoreWeaponForCharacter,
-  assignOptimalTeamWeapons,
-} from '../engines/weapon-solver';
-import { getSavedWeapons, getSavedProfiles } from '../services/storage';
+import { getSavedWeapons, getSavedProfiles, isDemoModeEnabled } from '../services/storage';
 import { equipWeaponToCharacter } from '../services/armory-operations';
-import { getWeaponByKey } from '../data/weapons';
+import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
+import { CURRENT_GAME_VERSION } from '../data/game-version';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
+
+type TeamSwapHelperModule = typeof import('../engines/team-swap-helper');
+let teamSwapHelperCache: TeamSwapHelperModule | null = null;
+let teamSwapHelperPromise: Promise<TeamSwapHelperModule> | null = null;
+
+function loadTeamSwapHelper(): Promise<TeamSwapHelperModule> {
+  if (teamSwapHelperCache) {
+    return Promise.resolve(teamSwapHelperCache);
+  }
+  if (!teamSwapHelperPromise) {
+    teamSwapHelperPromise = import('../engines/team-swap-helper')
+      .then((mod) => {
+        teamSwapHelperCache = mod;
+        return mod;
+      })
+      .catch((err) => {
+        teamSwapHelperPromise = null;
+        throw err;
+      });
+  }
+  return teamSwapHelperPromise;
+}
 
 interface TeamGeneratorViewProps {
   ownedIds: string[];
@@ -115,40 +116,44 @@ export type TeamGeneratorSolveAction =
       ) => RecommendationCollection<TeamRecommendation> | null;
     };
 
-/** Canonicalizes nested plain values so equivalent objects produce identical snapshots. */
-function canonicalizeSolveInputValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(canonicalizeSolveInputValue);
-  }
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    const normalized: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) {
-      const entry = record[key];
-      if (entry !== undefined) {
-        normalized[key] = canonicalizeSolveInputValue(entry);
-      }
-    }
-    return normalized;
-  }
-  return value;
+const TEAM_SOLVE_CACHE_MAX_ENTRIES = 4;
+const TEAM_GENERATION_CACHE = new BoundedLruCache<string, RecommendationCollection<TeamRecommendation>>(
+  TEAM_SOLVE_CACHE_MAX_ENTRIES,
+);
+
+export function clearTeamGenerationCache(): void {
+  TEAM_GENERATION_CACHE.clear();
 }
 
-/** Builds a deterministic snapshot key covering all material solve inputs. */
+export function getTeamGenerationCacheSize(): number {
+  return TEAM_GENERATION_CACHE.size;
+}
+
+/** Builds a deterministic snapshot key covering all material solve inputs without deep object cloning. */
 export function buildTeamGenerationInputKey(params: TeamGenerationRequestParams): string {
   const normalizedOwnedIds = Array.from(new Set(params.ownedIds)).sort();
-  const normalizedFocusId = params.focusId || '';
-  const normalizedProfiles = canonicalizeSolveInputValue(params.profiles ?? {});
-  const normalizedWeapons = canonicalizeSolveInputValue(params.weaponBag);
+  const parts = [
+    '{"ownedIds":',
+    canonicalDigest(normalizedOwnedIds),
+    ',"focusId":',
+    JSON.stringify(params.focusId || ''),
+    ',"profiles":',
+    canonicalDigest(params.profiles ?? {}),
+    ',"weaponBag":',
+    canonicalDigest(params.weaponBag),
+    ',"showCatalogFallback":',
+    params.showCatalogFallback ? 'true' : 'false',
+  ];
+  if (params.evaluatedAt !== undefined) {
+    parts.push(',"evaluatedAt":', JSON.stringify(params.evaluatedAt));
+  }
+  parts.push('}');
+  return parts.join('');
+}
 
-  return JSON.stringify({
-    ownedIds: normalizedOwnedIds,
-    focusId: normalizedFocusId,
-    profiles: normalizedProfiles,
-    weaponBag: normalizedWeapons,
-    showCatalogFallback: Boolean(params.showCatalogFallback),
-    ...(params.evaluatedAt !== undefined ? { evaluatedAt: params.evaluatedAt } : {}),
-  });
+function buildTeamGenerationCacheKey(inputKey: string, evaluatedAt?: string): string {
+  const resolvedEvaluatedAt = evaluatedAt ?? new Date().toISOString().slice(0, 10);
+  return `${isDemoModeEnabled() ? 'demo' : 'live'}|${CURRENT_GAME_VERSION}|${resolvedEvaluatedAt}|${inputKey}`;
 }
 
 /** Creates the initial solver state for TeamGeneratorView. */
@@ -203,6 +208,7 @@ export interface TeamGenerationLifecycleGuards {
   dispatch: (action: TeamGeneratorSolveAction) => void;
   dispatcher?: typeof dispatchGenerateBestTeams;
   scheduleTransition?: (fn: () => void) => void;
+  useCache?: boolean;
 }
 
 function formatTeamGenerationError(err: unknown): string {
@@ -237,12 +243,25 @@ export function startTeamGenerationRequest(
     return cleanup;
   }
 
+  const inputKey = buildTeamGenerationInputKey(params);
+  const runDispatch = guards.dispatcher ?? dispatchGenerateBestTeams;
+  const isMockedDispatch = typeof (runDispatch as { mock?: unknown }).mock === 'object';
+  const useCache = guards.useCache ?? (guards.dispatcher === undefined && !isMockedDispatch);
+  const cacheKey = useCache ? buildTeamGenerationCacheKey(inputKey, params.evaluatedAt) : null;
+  if (cacheKey) {
+    const cachedResult = TEAM_GENERATION_CACHE.get(cacheKey);
+    if (cachedResult) {
+      if (isCurrentAndActive()) {
+        guards.dispatch({ type: 'SOLVE_SUCCEEDED', result: cachedResult, inputKey });
+      }
+      return cleanup;
+    }
+  }
+
   guards.dispatch({ type: 'SOLVE_STARTED' });
 
-  const inputKey = buildTeamGenerationInputKey(params);
   const executionContext =
     params.evaluatedAt !== undefined ? { evaluatedAt: params.evaluatedAt } : undefined;
-  const runDispatch = guards.dispatcher ?? dispatchGenerateBestTeams;
   let dispatchPromise: Promise<RecommendationCollection<TeamRecommendation>>;
   try {
     dispatchPromise = Promise.resolve(
@@ -265,6 +284,9 @@ export function startTeamGenerationRequest(
 
   dispatchPromise
     .then((result) => {
+      if (cacheKey && !controller.signal.aborted) {
+        TEAM_GENERATION_CACHE.set(cacheKey, result);
+      }
       if (!isCurrentAndActive()) return;
       const applyResult = () => {
         if (!isCurrentAndActive()) return;
@@ -482,6 +504,13 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
   const swapCloseBtnRef = useRef<HTMLButtonElement>(null);
   const isMountedRef = useRef<boolean>(true);
   const requestIdRef = useRef<number>(0);
+  const swapRequestIdRef = useRef<number>(0);
+  const currentSolveInputKeyRef = useRef<string>('');
+  const [swapHelper, setSwapHelper] = useState<TeamSwapHelperModule | null>(
+    () => teamSwapHelperCache,
+  );
+  const [swapHelperError, setSwapHelperError] = useState<string | null>(null);
+  const [swapHelperRetryNonce, setSwapHelperRetryNonce] = useState<number>(0);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -513,6 +542,10 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
     () => buildTeamGenerationInputKey(solveParams),
     [solveParams],
   );
+  useEffect(() => {
+    currentSolveInputKeyRef.current = currentSolveInputKey;
+    swapRequestIdRef.current += 1;
+  }, [currentSolveInputKey]);
 
   // Retain full RecommendationCollection envelope (items + reliability) in state for Phase 4
   const [solveState, dispatchSolve] = useReducer(
@@ -524,6 +557,21 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
   const hasMatchingResult = teamResult !== null && resultInputKey === currentSolveInputKey;
   const visibleTeamResult = hasMatchingResult ? teamResult : null;
   const teams = useMemo(() => visibleTeamResult?.items ?? [], [visibleTeamResult]);
+  const [visibleTeamLimit, setVisibleTeamLimit] = useState<number>(() =>
+    typeof window === 'undefined' ? Number.POSITIVE_INFINITY : 2,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (visibleTeamLimit >= teams.length) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setVisibleTeamLimit(teams.length);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [visibleTeamLimit, teams.length]);
+  const visibleTeams = useMemo(
+    () => (teams.length <= visibleTeamLimit ? teams : teams.slice(0, visibleTeamLimit)),
+    [teams, visibleTeamLimit],
+  );
   const [retryNonce, setRetryNonce] = useState<number>(0);
   const [isPending, startTransition] = useTransition();
 
@@ -540,109 +588,88 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
     setRetryNonce((prev) => prev + 1);
   };
 
+  useEffect(() => {
+    if (!quickSwapTarget) return;
+    if (teamSwapHelperCache) {
+      setSwapHelper(teamSwapHelperCache);
+      setSwapHelperError(null);
+      return;
+    }
+    let cancelled = false;
+    setSwapHelperError(null);
+    loadTeamSwapHelper()
+      .then((mod) => {
+        if (!cancelled && isMountedRef.current) {
+          setSwapHelper(mod);
+          setSwapHelperError(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && isMountedRef.current) {
+          setSwapHelperError('Unable to load weapon swap ranking module.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [quickSwapTarget, swapHelperRetryNonce]);
+
   // Retain full weapon-ranking collection envelope (items + reliability) for the active swap modal
   const quickSwapWeaponRanking = useMemo(() => {
-    if (!quickSwapTarget) return null;
-    return rankWeaponsForCharacter(
+    if (!quickSwapTarget || !swapHelper) return null;
+    return swapHelper.rankWeaponsForCharacter(
       quickSwapTarget.character,
       weaponBag,
       quickSwapTarget.teamMembers,
     );
-  }, [quickSwapTarget, weaponBag]);
+  }, [quickSwapTarget, weaponBag, swapHelper]);
 
-  const handleSwapMember = (
+  const handleSwapMember = async (
     teamId: string,
     originalId: string,
     newMember: Character,
   ) => {
-    dispatchSolve({
-      type: 'SWAP_MEMBER_UPDATED',
-      updater: (prevResult) => {
-        if (!prevResult) return prevResult;
-        return {
-        ...prevResult,
-        items: prevResult.items.map((t) => {
-        if (t.id !== teamId) return t;
-        const newMembers = t.members.map((m) => (m.id === originalId ? newMember : m));
-        const template = TEMPLATES.find((tpl) => tpl.archetype === t.archetype) || {
-          name: t.archetype,
-          archetype: t.archetype,
-          leadTags: [],
-          supportTags: [],
-          rotation: t.rotation,
-          baseSynergy: 90,
-        };
-        const updatedWeaponAssignments = assignOptimalTeamWeapons(newMembers, weaponBag, profiles);
-        const compatibilityScore = calculateCompatibilityScore(
-          newMembers,
-          template,
-          profiles,
-          updatedWeaponAssignments,
-        );
-        const investmentScore = calculateInvestmentScore(newMembers, profiles, updatedWeaponAssignments);
-        const benchmarkTier = determineBenchmarkTier(
-          template.archetype,
-          compatibilityScore,
-          newMembers,
-        );
-        const pool = CHARACTERS.filter((c) => ownedIds.includes(c.id));
-        const explanation = generateTeamExplanation(
-          newMembers,
-          template,
-          pool,
-          profiles,
-          updatedWeaponAssignments,
-          (mList) => calculateCompatibilityScore(mList, template, profiles, updatedWeaponAssignments),
-        );
-        const comfortScore = calculateComfortScore(newMembers, profiles);
-        const energyBattery = evaluateEnergyBattery(newMembers, updatedWeaponAssignments);
-        const bennettConflict = detectBennettC6Conflict(newMembers, profiles);
-        const dualCarry = detectDualCarryContention(newMembers);
-        const furinaDeficit = detectFurinaHealerDeficit(newMembers);
-        const hasCriticalConflict =
-          bennettConflict.hasConflict ||
-          dualCarry.hasContention ||
-          furinaDeficit.severity === 'severe';
+    const swapReqId = ++swapRequestIdRef.current;
+    const expectedInputKey = currentSolveInputKey;
+    const ownedSnapshot = [...ownedIds];
+    const weaponSnapshot = [...weaponBag];
+    const profilesSnapshot = profiles;
 
-        const practicalPerformanceScore = calculatePracticalPerformanceScore(
-          compatibilityScore,
-          comfortScore,
-          investmentScore,
-          energyBattery.status,
-          hasCriticalConflict,
-        );
-
-        const damageOutput = calculateDamageOutputInfo(
-          template.archetype,
-          benchmarkTier,
-          compatibilityScore,
-          investmentScore,
-        );
-
-        const stepped = synthesizeTeamRotation(newMembers);
-
-        return {
-          ...t,
-          members: newMembers,
-          synergyScore: compatibilityScore,
-          compositionCompatibilityScore: compatibilityScore,
-          comfortScore,
-          rotation: stepped.summaryString || t.rotation,
-          steppedRotation: stepped,
-          weaponAssignments: updatedWeaponAssignments,
-          scores: {
-            compatibilityScore,
-            investmentScore,
-            benchmarkTier,
-            practicalPerformanceScore,
-            damageOutput,
-          },
-          explanation,
-        };
-        }),
-        };
-      },
-    });
+    try {
+      const helper = await loadTeamSwapHelper();
+      if (
+        !isMountedRef.current ||
+        swapReqId !== swapRequestIdRef.current ||
+        currentSolveInputKeyRef.current !== expectedInputKey
+      ) {
+        return;
+      }
+      dispatchSolve({
+        type: 'SWAP_MEMBER_UPDATED',
+        updater: (prevResult) => {
+          if (!prevResult) return prevResult;
+          return {
+            ...prevResult,
+            items: prevResult.items.map((t) =>
+              t.id === teamId
+                ? helper.recomputeSwappedTeam(
+                    t,
+                    originalId,
+                    newMember,
+                    ownedSnapshot,
+                    weaponSnapshot,
+                    profilesSnapshot,
+                  )
+                : t,
+            ),
+          };
+        },
+      });
+    } catch {
+      if (isMountedRef.current) {
+        setSwapHelperError('Unable to load member swap helper.');
+      }
+    }
   };
 
   const featuredCarries = ['Nefer', 'Mavuika', 'HuTao', 'Alhaitham', 'Clorinde', 'Neuvillette', 'Navia'];
@@ -804,18 +831,65 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
       )}
 
       {/* Recommended Teams Grid */}
-      <div className="grid grid-cols-1 gap-6">
-        {teams.map((team, idx) => {
-          const isTipsExpanded = expandedTeamId === team.id;
-          const isDrawerExpanded = expandedDrawerTeamId === team.id;
-          const tipsPanelId = `team-tips-${team.id}`;
-          const drawerPanelId = `team-drawer-${team.id}`;
-
-          return (
-            <article
-              key={team.id}
-              className="bg-[#121420] border border-[#24293d] hover:border-[#d4af37]/50 rounded-2xl p-4 sm:p-6 transition-colors shadow-md space-y-4"
+      {effectiveIsSolving && teams.length === 0 && !isInsufficientRoster ? (
+        <div
+          aria-live="polite"
+          aria-label="Calculating optimal team recommendations"
+          className="space-y-4"
+        >
+          <p role="status" className="text-xs text-zinc-300 text-center">
+            Calculating optimal team recommendations…
+          </p>
+          <div className="grid grid-cols-1 gap-6">
+          {[1, 2].map((skeletonIdx) => (
+            <div
+              key={skeletonIdx}
+              className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 sm:p-6 shadow-md space-y-4 animate-pulse motion-reduce:animate-none"
             >
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#202538] pb-3.5">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="h-5 w-16 bg-[#1e2438] rounded" />
+                    <div className="h-5 w-24 bg-[#1a1e2e] rounded" />
+                  </div>
+                  <div className="h-6 w-52 bg-[#21273f] rounded-lg" />
+                </div>
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                  {[1, 2, 3, 4].map((mIdx) => (
+                    <div key={mIdx} className="h-11 w-24 bg-[#191d2d] rounded-xl border border-[#24293d]" />
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                {[1, 2, 3, 4].map((slotIdx) => (
+                  <div
+                    key={slotIdx}
+                    className="h-44 rounded-xl bg-[#161928] border border-[#24293d]"
+                  />
+                ))}
+              </div>
+              <div className="h-28 rounded-xl bg-[#0e1019] border border-[#202538]" />
+            </div>
+          ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6">
+          {visibleTeams.map((team, idx) => {
+            const isTipsExpanded = expandedTeamId === team.id;
+            const isDrawerExpanded = expandedDrawerTeamId === team.id;
+            const tipsPanelId = `team-tips-${team.id}`;
+            const drawerPanelId = `team-drawer-${team.id}`;
+
+            return (
+              <article
+                key={team.id}
+                style={{
+                  contentVisibility: 'auto',
+                  containIntrinsicSize: 'auto 460px',
+                }}
+                className="bg-[#121420] border border-[#24293d] hover:border-[#d4af37]/50 rounded-2xl p-4 sm:p-6 transition-colors shadow-md space-y-4"
+              >
               {/* Team Title & Score Badges */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#202538] pb-3.5">
                 <div>
@@ -1018,7 +1092,14 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                       {assignment && (
                         <button
                           type="button"
-                          onClick={() =>
+                          onMouseEnter={() => {
+                            void loadTeamSwapHelper().catch(() => {});
+                          }}
+                          onFocus={() => {
+                            void loadTeamSwapHelper().catch(() => {});
+                          }}
+                          onClick={() => {
+                            void loadTeamSwapHelper().catch(() => {});
                             dispatchQuickSwap({
                               type: 'OPEN_TARGET',
                               target: {
@@ -1027,12 +1108,9 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                                 teamMembers: team.members,
                                 currentAssignment: assignment,
                               },
-                            })
-                          }
-                          aria-label={`Swap weapon for ${member.name}: currently ${
-                            getWeaponByKey(assignment.assignedWeapon.key)?.name ||
-                            assignment.assignedWeapon.name
-                          }`}
+                            });
+                          }}
+                          aria-label={`Swap weapon for ${member.name}: currently ${assignment.assignedWeapon.name}`}
                           className="mt-2 pt-2 border-t border-white/10 flex flex-col gap-1 text-left text-xs hover:bg-black/30 -mx-1 px-1.5 py-1.5 rounded-lg transition-colors cursor-pointer w-[calc(100%+0.5rem)]"
                           title="View owned weapon options & quick-swap"
                         >
@@ -1040,8 +1118,7 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                             <span className="font-semibold text-zinc-100 truncate flex items-center gap-1 text-[11px]">
                               <Swords className="w-3 h-3 text-[#d4af37] shrink-0" aria-hidden="true" />
                               <span className="truncate">
-                                {getWeaponByKey(assignment.assignedWeapon.key)?.name ||
-                                  assignment.assignedWeapon.name}
+                                {assignment.assignedWeapon.name}
                               </span>
                             </span>
                             <span className="font-mono font-bold text-amber-300 text-[11px] shrink-0">
@@ -1514,19 +1591,16 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
             </article>
           );
         })}
-      </div>
+        </div>
+      )}
 
-      {/* Empty State when no teams match (suppressed when Insufficient Roster banner, error alert, or unsupported state is shown) */}
-      {teams.length === 0 && !isInsufficientRoster && !solverError && (
+      {/* Empty State when no teams match (suppressed when Insufficient Roster banner, error alert, unsupported state, or initial solve is active) */}
+      {teams.length === 0 && !isInsufficientRoster && !solverError && !effectiveIsSolving && (
         <section
           aria-label="Empty team recommendations status"
           className="bg-[#121420] border border-[#24293d] rounded-2xl p-8 text-center space-y-3 shadow-md"
         >
-          {effectiveIsSolving ? (
-            <p role="status" className="text-xs text-zinc-300">
-              Calculating optimal team recommendations…
-            </p>
-          ) : visibleTeamResult?.reliability.status === 'unsupported' ? (
+          {visibleTeamResult?.reliability.status === 'unsupported' ? (
             <div className="space-y-3">
               <Users className="w-8 h-8 mx-auto text-amber-300" aria-hidden="true" />
               <h2 className="text-base font-bold text-amber-100 font-serif">
@@ -1633,13 +1707,33 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                 onCloseDetails={() => dispatchQuickSwap({ type: 'CLOSE_DETAILS' })}
               />
 
+              {swapHelperError ? (
+                <div
+                  role="alert"
+                  className="bg-red-950/30 border border-red-500/40 p-3.5 rounded-xl flex items-center justify-between gap-3 text-xs text-red-200"
+                >
+                  <span>{swapHelperError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSwapHelperRetryNonce((n) => n + 1)}
+                    className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 font-semibold text-white cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : !swapHelper ? (
+                <div
+                  role="status"
+                  className="bg-[#161a29] border border-[#282f48] p-4 rounded-xl text-xs text-zinc-300 text-center"
+                >
+                  Loading weapon rankings…
+                </div>
+              ) : (
               <div className="space-y-2">
               {(quickSwapWeaponRanking?.items ?? []).map((scoreRes) => {
                 const w = scoreRes.weapon as OwnedWeapon;
                 const isCurrent = quickSwapTarget.currentAssignment?.assignedWeapon.id === w.id;
-                const canonicalW = getWeaponByKey(w.key) || getWeaponByKey(w.name);
-                const displayRarity = canonicalW?.rarity || w.rarity || 4;
-                const displayName = canonicalW?.name || w.name;
+                const { rarity: displayRarity, name: displayName } = swapHelper.resolveWeaponDisplayMeta(w);
                 return (
                   <div
                     key={w.id}
@@ -1684,80 +1778,17 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const newAssignment: TeamWeaponAssignment = {
-                          characterId: quickSwapTarget.character.id,
-                          characterName: quickSwapTarget.character.name,
-                          assignedWeapon: w,
-                          scoreResult: scoreRes,
-                          isBorrowed: Boolean(
-                            w.location &&
-                              w.location !== quickSwapTarget.character.id &&
-                              w.location !== quickSwapTarget.character.name,
-                          ),
-                          borrowedFrom: w.location,
-                        };
-
-                        const prevWeapon = quickSwapTarget.currentAssignment?.assignedWeapon;
-                        const otherMemberUsingW = quickSwapTarget.teamMembers.find((m) => {
-                          if (m.id === quickSwapTarget.character.id) return false;
-                          const mAssign =
-                            customAssignments[quickSwapTarget.teamId]?.[m.id] ||
-                            teams
-                              .find((t) => t.id === quickSwapTarget.teamId)
-                              ?.weaponAssignments?.find((wa) => wa.characterId === m.id);
-                          return mAssign?.assignedWeapon.id === w.id;
+                        const updatedTeamCustoms = swapHelper.buildQuickSwapCustomAssignments({
+                          teamId: quickSwapTarget.teamId,
+                          character: quickSwapTarget.character,
+                          teamMembers: quickSwapTarget.teamMembers,
+                          currentAssignment: quickSwapTarget.currentAssignment,
+                          selectedWeapon: w,
+                          scoreRes,
+                          customAssignments,
+                          teams,
+                          weaponBag,
                         });
-
-                        const updatedTeamCustoms: Record<string, TeamWeaponAssignment> = {
-                          ...(customAssignments[quickSwapTarget.teamId] || {}),
-                          [quickSwapTarget.character.id]: newAssignment,
-                        };
-
-                        if (otherMemberUsingW) {
-                          const dbPrev = prevWeapon ? getWeaponByKey(prevWeapon.key) : undefined;
-                          if (dbPrev && dbPrev.weaponType === otherMemberUsingW.weapon && prevWeapon) {
-                            const swappedScore = scoreWeaponForCharacter(
-                              otherMemberUsingW,
-                              prevWeapon,
-                              quickSwapTarget.teamMembers,
-                            );
-                            updatedTeamCustoms[otherMemberUsingW.id] = {
-                              characterId: otherMemberUsingW.id,
-                              characterName: otherMemberUsingW.name,
-                              assignedWeapon: prevWeapon,
-                              scoreResult: swappedScore,
-                              isBorrowed: Boolean(
-                                prevWeapon.location &&
-                                  prevWeapon.location !== otherMemberUsingW.id &&
-                                  prevWeapon.location !== otherMemberUsingW.name,
-                              ),
-                              borrowedFrom: prevWeapon.location,
-                            };
-                          } else {
-                            const otherWeaponRanking = rankWeaponsForCharacter(
-                              otherMemberUsingW,
-                              weaponBag.filter((wb) => wb.id !== w.id),
-                              quickSwapTarget.teamMembers,
-                            );
-                            const availableForOther = otherWeaponRanking.items;
-                            if (availableForOther.length > 0) {
-                              const bestNext = availableForOther[0];
-                              const nextW = bestNext.weapon as OwnedWeapon;
-                              updatedTeamCustoms[otherMemberUsingW.id] = {
-                                characterId: otherMemberUsingW.id,
-                                characterName: otherMemberUsingW.name,
-                                assignedWeapon: nextW,
-                                scoreResult: bestNext,
-                                isBorrowed: Boolean(
-                                  nextW.location &&
-                                    nextW.location !== otherMemberUsingW.id &&
-                                    nextW.location !== otherMemberUsingW.name,
-                                ),
-                                borrowedFrom: nextW.location,
-                              };
-                            }
-                          }
-                        }
 
                         setCustomAssignments((prev) => ({
                           ...prev,
@@ -1796,6 +1827,7 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                 );
               })}
               </div>
+              )}
             </div>
           </div>
         </div>

@@ -6,7 +6,7 @@ import type {
   CharacterSwapAlternative,
   IdealSupportGap,
 } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTER_CORE_BY_ID } from '../data/characters-core';
 import {
   isAllowedTeammate,
   detectBennettC6Conflict,
@@ -372,7 +372,7 @@ export function generateTeamExplanation(
 
     for (const idealId of template.idealSupports) {
       if (ownedOrTeamIds.has(idealId)) continue;
-      const idealChar = CHARACTERS.find((c) => c.id === idealId);
+      const idealChar = CHARACTER_CORE_BY_ID.get(idealId);
       if (!idealChar) continue;
 
       // Identify who they would upgrade/replace in the current team

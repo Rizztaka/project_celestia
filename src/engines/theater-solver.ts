@@ -12,7 +12,10 @@ import type {
   RecommendationExecutionContext,
   RecommendationReliability,
 } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
+import {
+  CHARACTERS_CORE as CHARACTERS,
+  CHARACTER_CORE_BY_ID,
+} from '../data/characters-core';
 import { THEATER_DIFFICULTIES, THEATER_BOSS_INFO } from '../data/theater-seasons';
 import { isNightsoulCharacter } from './combat-mechanics';
 import { isSameCharacterOrTraveler } from './team-rules';
@@ -55,7 +58,7 @@ export function filterEligibleTheaterRoster(
 
   // 1. Opening Cast (Trial + Owned Hybrid)
   for (const openingId of season.openingCastIds) {
-    const baseChar = CHARACTERS.find((c) => c.id === openingId);
+    const baseChar = CHARACTER_CORE_BY_ID.get(openingId);
     if (!baseChar) continue;
 
     const isOwned = ownedSet.has(openingId);
@@ -532,7 +535,7 @@ export function autoDraftTheaterSchedule(
     for (const ids of Object.values(userLocks)) {
       for (const id of ids) {
         if (!charMap.has(id)) {
-          const found = CHARACTERS.find((c) => c.id === id);
+          const found = CHARACTER_CORE_BY_ID.get(id);
           if (found) charMap.set(found.id, found);
         }
       }
@@ -1026,7 +1029,7 @@ export function swapTheaterActMember(
     };
   }
 
-  const newChar = CHARACTERS.find((c) => c.id === newCharId);
+  const newChar = CHARACTER_CORE_BY_ID.get(newCharId);
   if (!newChar) {
     return {
       acts: currentActs,

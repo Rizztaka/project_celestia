@@ -1,5 +1,8 @@
-import type { ArtifactSlot, CharacterStatWeightConfig, StatKey } from '../types/genshin';
-import { CHARACTERS } from './characters';
+import type { ArtifactSlot, Character, CharacterStatWeightConfig, StatKey } from '../types/genshin';
+import {
+  CHARACTERS_CORE as CHARACTERS,
+  CHARACTER_CORE_BY_NORM_KEY,
+} from './characters-core';
 
 /**
  * Level 20 5-star maximum main stat values by slot.
@@ -821,20 +824,19 @@ export function getCharacterStatWeights(characterIdOrName: string): CharacterSta
     }
   }
 
-  // Look up character from SSOT data
-  const char = CHARACTERS.find((c) => {
-    const cId = c.id.toLowerCase();
-    const cName = c.name.replace(/[\s\-_]/g, '').toLowerCase();
-    return (
-      cId === normalized ||
-      cName === normalized ||
-      cId === resolvedAlias ||
-      cName === resolvedAlias ||
-      cId.endsWith(normalized) ||
-      cName.endsWith(normalized) ||
-      (normalized.length >= 4 && (cId.includes(normalized) || cName.includes(normalized)))
-    );
-  });
+  // Look up character from SSOT data (O(1) map fast path + partial match fallback)
+  const char =
+    CHARACTER_CORE_BY_NORM_KEY.get(normalized) ??
+    CHARACTER_CORE_BY_NORM_KEY.get(resolvedAlias) ??
+    CHARACTERS.find((c) => {
+      const cId = c.id.toLowerCase();
+      const cName = c.name.replace(/[\s\-_]/g, '').toLowerCase();
+      return (
+        cId.endsWith(normalized) ||
+        cName.endsWith(normalized) ||
+        (normalized.length >= 4 && (cId.includes(normalized) || cName.includes(normalized)))
+      );
+    });
 
   if (char) {
     const isKokomi =
@@ -951,8 +953,10 @@ export function getCharacterStatWeights(characterIdOrName: string): CharacterSta
     }
 
     const targetSets = char.build?.artifacts?.map((a) => a.name) || [];
-    const burstTalent = char.talents?.find((t) => t.type === 'burst');
-    const burstCost = burstTalent?.energyCost ?? 60;
+    const burstCost =
+      char.burstEnergyCost ??
+      (char as Character).talents?.find((t) => t.type === 'burst')?.energyCost ??
+      60;
     const isOffFieldOrSupport =
       char.roles.includes('Off-Field DPS') ||
       char.roles.includes('Buffer/Shred') ||

@@ -16,8 +16,22 @@
  */
 
 import { FOUR_STAR_RULES } from '../data/banner-rules';
+import { BoundedLruCache } from '../services/bounded-cache';
 import type { GachaOddsResult, MultiCopyStepBreakdown } from './gacha-math';
 import { convolvePmfs } from './gacha-math';
+
+const SINGLE_COPY_4STAR_PMF_CACHE = new BoundedLruCache<string, readonly number[]>(64);
+
+/**
+ * Exposes bounded 4-star PMF cache reset/inspection for tests.
+ */
+export function clear4StarPmfCache(): void {
+  SINGLE_COPY_4STAR_PMF_CACHE.clear();
+}
+
+export function get4StarPmfCacheSize(): number {
+  return SINGLE_COPY_4STAR_PMF_CACHE.size;
+}
 
 /**
  * Conditional probability of receiving a 4★ (or higher) on 4★ pity pull n (1..10).
@@ -83,8 +97,21 @@ function computeSingleCopy4StarPmf(
   isGuaranteed: boolean = false,
   bannerType: 'character' | 'weapon' = 'character',
   maxDropsCap: number = 120,
-): number[] {
-  const initCyclePmf = compute4StarCyclePmf(currentPity, bannerType);
+): readonly number[] {
+  const rawPity = Number(currentPity);
+  const safePity = Number.isFinite(rawPity)
+    ? Math.max(0, Math.min(FOUR_STAR_RULES.hardPity - 1, Math.floor(rawPity)))
+    : 0;
+  const safeGuaranteed = Boolean(isGuaranteed);
+  const rawCap = Number(maxDropsCap);
+  const safeCap = Number.isFinite(rawCap) ? Math.max(1, Math.floor(rawCap)) : 120;
+  const cacheKey = `${bannerType}|${safePity}|${safeGuaranteed ? 1 : 0}|${safeCap}`;
+  const cached = SINGLE_COPY_4STAR_PMF_CACHE.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  const initCyclePmf = compute4StarCyclePmf(safePity, bannerType);
   const freshCyclePmf = compute4StarCyclePmf(0, bannerType);
 
   const isWeapon = bannerType === 'weapon';
@@ -104,10 +131,10 @@ function computeSingleCopy4StarPmf(
 
   // Compute E[m]: exact probability target is acquired on the m-th 4★ drop
   const E: number[] = [0];
-  let p0 = isGuaranteed ? 0 : 1.0;
-  let p1 = isGuaranteed ? 1.0 : 0;
+  let p0 = safeGuaranteed ? 0 : 1.0;
+  let p1 = safeGuaranteed ? 1.0 : 0;
 
-  for (let m = 1; m <= maxDropsCap; m++) {
+  for (let m = 1; m <= safeCap; m++) {
     const winProb = p0 * pWin0 + p1 * pWin1;
     E.push(winProb);
 
@@ -157,10 +184,12 @@ function computeSingleCopy4StarPmf(
     }
   }
 
-  return totalPmf;
+  const frozenPmf = Object.freeze(totalPmf);
+  SINGLE_COPY_4STAR_PMF_CACHE.set(cacheKey, frozenPmf);
+  return frozenPmf;
 }
 
-function extractPercentiles(pmf: number[]): {
+function extractPercentiles(pmf: readonly number[]): {
   expectedPulls: number;
   p25: number;
   p50: number;
@@ -210,10 +239,10 @@ export function calculate4StarTargetOdds(
   const rawCopies = Number(targetCopies);
   const copies = Number.isFinite(rawCopies) ? Math.max(1, Math.floor(rawCopies)) : 1;
 
-  let pmf = computeSingleCopy4StarPmf(currentPity, isGuaranteed, bannerType);
+  let pmf: readonly number[] = computeSingleCopy4StarPmf(currentPity, isGuaranteed, bannerType);
   const breakdowns: MultiCopyStepBreakdown[] = [];
 
-  const analyzeSinglePmf = (p: number[], copyNum: number): MultiCopyStepBreakdown => {
+  const analyzeSinglePmf = (p: readonly number[], copyNum: number): MultiCopyStepBreakdown => {
     const stats = extractPercentiles(p);
     let cumAtPulls = 0;
     for (let k = 1; k <= safePulls && k < p.length; k++) {

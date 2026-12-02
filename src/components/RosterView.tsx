@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect, useDeferredValue, Suspense } from 'react';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import type { Character, Element, WeaponType, OwnedCharacterProfile, OwnedWeapon } from '../types/genshin';
 import {
   Search,
@@ -39,6 +39,9 @@ export type NationRegion =
   | 'Snezhnaya';
 
 type OwnershipFilter = 'all' | 'owned' | 'unowned';
+
+const INITIAL_ROSTER_RENDER_BATCH = 16;
+const ROSTER_RENDER_CHUNK_SIZE = 24;
 
 const NATIONS: NationRegion[] = [
   'All',
@@ -446,6 +449,27 @@ export const RosterView: React.FC<RosterViewProps> = ({
     filterTravelerElement,
     deferredSearch,
   ]);
+
+  const [renderLimit, setRenderLimit] = useState<number>(() =>
+    typeof window === 'undefined' ? Number.POSITIVE_INFINITY : INITIAL_ROSTER_RENDER_BATCH,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || hasActiveFilters) return;
+    if (renderLimit >= filtered.length) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setRenderLimit((prev) => Math.min(filtered.length, prev + ROSTER_RENDER_CHUNK_SIZE));
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [renderLimit, filtered.length, hasActiveFilters]);
+
+  const visibleCharacters = useMemo(
+    () =>
+      hasActiveFilters || filtered.length <= renderLimit
+        ? filtered
+        : filtered.slice(0, renderLimit),
+    [filtered, renderLimit, hasActiveFilters],
+  );
 
   const profilesRef = useRef(profiles);
   useEffect(() => {
@@ -916,7 +940,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-          {filtered.map((char) => {
+          {visibleCharacters.map((char) => {
             const isOwned = ownedSet.has(char.id);
             const profile = profiles[char.id];
             const constellation = profile?.constellation ?? 0;

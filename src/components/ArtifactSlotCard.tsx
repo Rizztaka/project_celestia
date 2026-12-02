@@ -1,5 +1,6 @@
 import React from 'react';
 import type {
+  ArtifactSlot,
   SlotUpgradeProbability,
   StatKey,
   UniversalSlotMetrics,
@@ -29,14 +30,16 @@ interface ArtifactSlotCardProps {
   analysis: SlotUpgradeProbability;
   isWeakest: boolean;
   onEdit?: () => void;
+  onEditSlot?: (slot: ArtifactSlot) => void;
   activeSets?: string[];
   universalMetrics?: UniversalSlotMetrics;
 }
 
-export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = ({
+export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = React.memo(({
   analysis,
   isWeakest,
   onEdit,
+  onEditSlot,
   activeSets,
   universalMetrics,
 }) => {
@@ -364,10 +367,10 @@ export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = ({
             )}
         </div>
 
-        {onEdit && (
+        {(onEdit || onEditSlot) && (
           <button
             type="button"
-            onClick={onEdit}
+            onClick={() => (onEditSlot ? onEditSlot(slotKey) : onEdit?.())}
             className="w-full min-h-[38px] mt-2 py-1.5 px-3 rounded-xl bg-[#161a29] hover:bg-[#202538] text-zinc-200 hover:text-white border border-[#2c334d] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <Edit2 className="w-3 h-3 text-[#d4af37]" aria-hidden="true" />
@@ -378,4 +381,5 @@ export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = ({
       </div>
     </div>
   );
-};
+});
+ArtifactSlotCard.displayName = 'ArtifactSlotCard';

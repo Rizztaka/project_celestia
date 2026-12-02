@@ -1,6 +1,6 @@
 import type { OwnedCharacterProfile, OwnedWeapon } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
-import { getWeaponByKey } from '../data/weapons';
+import { CHARACTER_CORE_BY_ID } from '../data/characters-core';
+import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
 
 export function equipWeaponToCharacter(
   weaponId: string,
@@ -12,7 +12,7 @@ export function equipWeaponToCharacter(
   updatedProfiles: Record<string, OwnedCharacterProfile>;
   transferredFrom?: string;
 } {
-  const character = CHARACTERS.find((c) => c.id === characterId);
+  const character = CHARACTER_CORE_BY_ID.get(characterId);
   const targetWeapon = currentWeapons.find((w) => w.id === weaponId);
   if (!targetWeapon) {
     return {

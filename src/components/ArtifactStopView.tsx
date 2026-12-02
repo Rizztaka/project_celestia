@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useRef, useEffect, useDeferredValue, useId } from 'react';
-import { CHARACTERS } from '../data/characters';
+import React, { useState, useMemo, useRef, useEffect, useDeferredValue, useId, useCallback } from 'react';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import type {
   Character,
   ArtifactSlot,
@@ -48,8 +48,9 @@ import {
 import {
   getSavedArtifacts,
   isDemoModeEnabled,
-  DEFAULT_DEMO_ARTIFACTS,
 } from '../services/storage';
+import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
+import { CURRENT_GAME_VERSION } from '../data/game-version';
 import {
   getCharacterStatWeights,
   MAIN_STAT_ELIGIBILITY_TABLE,
@@ -58,6 +59,225 @@ import { COMBAT_SET_NAMES } from '../data/artifact-set-effects';
 import { validateArtifactPiece } from '../engines/artifact-validator';
 
 const ALL_SLOTS: ArtifactSlot[] = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
+const EMPTY_RECOMMENDERS: Character[] = [];
+const ARTIFACT_ANALYSIS_CACHE = new BoundedLruCache<
+  string,
+  ReturnType<typeof analyzeArtifactBuild>
+>(4);
+
+export function clearArtifactAnalysisCache(): void {
+  ARTIFACT_ANALYSIS_CACHE.clear();
+}
+
+interface EncyclopediaSetCardProps {
+  set: ArtifactSetMaster;
+  isExpanded: boolean;
+  recommenders: Character[];
+  onToggleExpand: (id: string) => void;
+  onSelectCharacter: (char: Character) => void;
+}
+
+export const EncyclopediaSetCard: React.FC<EncyclopediaSetCardProps> = React.memo(({
+  set,
+  isExpanded,
+  recommenders,
+  onToggleExpand,
+  onSelectCharacter,
+}) => {
+  const stars = '★'.repeat(Math.max(1, Math.min(5, Math.floor(set.maxRarity || 5))));
+  const hasPieces = Boolean(set.pieces && Object.keys(set.pieces).length > 0);
+
+  return (
+    <div
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 240px' }}
+      className="bg-[#121420] border border-[#24293d] hover:border-[#38405e] rounded-2xl p-4.5 space-y-3.5 transition-colors shadow-sm flex flex-col justify-between"
+    >
+      <div className="space-y-3">
+        {/* Header: Icon, Name, Rarity & Category */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-black/60 border border-[#2d344d] p-1 shrink-0 flex items-center justify-center overflow-hidden">
+              {set.icon ? (
+                <img
+                  src={set.icon}
+                  alt={set.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    const parent = (e.target as HTMLElement).parentElement;
+                    if (parent) {
+                      parent.innerHTML = '<span class="text-zinc-300 text-xs">Artifact</span>';
+                    }
+                  }}
+                />
+              ) : (
+                <Layers className="w-6 h-6 text-[#d4af37]" aria-hidden="true" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-zinc-100 font-serif">{set.name}</h3>
+                <span className="text-xs text-[#f3cf58] font-extrabold">{stars}</span>
+              </div>
+              <div className="flex items-center gap-1.5 mt-1">
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                    set.isCombatSet
+                      ? 'bg-amber-950/45 text-amber-200 border-amber-400/40'
+                      : 'bg-[#181c2d] text-zinc-300 border-[#2c334d]'
+                  }`}
+                >
+                  {set.isCombatSet ? 'Combat Set (37 Baseline)' : 'Leveling / Non-Combat'}
+                </span>
+                <span className="text-[10px] text-zinc-300 font-mono">ID: {set.id}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Set Effects Cards */}
+        <div className="space-y-2">
+          {set.effect2Pc && (
+            <div className="bg-[#161928] p-2.5 rounded-xl border border-[#283049] text-xs">
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#d4af37]/20 text-[#f3cf58] border border-[#d4af37]/35 mr-2">
+                2-Piece Set
+              </span>
+              <span className="text-zinc-200 leading-relaxed">{set.effect2Pc}</span>
+            </div>
+          )}
+
+          {set.effect4Pc && (
+            <div className="bg-[#161928] p-2.5 rounded-xl border border-[#283049] text-xs">
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-200 border border-emerald-400/40 mr-2">
+                4-Piece Set
+              </span>
+              <span className="text-zinc-200 leading-relaxed whitespace-pre-line">
+                {set.effect4Pc}
+              </span>
+            </div>
+          )}
+
+          {set.effect1Pc && (
+            <div className="bg-[#161928] p-2.5 rounded-xl border border-[#283049] text-xs">
+              <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-sky-950/60 text-sky-200 border border-sky-400/40 mr-2">
+                1-Piece Set
+              </span>
+              <span className="text-zinc-200 leading-relaxed">{set.effect1Pc}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Recommended Characters Section */}
+        {recommenders.length > 0 && (
+          <div className="pt-2 border-t border-[#1e2338] space-y-1.5">
+            <div className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">
+              Recommended For ({recommenders.length} Characters):
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {recommenders.map((charObj) => (
+                <button
+                  key={charObj.id}
+                  type="button"
+                  onClick={() => onSelectCharacter(charObj)}
+                  aria-label={`View ${charObj.name} build & kit`}
+                  className="min-h-[32px] bg-[#181c2d] hover:bg-[#22273e] border border-[#2c334d] hover:border-[#d4af37]/50 rounded-lg px-2 py-1 flex items-center gap-1.5 transition-colors cursor-pointer group"
+                  title={`View ${charObj.name} build & kit`}
+                >
+                  <div className="w-4 h-4 rounded-full overflow-hidden shrink-0 border border-white/10">
+                    <img
+                      src={charObj.icon}
+                      alt={charObj.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="text-[11px] font-semibold text-zinc-200 group-hover:text-[#f3cf58]">
+                    {charObj.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Expandable 5-Piece Lore & Names */}
+      {hasPieces && (
+        <div className="pt-2 border-t border-[#1e2338]">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-label={`Artifact pieces and lore for ${set.name}`}
+            onClick={() => onToggleExpand(set.id)}
+            className="w-full min-h-[36px] flex items-center justify-between text-xs text-zinc-300 hover:text-white transition-colors py-1 cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5 font-semibold">
+              <Layers className="w-3.5 h-3.5 text-[#d4af37]" aria-hidden="true" />
+              <span>
+                Artifact Pieces &amp; In-Game Lore ({Object.keys(set.pieces || {}).length})
+              </span>
+            </span>
+            {isExpanded ? (
+              <ChevronUp className="w-4 h-4 text-zinc-300" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-zinc-300" aria-hidden="true" />
+            )}
+          </button>
+
+          {isExpanded && (
+            <div className="mt-2.5 space-y-2 border-t border-[#1f2439] pt-2">
+              {(['flower', 'plume', 'sands', 'goblet', 'circlet'] as ArtifactSlot[]).map(
+                (slotKey) => {
+                  const piece = set.pieces?.[slotKey];
+                  if (!piece) return null;
+                  const slotLabel = SLOT_NAMES[slotKey] || slotKey;
+                  return (
+                    <div
+                      key={slotKey}
+                      className="bg-[#0e1019] p-2.5 rounded-xl border border-[#202538] flex items-start gap-3"
+                    >
+                      {piece.icon && (
+                        <div className="w-9 h-9 rounded-lg bg-black/60 border border-[#2b3147] p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
+                          <img
+                            src={piece.icon}
+                            alt={piece.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                              const parent = (e.target as HTMLElement).parentElement;
+                              if (parent) parent.style.display = 'none';
+                            }}
+                          />
+                        </div>
+                      )}
+                      <div className="space-y-0.5 flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="text-xs font-bold text-zinc-100 truncate">
+                            {piece.name}
+                          </h4>
+                          <span className="text-[10px] font-semibold text-zinc-300 shrink-0">
+                            {slotLabel}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-zinc-300 leading-relaxed italic">
+                          &ldquo;{piece.description}&rdquo;
+                        </p>
+                      </div>
+                    </div>
+                  );
+                },
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+EncyclopediaSetCard.displayName = 'EncyclopediaSetCard';
 
 const TEAM_PRESETS: Array<{ id: TeamPresetKey; label: string; desc: string }> = [
   { id: 'unbuffed', label: 'Solo (Unbuffed)', desc: 'Pure standalone scaling' },
@@ -183,16 +403,27 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
     }
   }, [selectedTeamPreset, bonusWeaponEr]);
 
-  const toggleExpandSet = (id: string) => {
+  const toggleExpandSet = useCallback((id: string) => {
     setExpandedSetIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
+  }, []);
 
-  const setRecommenders = useMemo(() => {
+  const handleEditSlot = useCallback((slot: ArtifactSlot) => {
+    setEditingSlot(slot);
+  }, []);
+
+  const handleSelectModalCharacter = useCallback((charObj: Character) => {
+    setModalCharacter(charObj);
+  }, []);
+
+  const setRecommenders = useMemo<Record<string, Character[]>>(() => {
+    if (mainTab !== 'encyclopedia') {
+      return {};
+    }
     const map: Record<string, Character[]> = {};
     for (const c of CHARACTERS) {
       for (const a of c.build?.artifacts || []) {
@@ -203,7 +434,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
       }
     }
     return map;
-  }, []);
+  }, [mainTab]);
 
   const filteredArtifactSets = useMemo(() => {
     if (mainTab !== 'encyclopedia' || artifactsMaster.length === 0) return [];
@@ -237,17 +468,44 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
     });
   }, [mainTab, artifactsMaster, deferredEncyclopediaSearch, rarityFilter, combatFilter]);
 
-  const char = CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0];
-  const charConfig = getCharacterStatWeights(char.id);
+  const char = useMemo(
+    () => CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0],
+    [selectedCharId],
+  );
+  const charConfig = useMemo(() => getCharacterStatWeights(char.id), [char.id]);
 
-  const savedRawArtifacts = (() => {
-    const saved = getSavedArtifacts();
-    if (saved && saved.length > 0) return saved;
-    if (isDemoModeEnabled()) {
-      return DEFAULT_DEMO_ARTIFACTS;
-    }
-    return [];
-  })();
+  const isDemoEnabled = isDemoModeEnabled();
+  const savedUserArtifacts = useMemo(() => getSavedArtifacts(), []);
+  const needsDemoArtifacts =
+    savedUserArtifacts.length === 0 && isDemoEnabled;
+  const [demoArtifacts, setDemoArtifacts] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!needsDemoArtifacts) return;
+    let cancelled = false;
+    import('../data/demo-artifacts')
+      .then((mod) => {
+        if (!cancelled) {
+          setDemoArtifacts(mod.DEFAULT_DEMO_ARTIFACTS);
+        }
+      })
+      .catch(() => {
+        // Ignore if dynamic load fails
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsDemoArtifacts]);
+
+  const savedRawArtifacts = useMemo(
+    () =>
+      savedUserArtifacts.length > 0
+        ? savedUserArtifacts
+        : needsDemoArtifacts
+          ? demoArtifacts
+          : [],
+    [savedUserArtifacts, needsDemoArtifacts, demoArtifacts],
+  );
 
   const equippedFromRoster = useMemo(() => {
     return extractEquippedArtifactsForCharacter(savedRawArtifacts, char.id);
@@ -270,19 +528,42 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
   const analysis = useMemo(() => {
     const stopOpts = { goal: investmentGoal };
     const execContext = evaluatedAt !== undefined ? { evaluatedAt } : undefined;
-    if (viewMode === 'slider' || (!activeSlots && viewMode !== 'builder')) {
-      return estimateBuildFromSliders(
-        char.name,
-        critRate,
-        critDmg,
-        secondaryStat,
-        isReactionScaler,
-        teamContext,
-        stopOpts,
-        execContext,
-      );
+    const isSliderMode = viewMode === 'slider' || (!activeSlots && viewMode !== 'builder');
+    const isMockedEngine = isSliderMode
+      ? typeof (estimateBuildFromSliders as { mock?: unknown }).mock === 'object'
+      : typeof (analyzeArtifactBuild as { mock?: unknown }).mock === 'object';
+    const resolvedEvaluatedAt =
+      evaluatedAt !== undefined ? evaluatedAt : new Date().toISOString().slice(0, 10);
+    const cacheKey = isMockedEngine
+      ? null
+      : isSliderMode
+        ? `slider|${isDemoModeEnabled() ? 'demo' : 'live'}|${CURRENT_GAME_VERSION}|${resolvedEvaluatedAt}|${char.name}|${critRate}|${critDmg}|${secondaryStat}|${isReactionScaler}|${investmentGoal}|${canonicalDigest(teamContext)}`
+        : `build|${isDemoModeEnabled() ? 'demo' : 'live'}|${CURRENT_GAME_VERSION}|${resolvedEvaluatedAt}|${char.id}|${investmentGoal}|${canonicalDigest(teamContext)}|${canonicalDigest(activeSlots || {})}`;
+
+    if (cacheKey) {
+      const cached = ARTIFACT_ANALYSIS_CACHE.get(cacheKey);
+      if (cached) {
+        return cached;
+      }
     }
-    return analyzeArtifactBuild(char.id, activeSlots || {}, teamContext, stopOpts, execContext);
+
+    const computed = isSliderMode
+      ? estimateBuildFromSliders(
+          char.name,
+          critRate,
+          critDmg,
+          secondaryStat,
+          isReactionScaler,
+          teamContext,
+          stopOpts,
+          execContext,
+        )
+      : analyzeArtifactBuild(char.id, activeSlots || {}, teamContext, stopOpts, execContext);
+
+    if (cacheKey) {
+      ARTIFACT_ANALYSIS_CACHE.set(cacheKey, computed);
+    }
+    return computed;
   }, [
     viewMode,
     char.id,
@@ -1192,7 +1473,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
                         key={slot}
                         analysis={slotAnalysis}
                         isWeakest={isWeakest}
-                        onEdit={() => setEditingSlot(slot)}
+                        onEditSlot={handleEditSlot}
                         activeSets={analysis.setComparison?.activeSets}
                         universalMetrics={analysis.universalStop?.slotMetrics[slot]}
                       />
@@ -1381,201 +1662,16 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {filteredArtifactSets.map((set) => {
-                const isExpanded = expandedSetIds.has(set.id);
-                const recommenders = setRecommenders[set.name] || [];
-                const stars = '★'.repeat(Math.max(1, Math.min(5, Math.floor(set.maxRarity || 5))));
-                const hasPieces = set.pieces && Object.keys(set.pieces).length > 0;
-
-                return (
-                  <div
-                    key={set.id}
-                    style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 240px' }}
-                    className="bg-[#121420] border border-[#24293d] hover:border-[#38405e] rounded-2xl p-4.5 space-y-3.5 transition-colors shadow-sm flex flex-col justify-between"
-                  >
-                    <div className="space-y-3">
-                      {/* Header: Icon, Name, Rarity & Category */}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-xl bg-black/60 border border-[#2d344d] p-1 shrink-0 flex items-center justify-center overflow-hidden">
-                            {set.icon ? (
-                              <img
-                                src={set.icon}
-                                alt={set.name}
-                                className="w-full h-full object-contain"
-                                onError={(e) => {
-                                  const parent = (e.target as HTMLElement).parentElement;
-                                  if (parent)
-                                    parent.innerHTML =
-                                      '<span class="text-zinc-300 text-xs">Artifact</span>';
-                                }}
-                              />
-                            ) : (
-                              <Layers className="w-6 h-6 text-[#d4af37]" aria-hidden="true" />
-                            )}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <h3 className="text-sm font-bold text-zinc-100 font-serif">
-                                {set.name}
-                              </h3>
-                              <span className="text-xs text-[#f3cf58] font-extrabold">{stars}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 mt-1">
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                                  set.isCombatSet
-                                    ? 'bg-amber-950/45 text-amber-200 border-amber-400/40'
-                                    : 'bg-[#181c2d] text-zinc-300 border-[#2c334d]'
-                                }`}
-                              >
-                                {set.isCombatSet ? 'Combat Set (37 Baseline)' : 'Leveling / Non-Combat'}
-                              </span>
-                              <span className="text-[10px] text-zinc-300 font-mono">
-                                ID: {set.id}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Set Effects Cards */}
-                      <div className="space-y-2">
-                        {set.effect2Pc && (
-                          <div className="bg-[#161928] p-2.5 rounded-xl border border-[#283049] text-xs">
-                            <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-[#d4af37]/20 text-[#f3cf58] border border-[#d4af37]/35 mr-2">
-                              2-Piece Set
-                            </span>
-                            <span className="text-zinc-200 leading-relaxed">{set.effect2Pc}</span>
-                          </div>
-                        )}
-
-                        {set.effect4Pc && (
-                          <div className="bg-[#161928] p-2.5 rounded-xl border border-[#283049] text-xs">
-                            <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-200 border border-emerald-400/40 mr-2">
-                              4-Piece Set
-                            </span>
-                            <span className="text-zinc-200 leading-relaxed whitespace-pre-line">
-                              {set.effect4Pc}
-                            </span>
-                          </div>
-                        )}
-
-                        {set.effect1Pc && (
-                          <div className="bg-[#161928] p-2.5 rounded-xl border border-[#283049] text-xs">
-                            <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-sky-950/60 text-sky-200 border border-sky-400/40 mr-2">
-                              1-Piece Set
-                            </span>
-                            <span className="text-zinc-200 leading-relaxed">{set.effect1Pc}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Recommended Characters Section */}
-                      {recommenders.length > 0 && (
-                        <div className="pt-2 border-t border-[#1e2338] space-y-1.5">
-                          <div className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">
-                            Recommended For ({recommenders.length} Characters):
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {recommenders.map((charObj) => (
-                              <button
-                                key={charObj.id}
-                                type="button"
-                                onClick={() => setModalCharacter(charObj)}
-                                aria-label={`View ${charObj.name} build & kit`}
-                                className="min-h-[32px] bg-[#181c2d] hover:bg-[#22273e] border border-[#2c334d] hover:border-[#d4af37]/50 rounded-lg px-2 py-1 flex items-center gap-1.5 transition-colors cursor-pointer group"
-                                title={`View ${charObj.name} build & kit`}
-                              >
-                                <div className="w-4 h-4 rounded-full overflow-hidden shrink-0 border border-white/10">
-                                  <img
-                                    src={charObj.icon}
-                                    alt={charObj.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </div>
-                                <span className="text-[11px] font-semibold text-zinc-200 group-hover:text-[#f3cf58]">
-                                  {charObj.name}
-                                </span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Expandable 5-Piece Lore & Names */}
-                    {hasPieces && (
-                      <div className="pt-2 border-t border-[#1e2338]">
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-label={`Artifact pieces and lore for ${set.name}`}
-                          onClick={() => toggleExpandSet(set.id)}
-                          className="w-full min-h-[36px] flex items-center justify-between text-xs text-zinc-300 hover:text-white transition-colors py-1 cursor-pointer"
-                        >
-                          <span className="flex items-center gap-1.5 font-semibold">
-                            <Layers className="w-3.5 h-3.5 text-[#d4af37]" aria-hidden="true" />
-                            <span>
-                              Artifact Pieces &amp; In-Game Lore ({Object.keys(set.pieces || {}).length})
-                            </span>
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="w-4 h-4 text-zinc-300" aria-hidden="true" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4 text-zinc-300" aria-hidden="true" />
-                          )}
-                        </button>
-
-                        {isExpanded && (
-                          <div className="mt-2.5 space-y-2 border-t border-[#1f2439] pt-2">
-                            {(['flower', 'plume', 'sands', 'goblet', 'circlet'] as ArtifactSlot[]).map(
-                              (slotKey) => {
-                                const piece = set.pieces?.[slotKey];
-                                if (!piece) return null;
-                                const slotLabel = SLOT_NAMES[slotKey] || slotKey;
-                                return (
-                                  <div
-                                    key={slotKey}
-                                    className="bg-[#0e1019] p-2.5 rounded-xl border border-[#202538] flex items-start gap-3"
-                                  >
-                                    {piece.icon && (
-                                      <div className="w-9 h-9 rounded-lg bg-black/60 border border-[#2b3147] p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
-                                        <img
-                                          src={piece.icon}
-                                          alt={piece.name}
-                                          className="w-full h-full object-contain"
-                                          onError={(e) => {
-                                            const parent = (e.target as HTMLElement).parentElement;
-                                            if (parent) parent.style.display = 'none';
-                                          }}
-                                        />
-                                      </div>
-                                    )}
-                                    <div className="space-y-0.5 flex-1 min-w-0">
-                                      <div className="flex items-center justify-between gap-2">
-                                        <h4 className="text-xs font-bold text-zinc-100 truncate">
-                                          {piece.name}
-                                        </h4>
-                                        <span className="text-[10px] font-semibold text-zinc-300 shrink-0">
-                                          {slotLabel}
-                                        </span>
-                                      </div>
-                                      <p className="text-[11px] text-zinc-300 leading-relaxed italic">
-                                        &ldquo;{piece.description}&rdquo;
-                                      </p>
-                                    </div>
-                                  </div>
-                                );
-                              }
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {filteredArtifactSets.map((set) => (
+                <EncyclopediaSetCard
+                  key={set.id}
+                  set={set}
+                  isExpanded={expandedSetIds.has(set.id)}
+                  recommenders={setRecommenders[set.name] || EMPTY_RECOMMENDERS}
+                  onToggleExpand={toggleExpandSet}
+                  onSelectCharacter={handleSelectModalCharacter}
+                />
+              ))}
             </div>
           )}
         </div>

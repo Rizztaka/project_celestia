@@ -6,7 +6,7 @@ import type {
   RecommendationCollection,
   RecommendationExecutionContext,
 } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import {
   ABYSS_CYCLES,
   getActiveAbyssCycle,

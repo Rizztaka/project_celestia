@@ -7,15 +7,26 @@ import type {
   TheaterSeasonConfig,
 } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
+import { CHARACTER_CORE_BY_ID } from '../data/characters-core';
 import { solveAbyssDualTeams } from '../engines/abyss-solver';
 import { generateBestTeams } from '../engines/team-generator';
 import { autoDraftTheaterSchedule } from '../engines/theater-solver';
+
+export interface EligibleCharacterOverride {
+  id: string;
+  isOwned?: boolean;
+  isTrial?: boolean;
+  level?: number;
+  constellation?: number;
+  customCharacter?: Character;
+}
 
 export interface SolveAbyssPayload {
   ownedIds?: string[];
   rosterProfiles?: Record<string, OwnedCharacterProfile>;
   cycle?: AbyssCycleConfig;
   executionContext?: RecommendationExecutionContext;
+  ownedWeapons?: OwnedWeapon[];
 }
 
 export interface GenerateTeamsPayload {
@@ -29,6 +40,7 @@ export interface GenerateTeamsPayload {
 
 export interface SolveTheaterPayload {
   eligible?: Character[];
+  eligibleOverrides?: EligibleCharacterOverride[];
   difficulty?: TheaterDifficulty;
   season?: TheaterSeasonConfig;
   userLocks?: Record<number, string[]>;
@@ -45,7 +57,13 @@ export function executeSolverWorkerTask(
 ): unknown {
   if (type === 'SOLVE_ABYSS') {
     const p = payload as SolveAbyssPayload;
-    return solveAbyssDualTeams(p.ownedIds ?? [], p.rosterProfiles, p.cycle, p.executionContext);
+    return solveAbyssDualTeams(
+      p.ownedIds ?? [],
+      p.rosterProfiles,
+      p.cycle,
+      p.executionContext,
+      p.ownedWeapons,
+    );
   }
   if (type === 'GENERATE_TEAMS') {
     const p = payload as GenerateTeamsPayload;
@@ -63,8 +81,23 @@ export function executeSolverWorkerTask(
     if (!p.season) {
       throw new Error('Missing required season in SOLVE_THEATER payload');
     }
+    const resolvedEligible: Character[] = p.eligible
+      ? p.eligible
+      : (p.eligibleOverrides ?? []).flatMap((ov) => {
+          const base = ov.customCharacter ?? CHARACTER_CORE_BY_ID.get(ov.id);
+          if (!base) return [];
+          return [
+            {
+              ...base,
+              ...(ov.isOwned !== undefined ? { isOwned: ov.isOwned } : {}),
+              ...(ov.isTrial !== undefined ? { isTrial: ov.isTrial } : {}),
+              ...(ov.level !== undefined ? { level: ov.level } : {}),
+              ...(ov.constellation !== undefined ? { constellation: ov.constellation } : {}),
+            },
+          ];
+        });
     return autoDraftTheaterSchedule(
-      p.eligible ?? [],
+      resolvedEligible,
       p.difficulty ?? 'Visionary',
       p.season,
       p.userLocks,

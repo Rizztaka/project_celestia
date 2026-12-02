@@ -1,6 +1,8 @@
 import React, { Suspense, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import type { Character, OwnedCharacterProfile, OwnedWeapon } from '../types/genshin';
 import { FeatureErrorBoundary } from './FeatureErrorBoundary';
+import { createRetryableLazy } from './createRetryableLazy';
 
 export interface CharacterDetailModalProps {
   character: Character | null;
@@ -33,7 +35,29 @@ export function preloadCharacterDetailModal() {
   return modalLoaderPromise;
 }
 
-let LazyModal = React.lazy(preloadCharacterDetailModal);
+const LazyModal = createRetryableLazy(preloadCharacterDetailModal, 2, 'character-detail-modal');
+
+const ModalLoadingFallback: React.FC<{ onClose: () => void; characterName: string }> = ({
+  onClose,
+  characterName,
+}) => (
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-label={`Loading ${characterName} details`}
+    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+    onClick={onClose}
+  >
+    <div
+      role="status"
+      className="bg-[#121420] border border-[#2c334d] rounded-2xl px-6 py-5 shadow-2xl flex items-center gap-3 text-xs text-zinc-200"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none text-[#d4af37]" aria-hidden="true" />
+      <span>Loading {characterName} kit &amp; build details…</span>
+    </div>
+  </div>
+);
 
 export const LazyCharacterDetailModal: React.FC<CharacterDetailModalProps> = (props) => {
   const [retrySeed, setRetrySeed] = useState(0);
@@ -42,7 +66,7 @@ export const LazyCharacterDetailModal: React.FC<CharacterDetailModalProps> = (pr
 
   const handleRetry = () => {
     modalLoaderPromise = null;
-    LazyModal = React.lazy(preloadCharacterDetailModal);
+    LazyModal.reset();
     setRetrySeed((s) => s + 1);
   };
 
@@ -55,7 +79,9 @@ export const LazyCharacterDetailModal: React.FC<CharacterDetailModalProps> = (pr
       onRetry={handleRetry}
       onClose={props.onClose}
     >
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={<ModalLoadingFallback onClose={props.onClose} characterName={props.character.name} />}
+      >
         <LazyModal {...props} />
       </Suspense>
     </FeatureErrorBoundary>

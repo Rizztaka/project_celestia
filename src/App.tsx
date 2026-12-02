@@ -3,6 +3,7 @@ import { Navbar } from './components/Navbar';
 import { ViewSkeleton } from './components/skeletons/ViewSkeleton';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FeatureErrorBoundary } from './components/FeatureErrorBoundary';
+import { createRetryableLazy } from './components/createRetryableLazy';
 import { subscribeToGlobalErrors } from './services/global-error-handler';
 import { recordDiagnostic } from './services/diagnostics';
 import { normalizeError } from './services/error-service';
@@ -25,43 +26,6 @@ import type { OwnedCharacterProfile, OwnedWeapon } from './types/genshin';
 import { resolveWeaponAlias, normalizeWeaponKey } from './data/weapon-aliases';
 import { AlertCircle, CheckCircle2, Database, Loader2, Sparkles, X } from 'lucide-react';
 
-function createRetryableLazy<T extends React.ComponentType<any>>(
-  loader: () => Promise<{ default: T }>,
-  maxRetries = 2
-) {
-  const loadWithRetries = () =>
-    new Promise<{ default: T }>((resolve, reject) => {
-      let attempts = 0;
-      const attempt = () => {
-        loader()
-          .then(resolve)
-          .catch((err) => {
-            attempts++;
-            if (attempts <= maxRetries) {
-              setTimeout(attempt, 500 * attempts);
-            } else {
-              const appError = normalizeError(err, {
-                feature: 'lazy-view-loader',
-                fallbackCode: 'ERR_APP_CHUNK_LOAD',
-              });
-              recordDiagnostic(appError, 'internal');
-              reject(err);
-            }
-          });
-      };
-      attempt();
-    });
-
-  let LazyComp = React.lazy(loadWithRetries);
-  const Wrapper: React.FC<React.ComponentProps<T>> & { reset: () => void } = ((props: any) => {
-    return <LazyComp {...props} />;
-  }) as any;
-  Wrapper.reset = () => {
-    LazyComp = React.lazy(loadWithRetries);
-  };
-  return Wrapper;
-}
-
 const TeamGeneratorView = createRetryableLazy(() =>
   import('./components/TeamGeneratorView').then((m) => ({ default: m.TeamGeneratorView }))
 );
@@ -83,6 +47,25 @@ const WeaponConflictModal = React.lazy(() =>
 const AccountBackupModal = React.lazy(() =>
   import('./components/AccountBackupModal').then((m) => ({ default: m.AccountBackupModal }))
 );
+
+const TAB_PREFETCHERS: Record<string, () => Promise<unknown>> = {
+  teams: () => import('./components/TeamGeneratorView'),
+  pulls: () => import('./components/PullAdvisorView'),
+  endgame: () => import('./components/EndgameView'),
+  artifacts: () => import('./components/ArtifactStopView'),
+  roster: () => import('./components/RosterView'),
+};
+
+const prefetchedTabs = new Set<string>();
+function prefetchTabChunk(tabId: string) {
+  if (prefetchedTabs.has(tabId)) return;
+  const loader = TAB_PREFETCHERS[tabId];
+  if (!loader) return;
+  prefetchedTabs.add(tabId);
+  void loader().catch(() => {
+    prefetchedTabs.delete(tabId);
+  });
+}
 
 const TAB_TITLES: Record<string, string> = {
   teams: 'Best Teams',
@@ -136,13 +119,15 @@ export const App: React.FC = () => {
   const rosterRevisionRef = useRef<number>(0);
   const isDemoModeRef = useRef<boolean>(isDemoMode);
   const uidRef = useRef<string>(uid);
+  const activeTabRef = useRef<string>(activeTab);
 
   useEffect(() => {
     profilesRef.current = profiles;
     weaponsRef.current = weapons;
     isDemoModeRef.current = isDemoMode;
     uidRef.current = uid;
-  }, [profiles, weapons, isDemoMode, uid]);
+    activeTabRef.current = activeTab;
+  }, [profiles, weapons, isDemoMode, uid, activeTab]);
 
   const dismissNotification = useCallback(() => {
     if (notificationTimerRef.current) {
@@ -211,8 +196,9 @@ export const App: React.FC = () => {
     document.title = `${viewName} · Celestia`;
   }, [activeTab]);
 
-  const handleSelectTab = (tab: string) => {
-    if (tab === activeTab) return;
+  const handleSelectTab = useCallback((tab: string) => {
+    if (tab === activeTabRef.current) return;
+    activeTabRef.current = tab;
     setPendingTab(tab);
     startTransition(() => {
       setActiveTab(tab);
@@ -221,15 +207,15 @@ export const App: React.FC = () => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       window.scrollTo(0, 0);
     }
-  };
+  }, []);
 
-  const handleResetViews = () => {
+  const handleResetViews = useCallback(() => {
     TeamGeneratorView.reset();
     PullAdvisorView.reset();
     EndgameView.reset();
     ArtifactStopView.reset();
     RosterView.reset();
-  };
+  }, []);
 
   const commitProfilesSync = useCallback(
     (
@@ -293,7 +279,11 @@ export const App: React.FC = () => {
     [showNotification]
   );
 
-  const handleRestoreAccount = () => {
+  const handleOpenArmory = useCallback(() => {
+    setIsArmoryOpen(true);
+  }, []);
+
+  const handleRestoreAccount = useCallback(() => {
     const nextProfiles = getSavedProfiles();
     const nextWeapons = getSavedWeapons();
     const nextDemo = isDemoModeEnabled();
@@ -309,7 +299,7 @@ export const App: React.FC = () => {
     setNamespaceVersion((v) => v + 1);
     setStorageWarning(null);
     handleResetViews();
-  };
+  }, [handleResetViews]);
 
   // Derived owned character IDs list
   const ownedIds = useMemo(() => Object.keys(profiles), [profiles]);
@@ -318,48 +308,54 @@ export const App: React.FC = () => {
     return Number.isNaN(now.getTime()) ? undefined : now.toISOString().slice(0, 10);
   }, []);
 
-  const handleUpdateWeapons = (newWeapons: OwnedWeapon[]) => {
-    commitWeaponsSync(newWeapons);
-  };
+  const handleUpdateWeapons = useCallback(
+    (newWeapons: OwnedWeapon[]) => {
+      commitWeaponsSync(newWeapons);
+    },
+    [commitWeaponsSync]
+  );
 
-  const handleToggleDemoMode = (enable: boolean) => {
-    syncControllerRef.current?.abort();
-    syncControllerRef.current = null;
-    syncOpIdRef.current += 1;
-    setIsSyncing(false);
+  const handleToggleDemoMode = useCallback(
+    (enable: boolean) => {
+      syncControllerRef.current?.abort();
+      syncControllerRef.current = null;
+      syncOpIdRef.current += 1;
+      setIsSyncing(false);
 
-    const ok = setDemoModeEnabled(enable);
-    if (!ok) {
-      showNotification('error', 'Unable to toggle Demo Mode due to storage restrictions.');
-      return;
-    }
-    isDemoModeRef.current = enable;
-    setIsDemoMode(enable);
-    setNamespaceVersion((v) => v + 1);
-    const nextProfs = getSavedProfiles();
-    const nextWeps = getSavedWeapons();
-    const nextUid = getSavedUid();
-    profilesRef.current = nextProfs;
-    weaponsRef.current = nextWeps;
-    uidRef.current = nextUid;
-    setProfiles(nextProfs);
-    setWeapons(nextWeps);
-    setUidState(nextUid);
-    setStorageWarning(null);
-    if (enable) {
-      showNotification(
-        'success',
-        'Demo Mode enabled. You are exploring an isolated sandbox — your real account data is preserved.'
-      );
-    } else {
-      showNotification(
-        'success',
-        'Demo Mode disabled. Switched back to your authentic account data.'
-      );
-    }
-  };
+      const ok = setDemoModeEnabled(enable);
+      if (!ok) {
+        showNotification('error', 'Unable to toggle Demo Mode due to storage restrictions.');
+        return;
+      }
+      isDemoModeRef.current = enable;
+      setIsDemoMode(enable);
+      setNamespaceVersion((v) => v + 1);
+      const nextProfs = getSavedProfiles();
+      const nextWeps = getSavedWeapons();
+      const nextUid = getSavedUid();
+      profilesRef.current = nextProfs;
+      weaponsRef.current = nextWeps;
+      uidRef.current = nextUid;
+      setProfiles(nextProfs);
+      setWeapons(nextWeps);
+      setUidState(nextUid);
+      setStorageWarning(null);
+      if (enable) {
+        showNotification(
+          'success',
+          'Demo Mode enabled. You are exploring an isolated sandbox — your real account data is preserved.'
+        );
+      } else {
+        showNotification(
+          'success',
+          'Demo Mode disabled. Switched back to your authentic account data.'
+        );
+      }
+    },
+    [showNotification]
+  );
 
-  const handleResetAccount = () => {
+  const handleResetAccount = useCallback(() => {
     syncControllerRef.current?.abort();
     syncControllerRef.current = null;
     syncOpIdRef.current += 1;
@@ -381,113 +377,131 @@ export const App: React.FC = () => {
       'success',
       'Account data cleared. All saved profiles, weapons, UID, pull planner, and Abyss settings reset to empty state.'
     );
-  };
+  }, [handleResetViews, showNotification]);
 
-  const handleSetUid = (newUid: string) => {
-    uidRef.current = newUid;
-    setUidState(newUid);
-    const ok = saveUid(newUid);
-    if (!ok) {
-      showNotification('error', 'Failed to save UID to browser storage.');
-    }
-  };
+  const handleSetUid = useCallback(
+    (newUid: string) => {
+      uidRef.current = newUid;
+      setUidState(newUid);
+      const ok = saveUid(newUid);
+      if (!ok) {
+        showNotification('error', 'Failed to save UID to browser storage.');
+      }
+    },
+    [showNotification]
+  );
 
-  const handleToggleOwned = (id: string) => {
-    const prev = profilesRef.current;
-    const next = { ...prev };
-    if (next[id]) {
-      delete next[id];
+  const handleToggleOwned = useCallback(
+    (id: string) => {
+      const prev = profilesRef.current;
+      const next = { ...prev };
+      if (next[id]) {
+        delete next[id];
+        const nextWeapons = weaponsRef.current.map((w) =>
+          w.location === id ? { ...w, location: undefined } : w
+        );
+        const wepsOk = commitWeaponsSync(nextWeapons, false);
+        const profsOk = commitProfilesSync(next, false);
+        if (wepsOk && profsOk) {
+          setStorageWarning(null);
+        }
+      } else {
+        next[id] = { id, level: 90, constellation: 0 };
+        commitProfilesSync(next);
+      }
+    },
+    [commitProfilesSync, commitWeaponsSync]
+  );
+
+  const handleSetRoster = useCallback(
+    (ids: string[]) => {
+      const prev = profilesRef.current;
+      const next: Record<string, OwnedCharacterProfile> = {};
+      for (const id of ids) {
+        next[id] = prev[id] || { id, level: 90, constellation: 0 };
+      }
       const nextWeapons = weaponsRef.current.map((w) =>
-        w.location === id ? { ...w, location: undefined } : w
+        w.location && !ids.includes(w.location) ? { ...w, location: undefined } : w
       );
-      const wepsOk = commitWeaponsSync(nextWeapons, false);
       const profsOk = commitProfilesSync(next, false);
-      if (wepsOk && profsOk) {
+      const wepsOk = commitWeaponsSync(nextWeapons, false);
+      if (profsOk && wepsOk) {
         setStorageWarning(null);
       }
-    } else {
-      next[id] = { id, level: 90, constellation: 0 };
-      commitProfilesSync(next);
-    }
-  };
+    },
+    [commitProfilesSync, commitWeaponsSync]
+  );
 
-  const handleSetRoster = (ids: string[]) => {
-    const prev = profilesRef.current;
-    const next: Record<string, OwnedCharacterProfile> = {};
-    for (const id of ids) {
-      next[id] = prev[id] || { id, level: 90, constellation: 0 };
-    }
-    const nextWeapons = weaponsRef.current.map((w) =>
-      w.location && !ids.includes(w.location) ? { ...w, location: undefined } : w
-    );
-    const profsOk = commitProfilesSync(next, false);
-    const wepsOk = commitWeaponsSync(nextWeapons, false);
-    if (profsOk && wepsOk) {
-      setStorageWarning(null);
-    }
-  };
-
-  const handleUpdateProfile = (updated: OwnedCharacterProfile) => {
-    const next = { ...profilesRef.current, [updated.id]: updated };
-    if (updated.weapon?.key) {
-      const canonicalKey =
-        resolveWeaponAlias(updated.weapon.key)?.key ||
-        normalizeWeaponKey(updated.weapon.key);
-      for (const [charId, p] of Object.entries(next)) {
-        if (charId !== updated.id && p?.weapon) {
-          const pKey =
-            resolveWeaponAlias(p.weapon.key)?.key ||
-            normalizeWeaponKey(p.weapon.key);
-          if (pKey === canonicalKey) {
-            next[charId] = { ...p, weapon: undefined };
+  const handleUpdateProfile = useCallback(
+    (updated: OwnedCharacterProfile) => {
+      const next = { ...profilesRef.current, [updated.id]: updated };
+      if (updated.weapon?.key) {
+        const canonicalKey =
+          resolveWeaponAlias(updated.weapon.key)?.key ||
+          normalizeWeaponKey(updated.weapon.key);
+        for (const [charId, p] of Object.entries(next)) {
+          if (charId !== updated.id && p?.weapon) {
+            const pKey =
+              resolveWeaponAlias(p.weapon.key)?.key ||
+              normalizeWeaponKey(p.weapon.key);
+            if (pKey === canonicalKey) {
+              next[charId] = { ...p, weapon: undefined };
+            }
           }
         }
       }
-    }
-    const profsOk = commitProfilesSync(next);
+      const profsOk = commitProfilesSync(next);
 
-    import('./services/armory-operations')
-      .then(({ syncArmoryOnProfileUpdate }) => {
-        const wepsOk = commitWeaponsSync(
-          syncArmoryOnProfileUpdate(weaponsRef.current, updated),
-          false
-        );
-        if (profsOk && wepsOk) {
-          setStorageWarning(null);
-        }
-      })
-      .catch((err) => {
-        const appError = normalizeError(err, {
-          feature: 'armory-sync',
-          fallbackCode: 'ERR_APP_CHUNK_LOAD',
+      import('./services/armory-operations')
+        .then(({ syncArmoryOnProfileUpdate }) => {
+          const wepsOk = commitWeaponsSync(
+            syncArmoryOnProfileUpdate(weaponsRef.current, updated),
+            false
+          );
+          if (profsOk && wepsOk) {
+            setStorageWarning(null);
+          }
+        })
+        .catch((err) => {
+          const appError = normalizeError(err, {
+            feature: 'armory-sync',
+            fallbackCode: 'ERR_APP_CHUNK_LOAD',
+          });
+          recordDiagnostic(appError, 'internal');
+          showNotification('error', appError.userMessage, 5000);
         });
-        recordDiagnostic(appError, 'internal');
-        showNotification('error', appError.userMessage, 5000);
-      });
-  };
+    },
+    [commitProfilesSync, commitWeaponsSync, showNotification]
+  );
 
-  const handleUpdateProfiles = (updatedProfiles: Record<string, OwnedCharacterProfile>) => {
-    commitProfilesSync(updatedProfiles);
-  };
+  const handleUpdateProfiles = useCallback(
+    (updatedProfiles: Record<string, OwnedCharacterProfile>) => {
+      commitProfilesSync(updatedProfiles);
+    },
+    [commitProfilesSync]
+  );
 
-  const handleImportProfiles = (
-    newProfiles: Record<string, OwnedCharacterProfile>,
-    message: string,
-    importedWeapons?: OwnedWeapon[]
-  ) => {
-    const savedProfsOk = commitProfilesSync(newProfiles, false);
-    let savedWepsOk = true;
-    if (importedWeapons) {
-      savedWepsOk = commitWeaponsSync(importedWeapons, false);
-    }
-    setNamespaceVersion((v) => v + 1);
-    if (savedProfsOk && savedWepsOk) {
-      setStorageWarning(null);
-      showNotification('success', message, 5000);
-    }
-  };
+  const handleImportProfiles = useCallback(
+    (
+      newProfiles: Record<string, OwnedCharacterProfile>,
+      message: string,
+      importedWeapons?: OwnedWeapon[]
+    ) => {
+      const savedProfsOk = commitProfilesSync(newProfiles, false);
+      let savedWepsOk = true;
+      if (importedWeapons) {
+        savedWepsOk = commitWeaponsSync(importedWeapons, false);
+      }
+      setNamespaceVersion((v) => v + 1);
+      if (savedProfsOk && savedWepsOk) {
+        setStorageWarning(null);
+        showNotification('success', message, 5000);
+      }
+    },
+    [commitProfilesSync, commitWeaponsSync, showNotification]
+  );
 
-  const handleSyncShowcase = async () => {
+  const handleSyncShowcase = useCallback(async () => {
     const startUid = uidRef.current.trim();
     if (!startUid) return;
 
@@ -573,7 +587,7 @@ export const App: React.FC = () => {
     } else {
       showNotification('error', result.error ?? 'Failed to sync with Enka showcase.', 6000);
     }
-  };
+  }, [commitProfilesSync, dismissNotification, showNotification]);
 
   return (
     <div className="min-h-screen bg-[#0a0b0e] text-[#f0ede6] flex flex-col justify-between selection:bg-[#d4af37]/30 selection:text-[#f3cf58]">
@@ -594,9 +608,10 @@ export const App: React.FC = () => {
           isSyncing={isSyncing}
           ownedCount={ownedIds.length}
           weaponCount={weapons.length}
-          onOpenArmory={() => setIsArmoryOpen(true)}
+          onOpenArmory={handleOpenArmory}
           isDemoMode={isDemoMode}
           onToggleDemoMode={handleToggleDemoMode}
+          onPrefetchTab={prefetchTabChunk}
         />
 
         {/* Persistent Demo Mode Sandbox Ribbon */}
@@ -659,6 +674,7 @@ export const App: React.FC = () => {
                 <>
                   {activeTab === 'teams' && (
                     <TeamGeneratorView
+                      key={`teams-${namespaceVersion}-${isDemoMode}`}
                       ownedIds={ownedIds}
                       profiles={profiles}
                       weapons={weapons}
@@ -684,6 +700,7 @@ export const App: React.FC = () => {
                       key={`endgame-${namespaceVersion}-${isDemoMode}`}
                       ownedIds={ownedIds}
                       profiles={profiles}
+                      weapons={weapons}
                       evaluatedAt={sessionEvaluatedAt}
                     />
                   )}
@@ -704,7 +721,7 @@ export const App: React.FC = () => {
                       onImportProfiles={handleImportProfiles}
                       weapons={weapons}
                       onUpdateWeapons={handleUpdateWeapons}
-                      onOpenArmory={() => setIsArmoryOpen(true)}
+                      onOpenArmory={handleOpenArmory}
                       isDemoMode={isDemoMode}
                       onToggleDemoMode={handleToggleDemoMode}
                       onResetAccount={handleResetAccount}

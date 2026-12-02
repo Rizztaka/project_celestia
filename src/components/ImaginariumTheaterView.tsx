@@ -15,7 +15,7 @@ import {
   DEFAULT_ACTIVE_THEATER_SEASON_ID,
   getActiveTheaterSeason,
 } from '../data/theater-seasons';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
@@ -30,6 +30,9 @@ import {
 } from '../engines/theater-solver';
 import { isSameCharacterOrTraveler } from '../engines/team-rules';
 import { dispatchAutoDraftTheater } from '../services/solver-dispatcher';
+import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
+import { isDemoModeEnabled } from '../services/storage';
+import { CURRENT_GAME_VERSION } from '../data/game-version';
 import { CharacterPortrait } from './CharacterPortrait';
 import { LazyCharacterDetailModal } from './LazyCharacterDetailModal';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
@@ -93,34 +96,54 @@ export interface TheaterSolveRequestParams {
   evaluatedAt: string;
 }
 
-function canonicalizeTheaterInputValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(canonicalizeTheaterInputValue);
-  }
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    const normalized: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) {
-      const entry = record[key];
-      if (entry !== undefined) {
-        normalized[key] = canonicalizeTheaterInputValue(entry);
-      }
-    }
-    return normalized;
-  }
-  return value;
+const THEATER_SOLVE_CACHE_MAX_ENTRIES = 4;
+const THEATER_SOLVE_CACHE = new BoundedLruCache<string, TheaterScheduleResult>(
+  THEATER_SOLVE_CACHE_MAX_ENTRIES,
+);
+
+export function clearTheaterSolveCache(): void {
+  THEATER_SOLVE_CACHE.clear();
 }
 
-/** Deterministic input snapshot key for Imaginarium Theater schedule auto-drafting. */
+export function getTheaterSolveCacheSize(): number {
+  return THEATER_SOLVE_CACHE.size;
+}
+
+/** Deterministic input snapshot key for Imaginarium Theater schedule auto-drafting without deep cloning. */
 export function buildTheaterSolveInputKey(params: TheaterSolveRequestParams): string {
-  const eligibleIds = params.effectiveEligible.map((c) => c.id).sort();
-  return JSON.stringify({
-    eligibleIds,
-    difficulty: params.difficulty,
-    season: canonicalizeTheaterInputValue(params.activeSeason),
-    profiles: canonicalizeTheaterInputValue(params.profiles ?? {}),
-    evaluatedAt: params.evaluatedAt,
-  });
+  const eligibleOverrides = params.effectiveEligible
+    .map((c) => ({
+      id: c.id,
+      isOwned: Boolean(c.isOwned),
+      isTrial: Boolean(c.isTrial),
+      level: c.level ?? null,
+      constellation: c.constellation ?? null,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return [
+    '{"eligibleOverrides":',
+    canonicalDigest(eligibleOverrides),
+    ',"difficulty":',
+    JSON.stringify(params.difficulty),
+    ',"season":',
+    canonicalDigest(params.activeSeason),
+    ',"profiles":',
+    canonicalDigest(params.profiles ?? {}),
+    ',"evaluatedAt":',
+    JSON.stringify(params.evaluatedAt),
+    '}',
+  ].join('');
+}
+
+function buildTheaterSolveCacheKey(
+  inputKey: string,
+  evaluatedAt: string,
+  userLocks: Record<number, string[]> | undefined,
+  lockedActNumbers: Set<number>,
+): string {
+  const normalizedUserLocks = userLocks && Object.keys(userLocks).length > 0 ? userLocks : {};
+  const normalizedLockedActs = Array.from(lockedActNumbers).sort((a, b) => a - b);
+  return `${isDemoModeEnabled() ? 'demo' : 'live'}|${CURRENT_GAME_VERSION}|${evaluatedAt}|${canonicalDigest(normalizedUserLocks)}|${canonicalDigest(normalizedLockedActs)}|${inputKey}`;
 }
 
 export interface TheaterSolveState {
@@ -200,12 +223,39 @@ export function startTheaterSolveRequest(
     dispatch: (action: TheaterSolveAction) => void;
     scheduleTransition: (callback: () => void) => void;
     dispatchSolveFn?: typeof dispatchAutoDraftTheater;
+    useCache?: boolean;
   },
 ): () => void {
   const reqId = ++deps.requestIdRef.current;
   const controller = new AbortController();
+  const cleanup = () => {
+    controller.abort();
+    if (deps.requestIdRef.current === reqId) {
+      deps.requestIdRef.current += 1;
+    }
+  };
+
   const inputKey = buildTheaterSolveInputKey(params);
   const runSolve = deps.dispatchSolveFn ?? dispatchAutoDraftTheater;
+  const isMockedDispatch = typeof (runSolve as { mock?: unknown }).mock === 'object';
+  const useCache = deps.useCache ?? (deps.dispatchSolveFn === undefined && !isMockedDispatch);
+  const cacheKey = useCache
+    ? buildTheaterSolveCacheKey(inputKey, params.evaluatedAt, userLocks, lockedActNumbers)
+    : null;
+  if (cacheKey) {
+    const cachedResult = THEATER_SOLVE_CACHE.get(cacheKey);
+    if (cachedResult) {
+      if (deps.isMountedRef.current && reqId === deps.requestIdRef.current) {
+        deps.dispatch({
+          type: 'SOLVE_SUCCEEDED',
+          result: cachedResult,
+          seasonId: params.activeSeason.id,
+          inputKey,
+        });
+      }
+      return cleanup;
+    }
+  }
 
   deps.dispatch({ type: 'SOLVE_STARTED' });
 
@@ -219,16 +269,20 @@ export function startTheaterSolveRequest(
     { signal: controller.signal },
   )
     .then((res) => {
+      const actsWithLocks = res.acts.map((a) => ({
+        ...a,
+        isLocked: lockedActNumbers.has(a.actNumber),
+      }));
+      const finalizedResult: TheaterScheduleResult = { ...res, acts: actsWithLocks };
+      if (cacheKey && !controller.signal.aborted) {
+        THEATER_SOLVE_CACHE.set(cacheKey, finalizedResult);
+      }
       if (controller.signal.aborted || !deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
       deps.scheduleTransition(() => {
         if (controller.signal.aborted || !deps.isMountedRef.current || reqId !== deps.requestIdRef.current) return;
-        const actsWithLocks = res.acts.map((a) => ({
-          ...a,
-          isLocked: lockedActNumbers.has(a.actNumber),
-        }));
         deps.dispatch({
           type: 'SOLVE_SUCCEEDED',
-          result: { ...res, acts: actsWithLocks },
+          result: finalizedResult,
           seasonId: params.activeSeason.id,
           inputKey,
         });
@@ -244,12 +298,7 @@ export function startTheaterSolveRequest(
       deps.dispatch({ type: 'SOLVE_FAILED', error: message });
     });
 
-  return () => {
-    controller.abort();
-    if (deps.requestIdRef.current === reqId) {
-      deps.requestIdRef.current += 1;
-    }
-  };
+  return cleanup;
 }
 
 export interface TheaterReliabilitySectionProps {

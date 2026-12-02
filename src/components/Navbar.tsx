@@ -16,9 +16,10 @@ interface NavbarProps {
   onToggleDemoMode?: (enabled: boolean) => void;
   isTabPending?: boolean;
   pendingTab?: string | null;
+  onPrefetchTab?: (tabId: string) => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
+export const Navbar: React.FC<NavbarProps> = React.memo(({
   activeTab,
   setActiveTab,
   uid,
@@ -32,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleDemoMode,
   isTabPending = false,
   pendingTab,
+  onPrefetchTab,
 }) => {
   const isOnline = useOnlineStatus();
   const tabs = [
@@ -96,6 +98,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <button
                     key={tab.id}
                     type="button"
+                    onMouseEnter={() => onPrefetchTab?.(tab.id)}
+                    onFocus={() => onPrefetchTab?.(tab.id)}
                     onClick={() => setActiveTab(tab.id)}
                     aria-label={tab.label}
                     aria-current={isActive ? 'page' : undefined}
@@ -269,4 +273,5 @@ export const Navbar: React.FC<NavbarProps> = ({
       </nav>
     </>
   );
-};
+});
+Navbar.displayName = 'Navbar';

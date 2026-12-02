@@ -170,13 +170,45 @@ export const CHARACTER_SYNERGY_TRAITS: Record<string, string[]> = {
   Durin: ['Pyro-App', 'SubDPS', 'Dragon-Might'],
 };
 
+const EMPTY_BASE_TAGS: readonly string[] = Object.freeze([]);
+const EFFECTIVE_TAGS_CACHE = new WeakMap<readonly string[], Map<string, readonly string[]>>();
+
+const HEALER_CHARACTER_IDS = new Set([
+  'Bennett', 'Barbara', 'SangonomiyaKokomi', 'Jean', 'Xianyun', 'Baizhu',
+  'Charlotte', 'Sigewinne', 'KukiShinobu', 'Diona', 'Yaoyao', 'Mika',
+  'Sayu', 'Qiqi', 'Dori', 'Chevreuse', 'Furina', 'Noelle', 'Xilonen',
+  'Ifa', 'Escoffier', 'Vesna', 'Dahlia', 'Aino',
+]);
+
+const TEAM_HEALER_CHARACTER_IDS = new Set([
+  'Baizhu', 'Jean', 'Xianyun', 'Charlotte', 'Sigewinne', 'Barbara',
+  'SangonomiyaKokomi', 'Mika', 'Sayu', 'Qiqi', 'Escoffier', 'Vesna',
+]);
+
+const SHIELDER_CHARACTER_IDS = new Set([
+  'Zhongli', 'Layla', 'Diona', 'Thoma', 'Kirara', 'Baizhu',
+  'Noelle', 'Xinyan', 'Citlali', 'Zibai', 'Candace',
+]);
+
 /**
  * Returns effective tags for a character by merging base tags with mechanical synergy traits.
+ * Cached by `(char.tags reference, char.id)` so object wrapper clones reuse the merged array cleanly.
  */
-export function getEffectiveCharacterTags(char: Character): string[] {
+export function getEffectiveCharacterTags(char: Character): readonly string[] {
+  const baseTags = char.tags ?? EMPTY_BASE_TAGS;
+  let byId = EFFECTIVE_TAGS_CACHE.get(baseTags);
+  if (!byId) {
+    byId = new Map<string, readonly string[]>();
+    EFFECTIVE_TAGS_CACHE.set(baseTags, byId);
+  }
+  const cached = byId.get(char.id);
+  if (cached) {
+    return cached;
+  }
   const specific = CHARACTER_SYNERGY_TRAITS[char.id] || [];
-  const merged = new Set<string>([...(char.tags || []), ...specific]);
-  return Array.from(merged);
+  const merged = Object.freeze(Array.from(new Set<string>([...baseTags, ...specific])));
+  byId.set(char.id, merged);
+  return merged;
 }
 
 /**
@@ -184,13 +216,7 @@ export function getEffectiveCharacterTags(char: Character): string[] {
  */
 export function isHealerCharacter(char: Character | string): boolean {
   const id = typeof char === 'string' ? char : char.id;
-  const HEALERS = new Set([
-    'Bennett', 'Barbara', 'SangonomiyaKokomi', 'Jean', 'Xianyun', 'Baizhu',
-    'Charlotte', 'Sigewinne', 'KukiShinobu', 'Diona', 'Yaoyao', 'Mika',
-    'Sayu', 'Qiqi', 'Dori', 'Chevreuse', 'Furina', 'Noelle', 'Xilonen',
-    'Ifa', 'Escoffier', 'Vesna', 'Dahlia', 'Aino',
-  ]);
-  if (HEALERS.has(id)) return true;
+  if (HEALER_CHARACTER_IDS.has(id)) return true;
   if (typeof char !== 'string') {
     const tags = getEffectiveCharacterTags(char);
     return tags.includes('Healer') || tags.includes('Team-Healer');
@@ -204,11 +230,7 @@ export function isHealerCharacter(char: Character | string): boolean {
  */
 export function isTeamHealerCharacter(char: Character | string): boolean {
   const id = typeof char === 'string' ? char : char.id;
-  const TEAM_HEALERS = new Set([
-    'Baizhu', 'Jean', 'Xianyun', 'Charlotte', 'Sigewinne', 'Barbara',
-    'SangonomiyaKokomi', 'Mika', 'Sayu', 'Qiqi', 'Escoffier', 'Vesna',
-  ]);
-  if (TEAM_HEALERS.has(id)) return true;
+  if (TEAM_HEALER_CHARACTER_IDS.has(id)) return true;
   if (typeof char !== 'string') {
     const tags = getEffectiveCharacterTags(char);
     return tags.includes('Team-Healer');
@@ -221,11 +243,7 @@ export function isTeamHealerCharacter(char: Character | string): boolean {
  */
 export function isShielderCharacter(char: Character | string): boolean {
   const id = typeof char === 'string' ? char : char.id;
-  const SHIELDERS = new Set([
-    'Zhongli', 'Layla', 'Diona', 'Thoma', 'Kirara', 'Baizhu',
-    'Noelle', 'Xinyan', 'Citlali', 'Zibai', 'Candace',
-  ]);
-  if (SHIELDERS.has(id)) return true;
+  if (SHIELDER_CHARACTER_IDS.has(id)) return true;
   if (typeof char !== 'string') {
     const tags = getEffectiveCharacterTags(char);
     return tags.includes('Shielder') || tags.includes('Shield');
@@ -682,6 +700,7 @@ export function evaluateEnergyBattery(
 
     const burstCost =
       HIGH_BURST_COST[member.id] ||
+      member.burstEnergyCost ||
       member.talents?.find((t) => t.type === 'burst')?.energyCost ||
       60;
 

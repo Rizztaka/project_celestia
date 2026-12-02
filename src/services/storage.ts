@@ -1,7 +1,9 @@
 import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
-import { createCustomSandboxCycle, DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from '../data/abyss-schedules';
-import { DEFAULT_DEMO_ARTIFACTS } from '../data/demo-artifacts';
+import {
+  createDefaultCustomSandboxCycle,
+  DEFAULT_ACTIVE_ABYSS_CYCLE_ID,
+} from '../data/abyss-cycle-ids';
 import {
   migrateStorageIfNeeded,
   getStorageSchemaVersion,
@@ -33,7 +35,6 @@ export {
   sanitizePullBudget,
   CURRENT_SCHEMA_VERSION,
   SCHEMA_VERSION_KEY,
-  DEFAULT_DEMO_ARTIFACTS,
 };
 export type { StorageReadResult, MigrationResult };
 
@@ -78,6 +79,104 @@ export interface StorageWriteResult {
 
 let lastStorageError: string | null = null;
 let lastStorageErrorInfo: StorageErrorInfo | null = null;
+let storageRevision = 0;
+
+interface CachedStorageEntry<T> {
+  raw: string;
+  status: StorageReadResult<T>['status'];
+  data: T;
+  corruptMessage?: string;
+}
+
+const rawStringReadCache = new Map<string, CachedStorageEntry<unknown>>();
+
+export function getStorageRevision(): number {
+  return storageRevision;
+}
+
+export function clearStorageReadCache(): void {
+  rawStringReadCache.clear();
+  storageRevision += 1;
+}
+
+function clonePlainFallback<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => clonePlainFallback(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = clonePlainFallback(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
+function cloneCachedValue<T>(value: T): T {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value);
+    } catch {
+      return clonePlainFallback(value);
+    }
+  }
+  return clonePlainFallback(value);
+}
+
+function readCachedJsonKey<T>(
+  key: string,
+  createFallback: () => T,
+  validator: (parsed: unknown) => { valid: boolean; value: T; quarantinedCount: number; issues: string[] },
+  feature: string,
+  corruptMessage: string,
+): { status: StorageReadResult<T>['status']; data: T } {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch (e) {
+    recordStorageError('read', key, e, `Failed to read "${key}" from localStorage`);
+    return { status: 'unavailable', data: createFallback() };
+  }
+
+  if (raw === null) {
+    rawStringReadCache.delete(key);
+    return { status: 'empty', data: createFallback() };
+  }
+
+  const cached = rawStringReadCache.get(key) as CachedStorageEntry<T> | undefined;
+  if (cached && cached.raw === raw) {
+    if (cached.status === 'corrupt') {
+      recordStorageError('read', key, null, corruptMessage, 'MALFORMED_JSON');
+      return { status: 'corrupt', data: createFallback() };
+    }
+    return { status: cached.status, data: cloneCachedValue(cached.data) };
+  }
+
+  const inspected = inspectJsonStorageKey(key, createFallback(), validator, feature);
+  if (inspected.status === 'corrupt') {
+    recordStorageError('read', key, null, corruptMessage, 'MALFORMED_JSON');
+    rawStringReadCache.set(key, {
+      raw,
+      status: 'corrupt',
+      data: createFallback(),
+      corruptMessage,
+    });
+    return { status: 'corrupt', data: createFallback() };
+  }
+
+  if (inspected.status === 'valid' || inspected.status === 'partial_quarantined') {
+    rawStringReadCache.set(key, {
+      raw,
+      status: inspected.status,
+      data: cloneCachedValue(inspected.data),
+    });
+  }
+  return { status: inspected.status, data: cloneCachedValue(inspected.data) };
+}
 
 export function classifyStorageError(err: unknown): StorageErrorCode {
   if (!err || typeof err !== 'object') return 'UNKNOWN';
@@ -198,6 +297,7 @@ export function setDemoModeEnabled(enabled: boolean): boolean {
       return false;
     }
     localStorage.setItem(DEMO_MODE_KEY, enabled ? 'true' : 'false');
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -287,25 +387,44 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
     if (typeof localStorage === 'undefined') return false;
     const isDemo = isDemoModeEnabled();
 
-    if (scope === 'cached_uid_metadata') {
-      localStorage.removeItem(isDemo ? DEMO_UID_KEY : UID_KEY);
+    const finalizeReset = (keys: string[]) => {
+      for (const k of keys) {
+        rawStringReadCache.delete(k);
+      }
+      storageRevision += 1;
       clearLastStorageError();
+    };
+
+    if (scope === 'cached_uid_metadata') {
+      const uidKey = isDemo ? DEMO_UID_KEY : UID_KEY;
+      localStorage.removeItem(uidKey);
+      finalizeReset([uidKey]);
       return true;
     }
 
     if (scope === 'selected_profile_roster') {
-      localStorage.removeItem(isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY);
-      localStorage.removeItem(isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY);
-      localStorage.removeItem(isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY);
-      localStorage.removeItem(isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY);
-      clearLastStorageError();
+      const keys = [
+        isDemo ? DEMO_ROSTER_KEY : ROSTER_KEY,
+        isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY,
+        isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY,
+        isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY,
+      ];
+      for (const k of keys) {
+        localStorage.removeItem(k);
+      }
+      finalizeReset(keys);
       return true;
     }
 
     if (scope === 'preferences') {
-      localStorage.removeItem(isDemo ? DEMO_PULL_BUDGET_KEY : PULL_BUDGET_KEY);
-      localStorage.removeItem(isDemo ? DEMO_ABYSS_CYCLE_ID_KEY : ABYSS_CYCLE_ID_KEY);
-      clearLastStorageError();
+      const keys = [
+        isDemo ? DEMO_PULL_BUDGET_KEY : PULL_BUDGET_KEY,
+        isDemo ? DEMO_ABYSS_CYCLE_ID_KEY : ABYSS_CYCLE_ID_KEY,
+      ];
+      for (const k of keys) {
+        localStorage.removeItem(k);
+      }
+      finalizeReset(keys);
       return true;
     }
 
@@ -319,6 +438,16 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
         localStorage.removeItem(DEMO_PULL_BUDGET_KEY);
         localStorage.removeItem(DEMO_ABYSS_CYCLE_ID_KEY);
         localStorage.removeItem(DEMO_CUSTOM_ABYSS_KEY);
+        finalizeReset([
+          DEMO_ROSTER_KEY,
+          DEMO_PROFILES_KEY,
+          DEMO_WEAPONS_KEY,
+          DEMO_ARTIFACTS_KEY,
+          DEMO_UID_KEY,
+          DEMO_PULL_BUDGET_KEY,
+          DEMO_ABYSS_CYCLE_ID_KEY,
+          DEMO_CUSTOM_ABYSS_KEY,
+        ]);
       } else {
         localStorage.removeItem(ROSTER_KEY);
         localStorage.removeItem(PROFILES_KEY);
@@ -332,8 +461,17 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
         localStorage.removeItem('celestia_backup_pre_restore');
         localStorage.removeItem('celestia_backup_v1');
         localStorage.removeItem('celestia_backup_pre_good_import');
+        finalizeReset([
+          ROSTER_KEY,
+          PROFILES_KEY,
+          WEAPONS_KEY,
+          ARTIFACTS_KEY,
+          UID_KEY,
+          PULL_BUDGET_KEY,
+          ABYSS_CYCLE_ID_KEY,
+          CUSTOM_ABYSS_KEY,
+        ]);
       }
-      clearLastStorageError();
       return true;
     }
 
@@ -361,6 +499,8 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
     localStorage.removeItem('celestia_backup_pre_restore');
     localStorage.removeItem('celestia_backup_v1');
     localStorage.removeItem('celestia_backup_pre_good_import');
+    rawStringReadCache.clear();
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -409,6 +549,7 @@ export function saveRoster(ids: string[]): boolean {
     }
     const key = isDemoModeEnabled() ? DEMO_ROSTER_KEY : ROSTER_KEY;
     localStorage.setItem(key, JSON.stringify(outcome.value));
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -420,25 +561,17 @@ export function saveRoster(ids: string[]): boolean {
 
 export function getSavedProfiles(): Record<string, OwnedCharacterProfile> {
   const isDemo = isDemoModeEnabled();
-  const fallback = isDemo ? getDemoProfiles() : {};
   if (typeof localStorage === 'undefined') {
-    return fallback;
+    return isDemo ? getDemoProfiles() : {};
   }
   const key = isDemo ? DEMO_PROFILES_KEY : PROFILES_KEY;
-  const inspected = inspectJsonStorageKey(
+  return readCachedJsonKey(
     key,
-    fallback,
+    () => (isDemo ? getDemoProfiles() : {}),
     (p) => validateProfilesMap(p),
-    'storage-profiles'
-  );
-  if (inspected.status === 'corrupt') {
-    recordStorageError('read', key, null, 'Malformed character profiles JSON in localStorage', 'MALFORMED_JSON');
-    return fallback;
-  }
-  if (inspected.status === 'empty') {
-    return fallback;
-  }
-  return inspected.data;
+    'storage-profiles',
+    'Malformed character profiles JSON in localStorage',
+  ).data;
 }
 
 export function readProfilesResult(): StorageReadResult<Record<string, OwnedCharacterProfile>> {
@@ -487,6 +620,7 @@ export function saveProfiles(profiles: Record<string, OwnedCharacterProfile>): b
       return false;
     }
 
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -507,12 +641,13 @@ export function getSavedArtifacts(): any[] {
   }
   const isDemo = isDemoModeEnabled();
   const key = isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY;
-  const inspected = inspectJsonStorageKey(key, [], (p) => validateArtifactsArray(p), 'storage-artifacts');
-  if (inspected.status === 'corrupt') {
-    recordStorageError('read', key, null, 'Malformed artifacts JSON in localStorage', 'MALFORMED_JSON');
-    return [];
-  }
-  return inspected.data;
+  return readCachedJsonKey(
+    key,
+    () => [],
+    (p) => validateArtifactsArray(p),
+    'storage-artifacts',
+    'Malformed artifacts JSON in localStorage',
+  ).data;
 }
 
 export function readArtifactsResult(): StorageReadResult<Record<string, unknown>[]> {
@@ -521,10 +656,12 @@ export function readArtifactsResult(): StorageReadResult<Record<string, unknown>
   return inspectJsonStorageKey(key, [], (p) => validateArtifactsArray(p), 'storage-artifacts');
 }
 
-export function seedDemoArtifacts(): boolean {
+export async function seedDemoArtifacts(): Promise<boolean> {
   if (typeof localStorage === 'undefined') return false;
   try {
+    const { DEFAULT_DEMO_ARTIFACTS } = await import('../data/demo-artifacts');
     localStorage.setItem(DEMO_ARTIFACTS_KEY, JSON.stringify(DEFAULT_DEMO_ARTIFACTS));
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e) {
@@ -544,6 +681,7 @@ export function saveArtifacts(artifacts: any[]): boolean {
     const isDemo = isDemoModeEnabled();
     const key = isDemo ? DEMO_ARTIFACTS_KEY : ARTIFACTS_KEY;
     localStorage.setItem(key, JSON.stringify(outcome.value));
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -639,12 +777,15 @@ export function getSavedWeapons(): OwnedWeapon[] {
   const isDemo = isDemoModeEnabled();
   if (typeof localStorage !== 'undefined') {
     const key = isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY;
-    const inspected = inspectJsonStorageKey(key, [], (p) => validateWeaponsArray(p), 'storage-weapons');
-    if (inspected.status === 'corrupt') {
-      recordStorageError('read', key, null, 'Malformed weapons JSON in localStorage', 'MALFORMED_JSON');
-      console.warn('Failed to read weapons from localStorage:', inspected.error?.userMessage);
-    } else if (inspected.status === 'valid' || inspected.status === 'partial_quarantined') {
-      return inspected.data;
+    const cached = readCachedJsonKey(
+      key,
+      () => [] as OwnedWeapon[],
+      (p) => validateWeaponsArray(p),
+      'storage-weapons',
+      'Malformed weapons JSON in localStorage',
+    );
+    if (cached.status === 'valid' || cached.status === 'partial_quarantined') {
+      return cached.data;
     }
   }
 
@@ -699,6 +840,7 @@ export function saveWeapons(weapons: OwnedWeapon[]): boolean {
     const isDemo = isDemoModeEnabled();
     const key = isDemo ? DEMO_WEAPONS_KEY : WEAPONS_KEY;
     localStorage.setItem(key, JSON.stringify(outcome.value));
+    storageRevision += 1;
     clearLastStorageError();
     return true;
   } catch (e: any) {
@@ -753,16 +895,22 @@ export function getSavedPullBudget(): PullBudgetState {
   return inspected.data;
 }
 
-export function savePullBudget(budget: PullBudgetState): boolean {
+export function savePullBudget(budget: PullBudgetState, demoNamespaceOverride?: boolean): boolean {
+  const resolveKey = () =>
+    demoNamespaceOverride !== undefined
+      ? demoNamespaceOverride
+        ? DEMO_PULL_BUDGET_KEY
+        : PULL_BUDGET_KEY
+      : activeKey(PULL_BUDGET_KEY, DEMO_PULL_BUDGET_KEY);
   try {
     if (typeof localStorage === 'undefined') return false;
-    const key = activeKey(PULL_BUDGET_KEY, DEMO_PULL_BUDGET_KEY);
+    const key = resolveKey();
     const sanitized = sanitizePullBudget(budget);
     localStorage.setItem(key, JSON.stringify(sanitized));
     clearLastStorageError();
     return true;
   } catch (e: any) {
-    recordStorageError('write', activeKey(PULL_BUDGET_KEY, DEMO_PULL_BUDGET_KEY), e, 'Failed to save pull budget');
+    recordStorageError('write', resolveKey(), e, 'Failed to save pull budget');
     console.error('Failed to save pull budget to localStorage:', e);
     return false;
   }
@@ -800,11 +948,11 @@ export function saveAbyssCycleId(id: string): boolean {
 }
 
 export function getSavedCustomAbyss(): AbyssCycleConfig {
-  if (typeof localStorage === 'undefined') return createCustomSandboxCycle();
+  if (typeof localStorage === 'undefined') return createDefaultCustomSandboxCycle();
   const key = activeKey(CUSTOM_ABYSS_KEY, DEMO_CUSTOM_ABYSS_KEY);
   const inspected = inspectJsonStorageKey(
     key,
-    createCustomSandboxCycle(),
+    createDefaultCustomSandboxCycle(),
     (p) => validateCustomAbyssRecord(p),
     'storage-custom-abyss'
   );

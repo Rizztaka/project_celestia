@@ -9,8 +9,8 @@ import type {
   TeamScoreBreakdown,
   TeamDamageOutputInfo,
 } from '../types/genshin';
-import { CHARACTERS } from '../data/characters';
-import { getWeaponByKey } from '../data/weapons';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
+import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
 import { synthesizeTeamRotation } from './rotation-synthesizer';
 import { assignOptimalTeamWeapons } from './weapon-solver';
 import { getSavedWeapons } from '../services/storage';
@@ -281,6 +281,30 @@ function getWeaponBagSummary(weaponBag: OwnedWeapon[]): {
   return summary;
 }
 
+const BUFFER_SLOT_TAGS = new Set([
+  'Universal-Buffer',
+  'VV',
+  'Anemo-VV',
+  'Cinder-City',
+  'ATK-Buffer',
+  'EM-Buffer',
+  'RES-Shred',
+  'Huge-ATK-Buff',
+  'DMG-Buffer',
+]);
+
+const SUB_DPS_SLOT_TAGS = new Set([
+  'Hydro-App',
+  'Electro-Battery',
+  'Dendro-Core',
+  'Nightsoul',
+  'Off-Field',
+  'Pyro-App',
+  'Cryo-App',
+]);
+
+const SUSTAIN_SLOT_TAGS = new Set(['Healer', 'Team-Healer', 'Shielder', 'Shield']);
+
 /**
  * Evaluates candidate character suitability for a team slot across 4 dimensions:
  * 1. Role match (up to 30 pts)
@@ -313,18 +337,7 @@ export function scoreCandidateForSlot(
     if (candidate.roles.includes('Buffer/Shred')) {
       roleScore += 20;
     }
-    const bufferTags = [
-      'Universal-Buffer',
-      'VV',
-      'Anemo-VV',
-      'Cinder-City',
-      'ATK-Buffer',
-      'EM-Buffer',
-      'RES-Shred',
-      'Huge-ATK-Buff',
-      'DMG-Buffer',
-    ];
-    if (candidateTags.some((t) => bufferTags.includes(t)) || candidate.id === 'Bennett') {
+    if (candidateTags.some((t) => BUFFER_SLOT_TAGS.has(t)) || candidate.id === 'Bennett') {
       roleScore += 10;
     }
   } else if (role === 'SubDPS') {
@@ -333,19 +346,17 @@ export function scoreCandidateForSlot(
     } else if (candidate.roles.includes('On-Field DPS')) {
       roleScore += 10;
     }
-    const subDpsTags = ['Hydro-App', 'Electro-Battery', 'Dendro-Core', 'Nightsoul', 'Off-Field', 'Pyro-App', 'Cryo-App'];
-    if (candidateTags.some((t) => subDpsTags.includes(t))) {
+    if (candidateTags.some((t) => SUB_DPS_SLOT_TAGS.has(t))) {
       roleScore += 5;
     }
   } else if (role === 'Sustain') {
     if (candidate.roles.includes('Sustain')) {
       roleScore += 25;
     }
-    const sustainTags = ['Healer', 'Team-Healer', 'Shielder', 'Shield'];
-    if (candidateTags.some((t) => sustainTags.includes(t)) || candidate.id === 'Bennett') {
+    if (candidateTags.some((t) => SUSTAIN_SLOT_TAGS.has(t)) || candidate.id === 'Bennett') {
       roleScore += 5;
     }
-    if (currentMembers.some((m) => m.roles.includes('Sustain') || getEffectiveCharacterTags(m).some((t) => sustainTags.includes(t)))) {
+    if (currentMembers.some((m) => m.roles.includes('Sustain') || getEffectiveCharacterTags(m).some((t) => SUSTAIN_SLOT_TAGS.has(t)))) {
       roleScore = Math.max(0, roleScore - 15);
     }
   }

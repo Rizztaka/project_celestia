@@ -9,7 +9,7 @@ import type {
   RecommendationCollection,
   RecommendationExecutionContext,
 } from '../types/genshin';
-import { getWeaponByKey, WEAPONS_BY_TYPE } from '../data/weapons';
+import { getWeaponCoreByKey as getWeaponByKey, WEAPONS_CORE_BY_TYPE as WEAPONS_BY_TYPE } from '../data/weapons-core';
 import { getCharacterStatWeights } from '../data/artifact-weights';
 import { DEFAULT_WEAPONS } from '../services/storage';
 import { evaluateEngineBoundaryReliability } from '../services/engine-reliability';

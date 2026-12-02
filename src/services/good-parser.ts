@@ -6,7 +6,7 @@ import type {
   EquippedWeapon,
   OwnedWeapon,
 } from '../types/genshin';
-import { getWeaponByKey } from '../data/weapons';
+import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
 import { CANONICAL_CHARACTER_IDS } from '../data/character-ids';
 import { validateGoodArtifact } from '../engines/artifact-validator';
 
@@ -292,19 +292,18 @@ export function mergeWeapons(
     return [...incoming];
   }
 
-  const existingMap = new Map<string, OwnedWeapon>();
-  for (const w of existing) {
-    existingMap.set(w.id, w);
+  const indexById = new Map<string, number>();
+  const merged = [...existing];
+  for (let i = 0; i < merged.length; i++) {
+    indexById.set(merged[i].id, i);
   }
 
-  const merged = [...existing];
   for (const inc of incoming) {
-    if (existingMap.has(inc.id)) {
-      const idx = merged.findIndex((w) => w.id === inc.id);
-      if (idx >= 0) {
-        merged[idx] = inc;
-      }
+    const existingIdx = indexById.get(inc.id);
+    if (existingIdx !== undefined) {
+      merged[existingIdx] = inc;
     } else {
+      indexById.set(inc.id, merged.length);
       merged.push(inc);
     }
   }
@@ -316,9 +315,14 @@ function getArtifactSignature(art: any): string {
   if (typeof art?.id === 'string' && art.id.trim()) {
     return `id:${art.id.trim()}`;
   }
-  const subs = Array.isArray(art?.substats)
-    ? art.substats.map((s: any) => `${s?.key}:${s?.value}`).join(',')
-    : '';
+  const substats = art?.substats;
+  let subs = '';
+  if (Array.isArray(substats) && substats.length > 0) {
+    subs = `${substats[0]?.key}:${substats[0]?.value}`;
+    for (let i = 1; i < substats.length; i++) {
+      subs += `,${substats[i]?.key}:${substats[i]?.value}`;
+    }
+  }
   return `${art?.setKey ?? ''}|${art?.slotKey ?? ''}|${art?.level ?? ''}|${art?.rarity ?? ''}|${art?.mainStatKey ?? ''}|${art?.location ?? ''}|${subs}`;
 }
 
@@ -394,18 +398,20 @@ export function computeGOODImportDiff(
     else newWeapons++;
   }
 
-  const existingArtifactSigs = new Set(existingState.artifacts.map(getArtifactSignature));
+  const existingArtifactSigList = existingState.artifacts.map(getArtifactSignature);
+  const existingArtifactSigs = new Set(existingArtifactSigList);
+  const incomingArtifactSigs = new Set<string>();
   let newArtifacts = 0;
   let updatedArtifacts = 0;
   for (const art of incoming.rawArtifacts) {
-    if (existingArtifactSigs.has(getArtifactSignature(art))) updatedArtifacts++;
+    const sig = getArtifactSignature(art);
+    incomingArtifactSigs.add(sig);
+    if (existingArtifactSigs.has(sig)) updatedArtifacts++;
     else newArtifacts++;
   }
 
   const replacedArtifacts = overwriteAll
-    ? existingState.artifacts.filter(
-        (art) => !incoming.rawArtifacts.some((inc) => getArtifactSignature(inc) === getArtifactSignature(art))
-      ).length
+    ? existingArtifactSigList.filter((sig) => !incomingArtifactSigs.has(sig)).length
     : 0;
 
   return {

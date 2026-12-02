@@ -6,7 +6,7 @@ export const TeamsSkeleton: React.FC = () => (
     aria-busy="true"
     aria-label="Loading Best Teams View"
     data-skeleton="teams"
-    className="space-y-6 animate-pulse motion-reduce:animate-none"
+    className="space-y-6 animate-pulse motion-reduce:animate-none min-h-[960px]"
   >
     <span className="sr-only">Loading Best Teams…</span>
     {/* Header / Generator Controls Card */}

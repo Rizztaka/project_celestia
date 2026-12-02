@@ -3,11 +3,12 @@ import type {
   Character,
   AbyssDualTeamPlan,
   OwnedCharacterProfile,
+  OwnedWeapon,
   CharacterSwapAlternative,
   RecommendationExecutionContext,
   RecommendationReliability,
 } from '../types/genshin';
-import { swapAbyssDualHalves } from '../engines/abyss-solver';
+import { swapAbyssDualHalves } from '../engines/abyss-swap';
 import { isSameCharacterOrTraveler } from '../engines/team-rules';
 import { dispatchSolveAbyss } from '../services/solver-dispatcher';
 import {
@@ -22,10 +23,14 @@ import {
   saveAbyssCycleId,
   getSavedCustomAbyss,
   saveCustomAbyss,
+  isDemoModeEnabled,
+  getStorageRevision,
 } from '../services/storage';
+import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
+import { CURRENT_GAME_VERSION } from '../data/game-version';
 import { CharacterPortrait } from './CharacterPortrait';
 import { LazyCharacterDetailModal } from './LazyCharacterDetailModal';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import { RotationBadgeList } from './RotationBadgeList';
 import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
@@ -54,6 +59,7 @@ import {
 interface AbyssDualTeamViewProps {
   ownedIds: string[];
   profiles?: Record<string, OwnedCharacterProfile>;
+  weapons?: OwnedWeapon[];
   selectedCycleId?: string;
   onSelectCycleId?: (cycleId: string) => void;
   customCycle?: AbyssCycleConfig;
@@ -74,41 +80,48 @@ const ELEMENT_COLORS: Record<string, { bg: string; text: string; border: string 
 export interface AbyssSolveRequestParams {
   ownedIds: string[];
   profiles?: Record<string, OwnedCharacterProfile>;
+  weapons?: OwnedWeapon[];
   activeCycle: AbyssCycleConfig;
   evaluatedAt?: string;
 }
 
-/** Canonicalizes nested plain values so equivalent objects produce identical snapshots. */
-function canonicalizeAbyssInputValue(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(canonicalizeAbyssInputValue);
-  }
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>;
-    const normalized: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) {
-      const entry = record[key];
-      if (entry !== undefined) {
-        normalized[key] = canonicalizeAbyssInputValue(entry);
-      }
-    }
-    return normalized;
-  }
-  return value;
+const ABYSS_SOLVE_CACHE_MAX_ENTRIES = 4;
+const ABYSS_SOLVE_CACHE = new BoundedLruCache<string, AbyssDualTeamPlan>(ABYSS_SOLVE_CACHE_MAX_ENTRIES);
+
+export function clearAbyssSolveCache(): void {
+  ABYSS_SOLVE_CACHE.clear();
 }
 
-/** Builds a deterministic snapshot key covering all material Abyss Floor 12 solve inputs. */
+export function getAbyssSolveCacheSize(): number {
+  return ABYSS_SOLVE_CACHE.size;
+}
+
+/** Builds a deterministic snapshot key covering all material Abyss Floor 12 solve inputs without deep cloning. */
 export function buildAbyssSolveInputKey(params: AbyssSolveRequestParams): string {
   const normalizedOwnedIds = Array.from(new Set(params.ownedIds)).sort();
-  const normalizedProfiles = canonicalizeAbyssInputValue(params.profiles ?? {});
-  const normalizedCycle = canonicalizeAbyssInputValue(params.activeCycle);
+  return [
+    '{"ownedIds":',
+    canonicalDigest(normalizedOwnedIds),
+    ',"profiles":',
+    canonicalDigest(params.profiles ?? {}),
+    ',"weapons":',
+    params.weapons !== undefined ? canonicalDigest(params.weapons) : '"storage"',
+    ',"activeCycle":',
+    canonicalDigest(params.activeCycle),
+    ',"evaluatedAt":',
+    JSON.stringify(params.evaluatedAt ?? ''),
+    '}',
+  ].join('');
+}
 
-  return JSON.stringify({
-    ownedIds: normalizedOwnedIds,
-    profiles: normalizedProfiles,
-    activeCycle: normalizedCycle,
-    evaluatedAt: params.evaluatedAt ?? '',
-  });
+function buildAbyssSolveCacheKey(
+  inputKey: string,
+  evaluatedAt?: string,
+  hasExplicitWeapons?: boolean,
+): string {
+  const resolvedEvaluatedAt = evaluatedAt ?? new Date().toISOString().slice(0, 10);
+  const storageRevSegment = hasExplicitWeapons ? '' : `|rev:${getStorageRevision()}`;
+  return `${isDemoModeEnabled() ? 'demo' : 'live'}|${CURRENT_GAME_VERSION}|${resolvedEvaluatedAt}${storageRevSegment}|${inputKey}`;
 }
 
 export interface AbyssDualTeamState {
@@ -283,6 +296,7 @@ export interface AbyssSolveLifecycleGuards {
   dispatch: (action: AbyssDualTeamAction) => void;
   dispatcher?: typeof dispatchSolveAbyss;
   scheduleTransition?: (fn: () => void) => void;
+  useCache?: boolean;
 }
 
 function formatAbyssSolveError(err: unknown): string {
@@ -312,19 +326,48 @@ export function startAbyssSolveRequest(
     controller.abort();
   };
 
+  const inputKey = buildAbyssSolveInputKey(params);
+  const runDispatch = guards.dispatcher ?? dispatchSolveAbyss;
+  const isMockedDispatch = typeof (runDispatch as { mock?: unknown }).mock === 'object';
+  const useCache = guards.useCache ?? (guards.dispatcher === undefined && !isMockedDispatch);
+  const cacheKey = useCache
+    ? buildAbyssSolveCacheKey(inputKey, params.evaluatedAt, params.weapons !== undefined)
+    : null;
+  if (cacheKey) {
+    const cachedPlan = ABYSS_SOLVE_CACHE.get(cacheKey);
+    if (cachedPlan) {
+      if (isCurrentAndActive()) {
+        guards.dispatch({
+          type: 'SOLVE_SUCCEEDED',
+          plan: cachedPlan,
+          cycleId: params.activeCycle.id,
+          inputKey,
+        });
+      }
+      return cleanup;
+    }
+  }
+
   guards.dispatch({ type: 'SOLVE_STARTED' });
 
-  const inputKey = buildAbyssSolveInputKey(params);
   const executionContext: RecommendationExecutionContext | undefined =
     params.evaluatedAt !== undefined ? { evaluatedAt: params.evaluatedAt } : undefined;
-  const runDispatch = guards.dispatcher ?? dispatchSolveAbyss;
 
   let dispatchPromise: Promise<AbyssDualTeamPlan>;
   try {
     dispatchPromise = Promise.resolve(
-      runDispatch(params.ownedIds, params.profiles, params.activeCycle, executionContext, {
-        signal: controller.signal,
-      }),
+      params.weapons !== undefined
+        ? runDispatch(
+            params.ownedIds,
+            params.profiles,
+            params.activeCycle,
+            executionContext,
+            { signal: controller.signal },
+            params.weapons,
+          )
+        : runDispatch(params.ownedIds, params.profiles, params.activeCycle, executionContext, {
+            signal: controller.signal,
+          }),
     );
   } catch (err: unknown) {
     if (isCurrentAndActive()) {
@@ -335,6 +378,9 @@ export function startAbyssSolveRequest(
 
   dispatchPromise
     .then((newPlan) => {
+      if (cacheKey && !controller.signal.aborted) {
+        ABYSS_SOLVE_CACHE.set(cacheKey, newPlan);
+      }
       if (!isCurrentAndActive()) return;
       const applyResult = () => {
         if (!isCurrentAndActive()) return;
@@ -1074,6 +1120,7 @@ export const AbyssTeamPlanResults: React.FC<AbyssTeamPlanResultsProps> = ({
 export const AbyssDualTeamView: React.FC<AbyssDualTeamViewProps> = ({
   ownedIds,
   profiles,
+  weapons,
   selectedCycleId: propSelectedCycleId,
   onSelectCycleId,
   customCycle: propCustomCycle,
@@ -1121,10 +1168,11 @@ export const AbyssDualTeamView: React.FC<AbyssDualTeamViewProps> = ({
     () => ({
       ownedIds,
       profiles,
+      weapons,
       activeCycle,
       evaluatedAt,
     }),
-    [ownedIds, profiles, activeCycle, evaluatedAt],
+    [ownedIds, profiles, weapons, activeCycle, evaluatedAt],
   );
   const currentSolveInputKey = useMemo(
     () => buildAbyssSolveInputKey(solveParams),

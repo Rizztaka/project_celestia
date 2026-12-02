@@ -10,7 +10,9 @@ import type {
   RecommendationExecutionContext,
 } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
+import { CANONICAL_CHARACTER_IDS } from '../data/character-ids';
 import type { TheaterScheduleResult } from '../engines/theater-solver';
+import type { EligibleCharacterOverride } from '../workers/solver-worker';
 
 export interface SolverDispatchOptions {
   signal?: AbortSignal;
@@ -270,14 +272,21 @@ export async function dispatchSolveAbyss(
   cycle?: AbyssCycleConfig,
   executionContext?: RecommendationExecutionContext,
   options?: SolverDispatchOptions,
+  ownedWeapons?: OwnedWeapon[],
 ): Promise<AbyssDualTeamPlan> {
   const resolvedContext = withResolvedExecutionContext(executionContext);
   return runWithWorkerAndFallback<AbyssDualTeamPlan>(
     'SOLVE_ABYSS',
-    { ownedIds, rosterProfiles, cycle, executionContext: resolvedContext },
+    {
+      ownedIds,
+      rosterProfiles,
+      cycle,
+      executionContext: resolvedContext,
+      ...(ownedWeapons !== undefined ? { ownedWeapons } : {}),
+    },
     async () => {
       const { solveAbyssDualTeams } = await import('../engines/abyss-solver');
-      return solveAbyssDualTeams(ownedIds, rosterProfiles, cycle, resolvedContext);
+      return solveAbyssDualTeams(ownedIds, rosterProfiles, cycle, resolvedContext, ownedWeapons);
     },
     options
   );
@@ -328,10 +337,18 @@ export async function dispatchAutoDraftTheater(
   options?: SolverDispatchOptions,
 ): Promise<TheaterScheduleResult> {
   const resolvedContext = withResolvedExecutionContext(executionContext);
+  const eligibleOverrides: EligibleCharacterOverride[] = eligible.map((c) => ({
+    id: c.id,
+    ...(c.isOwned !== undefined ? { isOwned: c.isOwned } : {}),
+    ...(c.isTrial !== undefined ? { isTrial: c.isTrial } : {}),
+    ...(c.level !== undefined ? { level: c.level } : {}),
+    ...(c.constellation !== undefined ? { constellation: c.constellation } : {}),
+    ...(CANONICAL_CHARACTER_IDS.has(c.id) ? {} : { customCharacter: c }),
+  }));
   return runWithWorkerAndFallback<TheaterScheduleResult>(
     'SOLVE_THEATER',
     {
-      eligible,
+      eligibleOverrides,
       difficulty,
       season,
       userLocks,

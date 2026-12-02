@@ -22,7 +22,7 @@ import {
   Compass,
   Clock,
 } from 'lucide-react';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import { CharacterPortrait } from './CharacterPortrait';
 import { resolveCharacterRotationProfile } from '../engines/rotation-synthesizer';
 import { RotationBadgeList } from './RotationBadgeList';
@@ -42,7 +42,10 @@ import {
   unequipWeaponFromCharacter,
   syncArmoryOnProfileUpdate,
 } from '../services/armory-operations';
-import { WEAPONS_BY_TYPE, getWeaponByKey } from '../data/weapons';
+import {
+  WEAPONS_CORE_BY_TYPE as WEAPONS_BY_TYPE,
+  getWeaponCoreByKey as getWeaponByKey,
+} from '../data/weapons-core';
 import { getTalentScaling, type TalentScalingData } from '../data/talent-scaling';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
@@ -196,11 +199,48 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   evaluatedAt,
 }) => {
   const [internalCharacter, setInternalCharacter] = useState<Character | null>(propCharacter);
+  const [isHydratingDetails, setIsHydratingDetails] = useState<boolean>(false);
+  const [hydrationError, setHydrationError] = useState<boolean>(false);
+  const [hydrateAttempt, setHydrateAttempt] = useState<number>(0);
+
   useEffect(() => {
     setInternalCharacter(propCharacter);
   }, [propCharacter]);
 
   const character = internalCharacter || propCharacter;
+
+  const needsDetailHydration = Boolean(
+    character && (character.talents === undefined || character.constellations === undefined),
+  );
+
+  useEffect(() => {
+    if (!character || !needsDetailHydration) {
+      setIsHydratingDetails(false);
+      setHydrationError(false);
+      return;
+    }
+    let active = true;
+    const targetId = character.id;
+    setIsHydratingDetails(true);
+    setHydrationError(false);
+    import('../data/characters')
+      .then((mod) => {
+        if (!active) return;
+        const full = mod.CHARACTERS.find((c) => c.id === targetId);
+        if (full) {
+          setInternalCharacter(full);
+        }
+        setIsHydratingDetails(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setHydrationError(true);
+        setIsHydratingDetails(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [character?.id, needsDetailHydration, hydrateAttempt]);
 
   const [activeTab, setActiveTab] = useState<'build' | 'talents' | 'constellations'>('build');
   const [showAlternateRotation, setShowAlternateRotation] = useState<boolean>(false);
@@ -762,7 +802,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Talents ({character.talents?.length ?? 0})</span>
+            <span>Talents ({character.talents?.length ?? '…'})</span>
           </button>
           <button
             id="char-tab-constellations"
@@ -778,7 +818,10 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Constellations ({character.constellations?.length ?? 0})</span>
+            <span>
+              Constellations (
+              {character.constellations?.length ?? character.constellationSummaries?.length ?? 6})
+            </span>
           </button>
         </div>
 
@@ -1332,7 +1375,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                 )}
               </div>
 
-              {isLoadingScaling && (
+              {(isHydratingDetails || isLoadingScaling) && (
                 <div
                   role="status"
                   className="bg-[#151826] border border-[#24293d] p-3.5 rounded-xl flex items-center justify-center gap-2 text-xs text-zinc-300"
@@ -1341,7 +1384,27 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                     className="w-4 h-4 animate-spin motion-reduce:animate-none text-[#d4af37]"
                     aria-hidden="true"
                   />
-                  <span>Loading dynamic Level 1–15 talent scaling curves…</span>
+                  <span>
+                    {isHydratingDetails
+                      ? 'Loading character kit & talent details…'
+                      : 'Loading dynamic Level 1–15 talent scaling curves…'}
+                  </span>
+                </div>
+              )}
+
+              {hydrationError && !character.talents && (
+                <div
+                  role="alert"
+                  className="bg-red-950/30 border border-red-500/40 p-3.5 rounded-xl flex items-center justify-between gap-3 text-xs text-red-200"
+                >
+                  <span>Could not load full talent descriptions.</span>
+                  <button
+                    type="button"
+                    onClick={() => setHydrateAttempt((n) => n + 1)}
+                    className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 font-semibold text-white cursor-pointer"
+                  >
+                    Retry
+                  </button>
                 </div>
               )}
 
@@ -1541,6 +1604,35 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
               aria-labelledby="char-tab-constellations"
               className="space-y-3"
             >
+              {isHydratingDetails && !character.constellations && (
+                <div
+                  role="status"
+                  className="bg-[#151826] border border-[#24293d] p-3.5 rounded-xl flex items-center justify-center gap-2 text-xs text-zinc-300"
+                >
+                  <Loader2
+                    className="w-4 h-4 animate-spin motion-reduce:animate-none text-[#d4af37]"
+                    aria-hidden="true"
+                  />
+                  <span>Loading constellation descriptions…</span>
+                </div>
+              )}
+
+              {hydrationError && !character.constellations && (
+                <div
+                  role="alert"
+                  className="bg-red-950/30 border border-red-500/40 p-3.5 rounded-xl flex items-center justify-between gap-3 text-xs text-red-200"
+                >
+                  <span>Could not load constellation details.</span>
+                  <button
+                    type="button"
+                    onClick={() => setHydrateAttempt((n) => n + 1)}
+                    className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 font-semibold text-white cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
               {character.constellations?.map((c) => {
                 const isUnlocked = isOwned && (profile?.constellation ?? 0) >= c.level;
                 return (

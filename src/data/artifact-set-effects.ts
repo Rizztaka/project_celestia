@@ -1,5 +1,8 @@
 import type { Element, StatKey, TeamContext } from '../types/genshin';
-import { CHARACTERS } from './characters';
+import {
+  CHARACTERS_CORE as CHARACTERS,
+  CHARACTER_CORE_BY_NORM_KEY,
+} from './characters-core';
 import { MAX_SUBSTAT_VALUES, getCharacterStatWeights } from './artifact-weights';
 
 export interface SetStatBonus {
@@ -458,11 +461,13 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
 
 function resolveCharacterElement(charKey: string): Element | undefined {
   const norm = charKey.replace(/[\s\-_]/g, '').toLowerCase();
-  const match = CHARACTERS.find((c) => {
-    const cId = c.id.toLowerCase();
-    const cName = c.name.replace(/[\s\-_]/g, '').toLowerCase();
-    return cId === norm || cName === norm || cId.endsWith(norm) || cName.endsWith(norm);
-  });
+  const match =
+    CHARACTER_CORE_BY_NORM_KEY.get(norm) ??
+    CHARACTERS.find((c) => {
+      const cId = c.id.toLowerCase();
+      const cName = c.name.replace(/[\s\-_]/g, '').toLowerCase();
+      return cId.endsWith(norm) || cName.endsWith(norm);
+    });
   return match?.element;
 }
 

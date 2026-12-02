@@ -1,7 +1,11 @@
 import type { AppError } from '../types/errors';
 import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
-import { createCustomSandboxCycle, DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from '../data/abyss-schedules';
+import {
+  createDefaultCustomSandboxCycle,
+  DEFAULT_ACTIVE_ABYSS_CYCLE_ID,
+  VALID_ABYSS_CYCLE_IDS,
+} from '../data/abyss-cycle-ids';
 import { resolveWeaponAlias } from '../data/weapon-aliases';
 import { createAppError } from './error-service';
 import { CURRENT_SCHEMA_VERSION, DEFAULT_PULL_BUDGET_VALUES, sanitizePullBudget } from './storage-migration';
@@ -30,14 +34,7 @@ export interface ValidationOutcome<T> {
 
 export const FORBIDDEN_RECORD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-export const VALID_ABYSS_CYCLE_IDS = new Set([
-  'cycle-7-2',
-  'cycle-7-1',
-  'cycle-5-3',
-  'cycle-5-2',
-  'cycle-5-1',
-  'custom-sandbox',
-]);
+export { VALID_ABYSS_CYCLE_IDS };
 
 export interface StorageKeySchemaSpec {
   key: string;
@@ -392,7 +389,7 @@ export function validateCustomAbyssRecord(raw: unknown): ValidationOutcome<Abyss
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return {
       valid: false,
-      value: createCustomSandboxCycle(),
+      value: createDefaultCustomSandboxCycle(),
       quarantinedCount: 0,
       issues: ['Custom abyss config must be an object'],
     };
@@ -401,7 +398,7 @@ export function validateCustomAbyssRecord(raw: unknown): ValidationOutcome<Abyss
   if (!Array.isArray(obj.chambers) || obj.chambers.length !== 3) {
     return {
       valid: false,
-      value: createCustomSandboxCycle(),
+      value: createDefaultCustomSandboxCycle(),
       quarantinedCount: 0,
       issues: ['Custom abyss config must define exactly 3 chambers'],
     };

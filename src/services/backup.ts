@@ -1,6 +1,6 @@
 import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
-import { DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from '../data/abyss-schedules';
+import { DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from '../data/abyss-cycle-ids';
 import { CANONICAL_CHARACTER_IDS } from '../data/character-ids';
 import { CURRENT_GAME_VERSION } from '../data/game-version';
 import { resolveWeaponAlias } from '../data/weapon-aliases';

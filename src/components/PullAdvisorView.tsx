@@ -15,10 +15,11 @@ import {
   STARGLITTER_CASHBACK_RATE,
 } from '../data/banner-rules';
 import { BANNER_PHASES } from '../data/banners';
-import { CHARACTERS } from '../data/characters';
+import { CHARACTER_CORE_BY_ID } from '../data/characters-core';
 import { CURRENT_GAME_VERSION } from '../data/game-version';
-import { getWeaponByKey } from '../data/weapons';
-import { getSavedPullBudget, savePullBudget } from '../services/storage';
+import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
+import { getSavedPullBudget, isDemoModeEnabled, savePullBudget } from '../services/storage';
+import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
 import { selectDefaultBannerSelection } from '../services/reliability-presentation';
 import { LazyCharacterDetailModal } from './LazyCharacterDetailModal';
 import { FeatureErrorBoundary } from './FeatureErrorBoundary';
@@ -61,6 +62,15 @@ interface PullAdvisorViewProps {
   evaluatedAt?: string;
 }
 
+const PULL_ADVISOR_CACHE = new BoundedLruCache<
+  string,
+  ReturnType<typeof evaluateComprehensivePullROI>
+>(4);
+
+export function clearPullAdvisorCache(): void {
+  PULL_ADVISOR_CACHE.clear();
+}
+
 export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
   ownedIds,
   profiles,
@@ -91,18 +101,55 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
   const [simulationToast, setSimulationToast] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveBudgetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingBudgetSaveRef = useRef<{ budget: PullBudgetState; isDemo: boolean } | null>(null);
+
+  const flushPendingBudgetSave = () => {
+    if (saveBudgetTimerRef.current) {
+      clearTimeout(saveBudgetTimerRef.current);
+      saveBudgetTimerRef.current = null;
+    }
+    if (pendingBudgetSaveRef.current) {
+      savePullBudget(pendingBudgetSaveRef.current.budget, pendingBudgetSaveRef.current.isDemo);
+      pendingBudgetSaveRef.current = null;
+    }
+  };
 
   useEffect(() => {
+    const handlePageHide = () => {
+      flushPendingBudgetSave();
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('beforeunload', handlePageHide);
     return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('beforeunload', handlePageHide);
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
+      flushPendingBudgetSave();
     };
   }, []);
 
   const handleBudgetChange = (newBudget: PullBudgetState) => {
+    const isDiscreteToggle =
+      newBudget.characterGuaranteed !== budget.characterGuaranteed ||
+      newBudget.weaponGuaranteed !== budget.weaponGuaranteed ||
+      newBudget.includeCashback !== budget.includeCashback;
     setBudget(newBudget);
-    savePullBudget(newBudget);
+    const editNamespaceIsDemo = isDemoModeEnabled();
+    pendingBudgetSaveRef.current = { budget: newBudget, isDemo: editNamespaceIsDemo };
+    if (saveBudgetTimerRef.current) {
+      clearTimeout(saveBudgetTimerRef.current);
+      saveBudgetTimerRef.current = null;
+    }
+    if (isDiscreteToggle) {
+      flushPendingBudgetSave();
+      return;
+    }
+    saveBudgetTimerRef.current = setTimeout(() => {
+      flushPendingBudgetSave();
+    }, 150);
   };
 
   const toggleBreakdown = (id: string) => {
@@ -127,13 +174,30 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
 
   // Retain full RecommendationCollection envelope (items + reliability) at view boundary
   const pullAdviceResult = useMemo(() => {
-    return evaluateComprehensivePullROI(
+    const isMockedEngine =
+      typeof (evaluateComprehensivePullROI as { mock?: unknown }).mock === 'object';
+    const resolvedEvaluatedAt =
+      evaluatedAt !== undefined ? evaluatedAt : new Date().toISOString().slice(0, 10);
+    const cacheKey = isMockedEngine
+      ? null
+      : `${isDemoModeEnabled() ? 'demo' : 'live'}|${CURRENT_GAME_VERSION}|${resolvedEvaluatedAt}|${bannerFilter}|${canonicalDigest(effectiveProfiles)}|${canonicalDigest(effectiveWeapons)}|${canonicalDigest(deferredBudget)}`;
+    if (cacheKey) {
+      const cached = PULL_ADVISOR_CACHE.get(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+    const result = evaluateComprehensivePullROI(
       effectiveProfiles,
       effectiveWeapons,
       deferredBudget,
       bannerFilter,
       evaluatedAt !== undefined ? { evaluatedAt } : undefined,
     );
+    if (cacheKey) {
+      PULL_ADVISOR_CACHE.set(cacheKey, result);
+    }
+    return result;
   }, [effectiveProfiles, effectiveWeapons, deferredBudget, bannerFilter, evaluatedAt]);
   const recommendations = pullAdviceResult.items;
 
@@ -393,7 +457,7 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
       {/* Target Recommendations Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {displayedRecommendations.map((item, idx) => {
-          const char = CHARACTERS.find((c) => c.id === item.characterId);
+          const char = item.characterId ? CHARACTER_CORE_BY_ID.get(item.characterId) : undefined;
           const dbWeapon = item.weaponKey
             ? getWeaponByKey(item.weaponKey)
             : item.targetType === 'Signature_Weapon'

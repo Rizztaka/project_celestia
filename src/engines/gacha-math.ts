@@ -15,7 +15,35 @@ import {
   WEAPON_BANNER_RULES,
   CHRONICLED_BANNER_RULES,
 } from '../data/banner-rules';
+import { BoundedLruCache } from '../services/bounded-cache';
 import type { PullBudgetState } from '../types/genshin';
+
+const CHARACTER_MULTI_COPY_STEPS_CACHE = new BoundedLruCache<
+  string,
+  readonly CharacterMultiCopyStepPmf[]
+>(64);
+const TARGET_PMF_CACHE = new BoundedLruCache<
+  string,
+  { readonly pmf: readonly number[]; readonly guaranteedPulls: number }
+>(64);
+
+/**
+ * Exposes bounded 5-star PMF cache reset/inspection for tests.
+ */
+export function clear5StarPmfCache(): void {
+  CHARACTER_MULTI_COPY_STEPS_CACHE.clear();
+  TARGET_PMF_CACHE.clear();
+}
+
+export function get5StarPmfCacheSizes(): {
+  characterMultiCopySteps: number;
+  targetPmf: number;
+} {
+  return {
+    characterMultiCopySteps: CHARACTER_MULTI_COPY_STEPS_CACHE.size,
+    targetPmf: TARGET_PMF_CACHE.size,
+  };
+}
 
 export interface MultiCopyStepBreakdown {
   copyNumber: number;
@@ -183,7 +211,7 @@ function computeSingleCyclePmf(
  * result[k] = sum_{j} pmfA[j] * pmfB[k - j]
  * Conservatively normalizes sum to 1.0.
  */
-export function convolvePmfs(pmfA: number[], pmfB: number[]): number[] {
+export function convolvePmfs(pmfA: readonly number[], pmfB: readonly number[]): number[] {
   if (!pmfA || pmfA.length === 0) return pmfB ? [...pmfB] : [];
   if (!pmfB || pmfB.length === 0) return [...pmfA];
 
@@ -288,9 +316,9 @@ export function computeCharacterMultiCopyCeiling(
 }
 
 interface CharacterMultiCopyStepPmf {
-  copyNumber: number;
-  pmf: number[];
-  guaranteedPulls: number;
+  readonly copyNumber: number;
+  readonly pmf: readonly number[];
+  readonly guaranteedPulls: number;
 }
 
 /**
@@ -302,7 +330,7 @@ function computeCharacterMultiCopySteps(
   currentPity: number,
   isGuaranteed: boolean,
   consecutiveLosses: number = 0,
-): CharacterMultiCopyStepPmf[] {
+): readonly CharacterMultiCopyStepPmf[] {
   const n = Math.max(1, Math.floor(Number(copiesNeeded) || 1));
   const rawPity = Number(currentPity);
   const clampedPity = Number.isFinite(rawPity)
@@ -312,6 +340,12 @@ function computeCharacterMultiCopySteps(
   const clampedStreak = Number.isFinite(rawStreak)
     ? Math.max(0, Math.min(3, Math.floor(rawStreak)))
     : 0;
+  const safeGuaranteed = Boolean(isGuaranteed);
+  const cacheKey = `${n}|${clampedPity}|${safeGuaranteed ? 1 : 0}|${clampedStreak}`;
+  const cached = CHARACTER_MULTI_COPY_STEPS_CACHE.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
 
   const cycle1 = computeSingleCyclePmf(
     getCharacterPullRate,
@@ -326,7 +360,7 @@ function computeCharacterMultiCopySteps(
   const cycleTwoFresh = convolvePmfs(cycleFresh, cycleFresh);
 
   // Copy 1 state-partitioned PMFs: statePmfs[s][k] = P(copy 1 takes k pulls and ends at streak s)
-  const ceiling1 = computeCharacterMultiCopyCeiling(1, clampedPity, isGuaranteed, clampedStreak);
+  const ceiling1 = computeCharacterMultiCopyCeiling(1, clampedPity, safeGuaranteed, clampedStreak);
   let statePmfs: [number[], number[], number[], number[]] = [
     new Array(ceiling1 + 1).fill(0),
     new Array(ceiling1 + 1).fill(0),
@@ -335,7 +369,7 @@ function computeCharacterMultiCopySteps(
   ];
 
   const winRate1 = calculateRadianceWinRate(clampedStreak);
-  if (isGuaranteed) {
+  if (safeGuaranteed) {
     // Guaranteed 5★ arrives on cycle1; Radiance streak stays unchanged
     for (let k = 1; k < cycle1.length; k++) {
       statePmfs[clampedStreak][k] += cycle1[k];
@@ -379,16 +413,16 @@ function computeCharacterMultiCopySteps(
   };
 
   const steps: CharacterMultiCopyStepPmf[] = [
-    {
+    Object.freeze({
       copyNumber: 1,
-      pmf: mergeAndNormalizeStates(statePmfs, ceiling1),
+      pmf: Object.freeze(mergeAndNormalizeStates(statePmfs, ceiling1)),
       guaranteedPulls: ceiling1,
-    },
+    }),
   ];
 
   // Subsequent copies 2..N with exact Markov transition
   for (let copy = 2; copy <= n; copy++) {
-    const ceilingC = computeCharacterMultiCopyCeiling(copy, clampedPity, isGuaranteed, clampedStreak);
+    const ceilingC = computeCharacterMultiCopyCeiling(copy, clampedPity, safeGuaranteed, clampedStreak);
     const nextStates: [number[], number[], number[], number[]] = [
       new Array(ceilingC + 1).fill(0),
       new Array(ceilingC + 1).fill(0),
@@ -422,14 +456,18 @@ function computeCharacterMultiCopySteps(
     }
 
     statePmfs = nextStates;
-    steps.push({
-      copyNumber: copy,
-      pmf: mergeAndNormalizeStates(statePmfs, ceilingC),
-      guaranteedPulls: ceilingC,
-    });
+    steps.push(
+      Object.freeze({
+        copyNumber: copy,
+        pmf: Object.freeze(mergeAndNormalizeStates(statePmfs, ceilingC)),
+        guaranteedPulls: ceilingC,
+      }),
+    );
   }
 
-  return steps;
+  const frozenSteps = Object.freeze(steps);
+  CHARACTER_MULTI_COPY_STEPS_CACHE.set(cacheKey, frozenSteps);
+  return frozenSteps;
 }
 
 /**
@@ -442,101 +480,118 @@ function computeTargetPmf(
   isGuaranteed: boolean,
   auxiliaryState: number = 0,
   weaponGuaranteed: boolean = false,
-): { pmf: number[]; guaranteedPulls: number } {
+): { readonly pmf: readonly number[]; readonly guaranteedPulls: number } {
+  const safeGuaranteed = Boolean(isGuaranteed);
+  const safeWeaponGuaranteed = Boolean(weaponGuaranteed);
+  const rawPity = Number(currentPity);
+  const hardPity =
+    bannerType === 'character'
+      ? CHARACTER_BANNER_RULES.hardPity
+      : bannerType === 'weapon'
+        ? WEAPON_BANNER_RULES.hardPity
+        : CHRONICLED_BANNER_RULES.hardPity;
+  const clampedPity = Number.isFinite(rawPity)
+    ? Math.max(0, Math.min(hardPity - 1, Math.floor(rawPity)))
+    : 0;
+  const rawAux = Number(auxiliaryState);
+  const safeAux =
+    bannerType === 'character'
+      ? Number.isFinite(rawAux)
+        ? Math.max(0, Math.min(3, Math.floor(rawAux)))
+        : 0
+      : Number.isFinite(rawAux)
+        ? Math.max(0, Math.floor(rawAux))
+        : 0;
+  const cacheKey = `${bannerType}|${clampedPity}|${safeGuaranteed ? 1 : 0}|${safeAux}|${safeWeaponGuaranteed ? 1 : 0}`;
+  const cached = TARGET_PMF_CACHE.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  let result: { readonly pmf: readonly number[]; readonly guaranteedPulls: number };
   if (bannerType === 'character') {
-    const [step1] = computeCharacterMultiCopySteps(1, currentPity, isGuaranteed, auxiliaryState);
-    return { pmf: step1.pmf, guaranteedPulls: step1.guaranteedPulls };
+    const [step1] = computeCharacterMultiCopySteps(1, clampedPity, safeGuaranteed, safeAux);
+    result = Object.freeze({ pmf: step1.pmf, guaranteedPulls: step1.guaranteedPulls });
   } else if (bannerType === 'weapon') {
-    const fatePoints = auxiliaryState;
-    const rawPity = Number(currentPity);
-    const clampedPity = Number.isFinite(rawPity)
-      ? Math.max(0, Math.min(WEAPON_BANNER_RULES.hardPity - 1, Math.floor(rawPity)))
-      : 0;
     const cycle1 = computeSingleCyclePmf(getWeaponPullRate, WEAPON_BANNER_RULES.hardPity, clampedPity);
 
-    const rawFate = Number(fatePoints);
-    const safeFate = Number.isFinite(rawFate) ? Math.floor(Math.max(0, rawFate)) : 0;
-    if (safeFate >= WEAPON_BANNER_RULES.fatePointCeiling) {
+    if (safeAux >= WEAPON_BANNER_RULES.fatePointCeiling) {
       const guaranteedPulls = WEAPON_BANNER_RULES.hardPity - clampedPity;
-      return { pmf: cycle1, guaranteedPulls };
-    }
+      result = Object.freeze({ pmf: Object.freeze(cycle1), guaranteedPulls });
+    } else {
+      const cycleFresh = computeSingleCyclePmf(getWeaponPullRate, WEAPON_BANNER_RULES.hardPity, 0);
+      const guaranteedPulls =
+        WEAPON_BANNER_RULES.hardPity - clampedPity + WEAPON_BANNER_RULES.hardPity;
+      const pmf: number[] = new Array(guaranteedPulls + 1).fill(0);
 
-    const cycleFresh = computeSingleCyclePmf(getWeaponPullRate, WEAPON_BANNER_RULES.hardPity, 0);
-    const guaranteedPulls =
-      WEAPON_BANNER_RULES.hardPity - clampedPity + WEAPON_BANNER_RULES.hardPity;
-    const pmf: number[] = new Array(guaranteedPulls + 1).fill(0);
+      // If weaponGuaranteed is true (lost previous 5★ to off-banner standard weapon):
+      // 100% rate-up pool split across 2 weapons = 50.0% win rate
+      // Otherwise 75% rate-up pool split across 2 weapons = 37.5% win rate
+      const winRate = safeWeaponGuaranteed
+        ? WEAPON_BANNER_RULES.guaranteedRateUpTargetRate
+        : WEAPON_BANNER_RULES.baseTargetRate;
+      const lossRate = 1.0 - winRate;
 
-    // If weaponGuaranteed is true (lost previous 5★ to off-banner standard weapon):
-    // 100% rate-up pool split across 2 weapons = 50.0% win rate
-    // Otherwise 75% rate-up pool split across 2 weapons = 37.5% win rate
-    const winRate = weaponGuaranteed
-      ? WEAPON_BANNER_RULES.guaranteedRateUpTargetRate
-      : WEAPON_BANNER_RULES.baseTargetRate;
-    const lossRate = 1.0 - winRate;
-
-    // Win on 1st 5-star
-    for (let k = 1; k < cycle1.length; k++) {
-      pmf[k] += winRate * cycle1[k];
-    }
-
-    // Lose on 1st 5-star (gains 1 fate point -> 2nd is guaranteed)
-    for (let k1 = 1; k1 < cycle1.length; k1++) {
-      const p1 = cycle1[k1];
-      for (let k2 = 1; k2 < cycleFresh.length; k2++) {
-        const kTotal = k1 + k2;
-        pmf[kTotal] += lossRate * p1 * cycleFresh[k2];
+      // Win on 1st 5-star
+      for (let k = 1; k < cycle1.length; k++) {
+        pmf[k] += winRate * cycle1[k];
       }
-    }
 
-    return { pmf, guaranteedPulls };
+      // Lose on 1st 5-star (gains 1 fate point -> 2nd is guaranteed)
+      for (let k1 = 1; k1 < cycle1.length; k1++) {
+        const p1 = cycle1[k1];
+        for (let k2 = 1; k2 < cycleFresh.length; k2++) {
+          const kTotal = k1 + k2;
+          pmf[kTotal] += lossRate * p1 * cycleFresh[k2];
+        }
+      }
+
+      result = Object.freeze({ pmf: Object.freeze(pmf), guaranteedPulls });
+    }
   } else {
     // Chronicled Wish
-    const fatePoints = auxiliaryState;
-    const rawPity = Number(currentPity);
-    const clampedPity = Number.isFinite(rawPity)
-      ? Math.max(0, Math.min(CHRONICLED_BANNER_RULES.hardPity - 1, Math.floor(rawPity)))
-      : 0;
     const cycle1 = computeSingleCyclePmf(
       getChronicledPullRate,
       CHRONICLED_BANNER_RULES.hardPity,
       clampedPity,
     );
 
-    const rawFate = Number(fatePoints);
-    const safeFate = Number.isFinite(rawFate) ? Math.floor(Math.max(0, rawFate)) : 0;
-    if (safeFate >= CHRONICLED_BANNER_RULES.fatePointCeiling) {
+    if (safeAux >= CHRONICLED_BANNER_RULES.fatePointCeiling) {
       const guaranteedPulls = CHRONICLED_BANNER_RULES.hardPity - clampedPity;
-      return { pmf: cycle1, guaranteedPulls };
-    }
+      result = Object.freeze({ pmf: Object.freeze(cycle1), guaranteedPulls });
+    } else {
+      const cycleFresh = computeSingleCyclePmf(
+        getChronicledPullRate,
+        CHRONICLED_BANNER_RULES.hardPity,
+        0,
+      );
+      const guaranteedPulls =
+        CHRONICLED_BANNER_RULES.hardPity - clampedPity + CHRONICLED_BANNER_RULES.hardPity;
+      const pmf: number[] = new Array(guaranteedPulls + 1).fill(0);
 
-    const cycleFresh = computeSingleCyclePmf(
-      getChronicledPullRate,
-      CHRONICLED_BANNER_RULES.hardPity,
-      0,
-    );
-    const guaranteedPulls =
-      CHRONICLED_BANNER_RULES.hardPity - clampedPity + CHRONICLED_BANNER_RULES.hardPity;
-    const pmf: number[] = new Array(guaranteedPulls + 1).fill(0);
+      const winRate = CHRONICLED_BANNER_RULES.baseTargetRate; // 50%
+      const lossRate = 1.0 - winRate; // 50%
 
-    const winRate = CHRONICLED_BANNER_RULES.baseTargetRate; // 50%
-    const lossRate = 1.0 - winRate; // 50%
-
-    // Win on 1st 5-star
-    for (let k = 1; k < cycle1.length; k++) {
-      pmf[k] += winRate * cycle1[k];
-    }
-
-    // Lose on 1st 5-star (gains 1 fate point -> 2nd is guaranteed)
-    for (let k1 = 1; k1 < cycle1.length; k1++) {
-      const p1 = cycle1[k1];
-      for (let k2 = 1; k2 < cycleFresh.length; k2++) {
-        const kTotal = k1 + k2;
-        pmf[kTotal] += lossRate * p1 * cycleFresh[k2];
+      // Win on 1st 5-star
+      for (let k = 1; k < cycle1.length; k++) {
+        pmf[k] += winRate * cycle1[k];
       }
-    }
 
-    return { pmf, guaranteedPulls };
+      // Lose on 1st 5-star (gains 1 fate point -> 2nd is guaranteed)
+      for (let k1 = 1; k1 < cycle1.length; k1++) {
+        const p1 = cycle1[k1];
+        for (let k2 = 1; k2 < cycleFresh.length; k2++) {
+          const kTotal = k1 + k2;
+          pmf[kTotal] += lossRate * p1 * cycleFresh[k2];
+        }
+      }
+
+      result = Object.freeze({ pmf: Object.freeze(pmf), guaranteedPulls });
+    }
   }
+
+  TARGET_PMF_CACHE.set(cacheKey, result);
+  return result;
 }
 
 /**
@@ -544,7 +599,7 @@ function computeTargetPmf(
  * Uses null sentinels for percentile extraction so edge cases (guaranteedPulls = 0 or 1) never stall.
  */
 function analyzeOdds(
-  pmf: number[],
+  pmf: readonly number[],
   guaranteedPulls: number,
   pullsAvailable: number,
   isUncapped: boolean = false,
@@ -764,7 +819,7 @@ export function generateProbabilityDistribution(
   weaponGuaranteed: boolean = false,
   copiesNeeded: number = 1,
 ): Array<{ pulls: number; probability: number }> {
-  let pmf: number[];
+  let pmf: readonly number[];
   let guaranteedPulls: number;
 
   const rawN = Number(copiesNeeded);

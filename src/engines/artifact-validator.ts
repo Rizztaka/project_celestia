@@ -14,7 +14,10 @@ import {
   getSetEffectDefinition,
   parseActiveSetBonuses,
 } from '../data/artifact-set-effects';
-import { CHARACTERS } from '../data/characters';
+import {
+  CHARACTER_CORE_BY_ID,
+  CHARACTER_CORE_BY_NORM_KEY,
+} from '../data/characters-core';
 
 export interface SubstatDecompositionResult {
   isValid: boolean;
@@ -368,11 +371,8 @@ export function validateArtifactSetBonuses(
   // Detect element-mismatched 2pc elemental DMG bonus
   if (characterIdOrName) {
     const norm = characterIdOrName.replace(/[\s\-_]/g, '').toLowerCase();
-    const char = CHARACTERS.find(
-      (c) =>
-        c.id.toLowerCase() === norm ||
-        c.name.replace(/[\s\-_]/g, '').toLowerCase() === norm,
-    );
+    const char =
+      CHARACTER_CORE_BY_ID.get(characterIdOrName) ?? CHARACTER_CORE_BY_NORM_KEY.get(norm);
     if (char) {
       const expectedDmgKey = `${char.element.toLowerCase()}_dmg_` as StatKey;
       for (const setName of active2pc) {

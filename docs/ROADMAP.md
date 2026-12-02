@@ -24,8 +24,8 @@
 | **M8** | Pull Advisor & Independent Wish Mathematics Verification | **Completed** | [ADR-008](decisions/0008-pull-advisor-and-wish-mathematics.md) |
 | **M9** | **Current-State Audit & Accuracy Foundation (Phases 1–4)** | **Completed** | [ADR-009](decisions/0004-m9-data-trust-and-recommendation-reliability.md) |
 | **M10** | **Reliability, Account Safety and Recovery** | **Completed** | [M10 Completion Report](reports/m10-completion-report.md) · [Reliability Architecture](architecture/reliability-architecture.md) |
-| **M11** | **Performance and Responsiveness** | **Next** | — |
-| **M12** | **End-to-End Verification** | Planned | — |
+| **M11** | **Performance and Responsiveness** | **Completed** | [M11 Completion Report](reports/m11-completion-report.md) · [ADR-011](decisions/0011-m11-performance-architecture-and-ssot-projections.md) |
+| **M12** | **End-to-End Verification** | **Next** | — |
 | **M13** | **Team-Aware Artifact Optimizer (M13.1 – M13.8)** | Planned | [ADR-010](decisions/0010-team-aware-artifact-optimizer-scope.md) |
 | **M14** | **Product Polish and Controlled Beta** | Planned | — |
 

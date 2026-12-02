@@ -167,3 +167,25 @@
   - Scope: Fixed `DEF-09`, `DEF-10`, `DEF-11` (`reliability-presentation.ts`, views & `DataFreshnessBadge` `referenceDate`) without altering `recommendation-reliability.ts`; hardened `InfoTooltip.tsx`, `useModalAccessibility.ts`, live-region button separation, and WCAG 2.5.3 `buildTriggerAriaLabel`; added `DiagnosticsPanel.tsx`, pinned `DataFreshnessBadge.test.tsx`, added `m10-recovery-integration.test.ts` & `20-m10-resilience-recovery.spec.ts`, and authored M10 architecture/closure docs.
   - Verify: `pnpm run verify:all` & 5x Mobile WebKit UID-sync stress test.
 
+# Task List: M11 — Performance and Responsiveness (M11.0 – M11.9)
+
+- [x] Task 11.0 – 11.1: Baseline Audit, Device-Profile Budgets & Regression Gates (`M11.0`, `M11.1`)
+  - Scope: Recorded baseline waterfalls, CWV, and scaling curves (`c26976d`); authored `docs/architecture/performance-budgets.md`; extended `scripts/check-bundle-size.mjs` (transitive graphs + category breakdown), `src/engines/solvers.benchmark.test.ts` (Small/Medium/Large/Extreme), and `e2e/performance.spec.ts` (seeded Slow 4G + 4× CPU).
+  - Verify: `pnpm run check:budget`, `src/engines/solvers.benchmark.test.ts`, `e2e/performance.spec.ts`.
+
+- [x] Task 11.2 – 11.3: SSOT Core Projections & Feature/Subtab Lazy Splitting (`M11.2`, `M11.3`)
+  - Scope: Decoupled `src/data/abyss-cycle-ids.ts` & async `demo-artifacts`; generated `characters-core.ts`, `character-constellation-summaries.ts`, `weapons-core.ts` via `scripts/sync-core-datasets.mjs` with Axis 7 parity (`scripts/audit-game-data.mjs`, `data-integrity.test.ts`); extracted `createRetryableLazy.tsx`, `team-swap-helper.ts`, `abyss-swap.ts`, and lazy `AbyssSubtabSection.tsx` while keeping `ReliabilityDetailsPanel` eagerly mounted.
+  - Verify: `pnpm run audit:data`, `pnpm run verify:ssot`, `pnpm run check:budget`, `EndgameView.test.tsx`, `TeamGeneratorView.test.tsx`, `CharacterDetailModal.test.tsx`.
+
+- [x] Task 11.4 – 11.5: React Render Isolation, Storage Read Cache & Bounded LRU Caches (`M11.4`, `M11.5`)
+  - Scope: Memoized `Navbar`, `ArtifactSlotCard`, `EncyclopediaSetCard`, `CharacterCard`; implemented raw-string `rawStringReadCache` with recursive `structuredClone` isolation & `storageRevision` (`storage.ts`); debounced `savePullBudget` with namespace capture (`PullAdvisorView.tsx`); built `src/services/bounded-cache.ts` (`BoundedLruCache`, `canonicalDigest`) across `gacha-4star.ts`, `gacha-math.ts`, and all 5 views; migrated linear `CHARACTERS.find` calls to `CHARACTER_CORE_BY_ID`.
+  - Verify: `storage.test.ts`, `bounded-cache.test.ts`, `gacha-4star.test.ts`, `gacha-verification.test.ts`.
+
+- [x] Task 11.6 – 11.7: Worker Payload Slimming & O(N) Algorithm Linearization (`M11.6`, `M11.7`)
+  - Scope: Added compact `EligibleCharacterOverride` w/ `customCharacter` preservation in `solver-dispatcher.ts` & `solver-worker.ts`; threaded explicit `ownedWeapons` through `solveAbyssDualTeams`; linearized `computeGOODImportDiff` & `mergeWeapons` (`good-parser.ts`), `evaluateComprehensivePullROI` (`pull-advisor.ts`), and `team-rules.ts` / `team-generator.ts`.
+  - Verify: `solver-dispatcher.test.ts`, `solver-dispatcher-resilience.test.ts`, `good-parser.test.ts`, `pull-advisor.test.ts`, `team-generator.test.ts`, `abyss-solver.test.ts`, `solvers.benchmark.test.ts`.
+
+- [x] Task 11.8 – 11.9: Mobile CLS Fix, Review Remediation, Hard Budget Gates & Closure (`M11.8`, `M11.9`)
+  - Scope: Eliminated post-solve `TeamGeneratorView` footer CLS with skeleton placeholders + `TeamsSkeleton` `min-h-[960px]`; added progressive card batching; resolved all independent `code-reviewer` and `performance-optimizer` findings; promoted M11.9 bundle hard gates (`scripts/check-bundle-size.mjs`) and published [ADR-011](../docs/decisions/0011-m11-performance-architecture-and-ssot-projections.md), baseline/final/completion reports, and M12 handoff.
+  - Verify: `pnpm run verify:all`.
+

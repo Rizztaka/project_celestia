@@ -150,12 +150,24 @@ export function rollbackToBackup(backupKey: string): boolean {
       }
     }
 
-    // 3. Restore each key-value pair from the snapshot
-    for (const [key, value] of Object.entries(parsed)) {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-      if (typeof value === 'string') {
-        localStorage.setItem(key, value);
-      }
+    // 3. Restore smaller keys first and skip untouched keys to prevent QuotaExceededError
+    // on large unchanged payloads (e.g. raw artifacts) from aborting smaller roster/profile rollback.
+    const entries = Object.entries(parsed)
+      .filter(
+        (entry): entry is [string, string] =>
+          entry[0] !== '__proto__' &&
+          entry[0] !== 'constructor' &&
+          entry[0] !== 'prototype' &&
+          entry[0] !== backupKey &&
+          !entry[0].startsWith('celestia_backup_') &&
+          (entry[0].startsWith('celestia_') || (KNOWN_STORAGE_KEYS as readonly string[]).includes(entry[0])) &&
+          typeof entry[1] === 'string'
+      )
+      .sort((a, b) => a[1].length - b[1].length);
+
+    for (const [key, value] of entries) {
+      if (localStorage.getItem(key) === value) continue;
+      localStorage.setItem(key, value);
     }
     return true;
   } catch (e) {

@@ -218,6 +218,7 @@ export const PullBudgetCard: React.FC<PullBudgetCardProps> = ({
               </span>
               <input
                 type="checkbox"
+                aria-label="Factor in ~8% Cashback"
                 checked={Boolean(budget.includeCashback)}
                 onChange={(e) => handleUpdate('includeCashback', e.target.checked)}
                 className="w-4 h-4 rounded accent-[#d4af37] cursor-pointer shrink-0"

@@ -298,4 +298,78 @@ describe('Storage Schema Versioning & Non-Destructive Migration Engine', () => {
 
     localStorage.setItem = originalSetItem;
   });
+
+  it('skips redundant setItem on unchanged keys and restores small roster keys before large artifact keys during rollback', () => {
+    const originalSetItem = localStorage.setItem;
+    const writeOrder: string[] = [];
+    try {
+      localStorage.setItem('celestia_v2_active_uid', '800000111');
+      localStorage.setItem('celestia_v2_owned_roster', JSON.stringify(['Nefer', 'Furina']));
+      localStorage.setItem('celestia_v2_raw_artifacts', JSON.stringify([{ id: 'keep', padding: 'x'.repeat(200) }]));
+      expect(createSafetySnapshot('celestia_backup_pre_good_import')).toBe(true);
+
+      // Mutate small and medium keys, keep large artifact key untouched -> unchanged key should skip setItem
+      localStorage.setItem('celestia_v2_active_uid', '800000999');
+      localStorage.setItem('celestia_v2_owned_roster', JSON.stringify(['Nefer', 'Yelan', 'Zhongli']));
+      localStorage.setItem = vi.fn((key: string, val: string) => {
+        writeOrder.push(key);
+        if (key === 'celestia_v2_raw_artifacts') {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        }
+        return originalSetItem(key, val);
+      });
+
+      const ok = rollbackToBackup('celestia_backup_pre_good_import');
+      expect(ok).toBe(true);
+      expect(writeOrder).toEqual(['celestia_v2_active_uid', 'celestia_v2_owned_roster']);
+      expect(localStorage.getItem('celestia_v2_active_uid')).toBe('800000111');
+      expect(JSON.parse(localStorage.getItem('celestia_v2_owned_roster')!)).toEqual(['Nefer', 'Furina']);
+    } finally {
+      localStorage.setItem = originalSetItem;
+    }
+  });
+
+  it('restores smaller keys in ascending byte-length order even when a mutated large key hits QuotaExceededError', () => {
+    const originalSetItem = localStorage.setItem;
+    const writeOrder: string[] = [];
+    try {
+      localStorage.setItem('celestia_v2_active_uid', '800000111');
+      localStorage.setItem('celestia_v2_owned_roster', JSON.stringify(['Nefer', 'Furina']));
+      localStorage.setItem('celestia_v2_raw_artifacts', JSON.stringify([{ id: 'orig', padding: 'x'.repeat(300) }]));
+      expect(createSafetySnapshot('celestia_backup_pre_good_import')).toBe(true);
+
+      // Mutate all 3 keys including deleting active_uid and corrupting raw_artifacts + inject corrupt snapshot entries
+      const rawSnap = JSON.parse(localStorage.getItem('celestia_backup_pre_good_import')!);
+      rawSnap.nonCelestiaForeignKey = 'should-not-write';
+      rawSnap.celestia_backup_nested = 'should-not-overwrite-backup';
+      rawSnap.celestia_v2_corrupt_num = 12345;
+      originalSetItem('celestia_backup_pre_good_import', JSON.stringify(rawSnap));
+
+      localStorage.removeItem('celestia_v2_active_uid');
+      localStorage.setItem('celestia_v2_owned_roster', JSON.stringify(['Yelan']));
+      localStorage.setItem('celestia_v2_raw_artifacts', JSON.stringify([{ id: 'mutated', padding: 'y'.repeat(100) }]));
+
+      localStorage.setItem = vi.fn((key: string, val: string) => {
+        writeOrder.push(key);
+        if (key === 'celestia_v2_raw_artifacts') {
+          throw new DOMException('Quota exceeded', 'QuotaExceededError');
+        }
+        return originalSetItem(key, val);
+      });
+
+      const ok = rollbackToBackup('celestia_backup_pre_good_import');
+      expect(ok).toBe(false);
+      // Smallest keys restored before celestia_v2_raw_artifacts threw; foreign/backup/non-string keys ignored
+      expect(writeOrder).toEqual([
+        'celestia_v2_active_uid',
+        'celestia_v2_owned_roster',
+        'celestia_v2_raw_artifacts',
+      ]);
+      expect(localStorage.getItem('celestia_v2_active_uid')).toBe('800000111');
+      expect(JSON.parse(localStorage.getItem('celestia_v2_owned_roster')!)).toEqual(['Nefer', 'Furina']);
+      expect(localStorage.getItem('nonCelestiaForeignKey')).toBeNull();
+    } finally {
+      localStorage.setItem = originalSetItem;
+    }
+  });
 });

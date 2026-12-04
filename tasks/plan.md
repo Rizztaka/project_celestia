@@ -1,24 +1,22 @@
-# Implementation Plan: M11 — Performance and Responsiveness (M11.0 – M11.9)
+# Implementation Plan: M12 — End-to-End Verification (M12.0 – M12.9)
 
-> Prior milestone plan (`M10 — Reliability, Account Safety and Recovery`) completed and archived in [docs/reports/m10-completion-report.md](docs/reports/m10-completion-report.md).
+> Prior milestone plans (`M10 — Reliability, Account Safety and Recovery`, `M11 — Performance and Responsiveness`) completed and archived in [docs/reports/m10-completion-report.md](docs/reports/m10-completion-report.md) and [docs/reports/m11-completion-report.md](docs/reports/m11-completion-report.md).
 
 ## Overview
-Make Project Celestia fast, memory-bounded, and responsive across desktop and constrained mobile hardware (`Slow 4G + 4x CPU`), dramatically shrink initial landing and Web Worker transitive downloads, linearize quadratic import/ROI paths, and lock in CI budgets ahead of M13 while keeping `src/services/recommendation-reliability.ts` untouched (`ADR-009`) and preserving all M10 persistence and worker recovery safeguards.
+Verify Project Celestia end-to-end across realistic user journeys (`E2E-01`–`E2E-14`), desktop/mobile browser matrices (`Desktop Chromium`, `Desktop Firefox`, `Mobile Chromium (Pixel 5)`, `Mobile WebKit (iPhone 13)`, `Microsoft Edge 158.0.4370.45`), isolated synthetic fixtures, failure injection (quota, corrupt schema, network 429/503/offline, worker crash/timeout, chunk retry), and account lifecycle controls while keeping M9 (`recommendation-reliability.ts`), M10, and M11 guarantees intact.
 
-## Architecture Decisions
-- **Derived SSOT Projections & Validation IDs**: `scripts/sync-core-datasets.mjs` generates `src/data/characters-core.ts`, `src/data/character-constellation-summaries.ts`, and `src/data/weapons-core.ts` from untouched SSOTs (`characters.ts`, `weapons.ts`), enforced via Axis 7 in `scripts/audit-game-data.mjs` and `src/data/data-integrity.test.ts`; full modals hydrate dynamically on demand. `src/data/abyss-cycle-ids.ts` and `src/data/character-ids.ts` keep schema validation and dispatcher bundles slim.
-- **Lazy Subfeatures & Worker Protocol Slimming**: Extracted `src/engines/team-swap-helper.ts`, `src/engines/abyss-swap.ts`, shared `src/components/createRetryableLazy.tsx`, and lazy `src/components/AbyssSubtabSection.tsx` with prefetching on hover/focus; kept collapsed `ReliabilityDetailsPanel` mounted (`aria-controls`); slimmed `SOLVE_THEATER` payloads via `EligibleCharacterOverride` and threaded explicit `ownedWeapons` cleanly through `solveAbyssDualTeams`.
-- **Bounded Caches & Render Stability**: Raw-string keyed `storage.ts` cache with recursive `structuredClone` isolation & `storageRevision`; namespace-pinned debounced `savePullBudget`; `BoundedLruCache` + `canonicalDigest` (`src/services/bounded-cache.ts`) across gacha PMFs and all 5 analytical views; `React.memo` subcomponents, progressive rAF card batching, and 2 solving team skeleton placeholders + `TeamsSkeleton` `min-h-[960px]` eliminating post-solve CLS.
-- **O(N) Engine & Import Linearization**: `Set<string>` signatures & `Map` weapon index in `good-parser.ts`; pre-indexed weapon sets/refinements in `pull-advisor.ts`; module-hoisted role sets & `WeakMap` tag caching in `team-rules.ts` / `team-generator.ts`.
+## Key Defect Remediations
+- **`DEF-M12-01` (`High`)**: Sorted `rollbackToBackup()` writes in `src/services/storage-migration.ts` by ascending byte length, skipped unchanged keys, and restricted Step 3 keys against backup/prototype keys so small roster/profile keys always recover ahead of large `QuotaExceededError`-prone artifact writes (`storage-migration.test.ts` + Journey 22).
+- **`DEF-M12-02` (`Medium`)**: Added `aria-label="Factor in ~8% Cashback"` in `src/components/PullBudgetCard.tsx` after accessibility tree audits detected an empty accessible name on the checkbox.
 
 ## Checkpoints
-- [x] M11.0: Performance Readiness Audit, Baseline & Bottleneck Register
-- [x] M11.1: Device-Profile Budgets & Expanded CI / Benchmark Gates
-- [x] M11.2: Derived SSOT Core Projections & Entry Preload Decoupling
-- [x] M11.3: Feature & Subtab Lazy Loading (`TeamGeneratorView`, `AbyssSubtabSection`, `Navbar` Prefetch)
-- [x] M11.4: React Render Memoization, Debounced Budget Writes & Encyclopedia Isolation
-- [x] M11.5: Raw-String Storage Caching, $O(1)$ Lookups & Bounded PMF / View LRU Caches
-- [x] M11.6: Compact `SOLVE_THEATER` Worker Payloads & Pull Advisor Offload Evaluation
-- [x] M11.7: O(N) Linearization (`good-parser`, `pull-advisor`, `team-rules`, `abyss-solver`)
-- [x] M11.8: Post-Solve CLS Fix, Progressive Batching & Multi-Browser Constrained Verification
-- [x] M11.9: Independent Reviews, Final Budget Gates, Closure Reports & Full `verify:all`
+- [x] M12.0: Readiness Audit, CI/Hosting Isolation Check & Baseline Gap Register (`GAP-01`–`GAP-10`)
+- [x] M12.1: Test Strategy, Deterministic Fixtures (`FIXTURE_ACCOUNT_A/B`, `128c/256w/1500a` large pool, malformed/v99, GOOD/Enka) & Safe Test Helpers
+- [x] M12.2: Account, Session Continuity, Multi-Tab `rawStringReadCache` & `ErrorBoundary` Chunk Retry (`21-session-navigation-continuity.spec.ts`)
+- [x] M12.3: GOOD JSON Import/Export, Atomic Quota Rollback (`DEF-M12-01`), Armory Transfer & Enka Proxy Fallback (`22-good-import-and-equipment-sync.spec.ts`)
+- [x] M12.4: Character Calibration, Best Teams Quick Swap Member/Weapon & Theater/Abyss Endgame Consistency (`23-team-and-endgame-workflows.spec.ts`)
+- [x] M12.5: Artifact Stop Math, 1,500-Artifact Pool, Encyclopedia Retry & Pull Advisor 5★/4★ Markov + Cashback (`DEF-M12-02`) (`24-artifact-stop-and-pull-workflows.spec.ts`)
+- [x] M12.6: `BrokenWorker` / 15s `HangingWorker` Fallbacks, Enka 429/503/Offline-Online & Cross-Feature Continuity (`25-cross-feature-and-worker-recovery.spec.ts`)
+- [x] M12.7: Account A/B Conflict Gate, Quota Restore Rollback, `Undo Previous Restore`, Enka Abort on Demo Switch, `ResetScope` & Redacted Diagnostics (`26-account-isolation-and-lifecycle.spec.ts`)
+- [x] M12.8: Mobile Workflow (`>=44px` touch, 0 overflow), Keyboard/Escape Traversal, 3-Cycle Session Stability & Edge Smoke (`27-mobile-keyboard-and-long-session.spec.ts`)
+- [x] M12.9: Independent `code-reviewer` + `test-engineer` Reviews, Full Verification (`292/292` journey runs + `856/856` unit tests + budgets) & Closure Docs

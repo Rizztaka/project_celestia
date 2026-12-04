@@ -189,3 +189,17 @@
   - Scope: Eliminated post-solve `TeamGeneratorView` footer CLS with skeleton placeholders + `TeamsSkeleton` `min-h-[960px]`; added progressive card batching; resolved all independent `code-reviewer` and `performance-optimizer` findings; promoted M11.9 bundle hard gates (`scripts/check-bundle-size.mjs`) and published [ADR-011](../docs/decisions/0011-m11-performance-architecture-and-ssot-projections.md), baseline/final/completion reports, and M12 handoff.
   - Verify: `pnpm run verify:all`.
 
+# Task List: M12 — End-to-End Verification (M12.0 – M12.9)
+
+- [x] Task 12.0 – 12.1: Readiness Audit, Deterministic Fixtures & Isolated Helpers (`M12.0`, `M12.1`)
+  - Scope: Completed read-only M12.0 audit (`e1a6ce5`), verified Vercel/production separation & `quality-gate.yml`, created deterministic fixtures (`FIXTURE_ACCOUNT_A/B`, `createLargeAccountFixture()` 128c/256w/1,500a, malformed/v99, GOOD & Enka payloads) in `e2e/fixtures/account-fixtures.ts` and tightened `e2e/fixtures/test-helpers.ts`.
+  - Verify: `pnpm run lint`, `pnpm run typecheck`.
+
+- [x] Task 12.2 – 12.5: Core Functional & Data Integrity E2E Journeys (`M12.2` – `M12.5`, `DEF-M12-01`, `DEF-M12-02`)
+  - Scope: Added specs `21`–`24` covering session restart, `rawStringReadCache`, `ErrorBoundary` chunk retry, GOOD import/quota rollback (`DEF-M12-01` fixed in `src/services/storage-migration.ts`), Armory weapon transfer, Enka 503 fallback, Quick Swap member & weapon persistence, Theater borrow/pin/act swap, Abyss custom cycle, Artifact Stop math & 1,500-artifact inventory, and Pull Advisor 5★/4★ Markov + Cashback (`DEF-M12-02` fixed in `src/components/PullBudgetCard.tsx`).
+  - Verify: `src/services/storage-migration.test.ts` (12/12), `e2e/journeys/21`–`24` across 4 browsers.
+
+- [x] Task 12.6 – 12.9: Cross-Feature Recovery, Lifecycle Privacy, Mobile/Keyboard, Review & Closure (`M12.6` – `M12.9`)
+  - Scope: Added specs `25`–`27` covering worker crash/timeout fallbacks, Enka 429/503/offline retry, Account A/B conflict/rollback/undo, in-flight Enka Demo abort, `ResetScope` + `Select All` Undo, UID-redacted Diagnostics, mobile workflow (`>=44px`), keyboard Escape/focus restoration, 3-cycle session stability, and Edge `158.0.4370.45` smoke; resolved all independent `code-reviewer` and `test-engineer` findings; published M12 reports and M13 handoff.
+  - Verify: `pnpm test` (`64/64` files, `856/856`), `pnpm run audit:data`, `pnpm run verify:ssot`, `pnpm run check:budget`, `pnpm run test:e2e` (`292/292` journey runs across 4 browsers + Chromium perf `8/8`), Edge smoke.
+

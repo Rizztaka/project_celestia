@@ -1,38 +1,36 @@
-# Project Celestia — Current Handoff (Post-M11 Closure)
+# Project Celestia — Current Handoff (Post-M12 Closure)
 
-- **Date:** 2026-12-02
+- **Date:** 2026-12-04
 - **Active Branch:** `master`
 - **Active Game Version Baseline:** `7.2` (`src/data/game-version.ts`)
-- **Completed Milestones:** M0 – M11 (M11.0 – M11.9)
-- **Next Milestone:** **M12 — End-to-End Verification**
+- **Completed Milestones:** M0 – M12 (M12.0 – M12.9)
+- **Next Milestone:** **M13 — Team-Aware Artifact Optimizer (`M13.1 – M13.8`)**
 
 ---
 
-## 1. What M11 Completed (Keeping M9 & M10 Guarantees Intact)
+## 1. What M12 Completed (Keeping M9, M10 & M11 Guarantees Intact)
 
-1. **Performance Budgets & Transitive CI Gates (`M11.1`, `M11.9`)**:
-   - Formalized Desktop/Mobile Constrained device budgets in [performance-budgets.md](../architecture/performance-budgets.md), added scaling benchmarks across Small/Medium/Large/Extreme fixtures in `src/engines/solvers.benchmark.test.ts`, and upgraded `scripts/check-bundle-size.mjs` to enforce landing (`<= 860 KB raw / <= 220 KB gz`), worker (`<= 480 KB raw / <= 105 KB gz`), SSOT projection, and static-import isolation ceilings.
-2. **Derived SSOT Projections & Lazy Feature Splitting (`M11.2`, `M11.3`)**:
-   - Generated deterministic lightweight combat projections (`src/data/characters-core.ts`, `src/data/character-constellation-summaries.ts`, `src/data/weapons-core.ts`) via `scripts/sync-core-datasets.mjs` with Axis 7 parity checks (`scripts/audit-game-data.mjs`, `src/data/data-integrity.test.ts`), while hydrating full `CharacterDetailModal` prose/talents/refinements lazily.
-   - Decoupled `src/data/abyss-cycle-ids.ts`, extracted `src/engines/team-swap-helper.ts` & `src/engines/abyss-swap.ts`, and lazy-loaded `AbyssSubtabSection.tsx` inside `EndgameView.tsx` using shared `createRetryableLazy.tsx`, reducing Default `/` Landing transfer to `831.85 KB raw / 194.29 KB gz` and Worker transitive chunks to `452.03 KB raw / 99.40 KB gz`.
-3. **Render Stability, Bounded Caches & O(N) Algorithms (`M11.4` – `M11.7`)**:
-   - Implemented raw-string keyed `storage.ts` read caching with recursive deep-clone isolation and `storageRevision` tracking, namespace-pinned debounced `savePullBudget`, `BoundedLruCache` + `canonicalDigest` (`src/services/bounded-cache.ts`) across gacha PMFs (`gacha-4star.ts`, `gacha-math.ts`) and all 5 analytical views, compact `EligibleCharacterOverride` `SOLVE_THEATER` payloads, explicit `ownedWeapons` forwarding in `solveAbyssDualTeams`, and $O(N)$ rewrites in `good-parser.ts` (`6.84 ms` for 3,000 artifacts) & `pull-advisor.ts` (`15.20 ms` Large banner ROI).
-4. **Mobile CLS & Multi-Browser Verification (`M11.8`, `M11.9`)**:
-   - Eliminated post-solve `TeamGeneratorView` footer layout jumps (`CLS 0.0205` Desktop / `0.0097` Pixel 5 Slow 4G + 4× CPU), verified `LCP` `988 ms` / `1,108 ms`, progressive rAF card batching, `0.0 MB` 5-cycle heap delta, zero overflow at `320px`/`393px`, and full `e2e/performance.spec.ts` compliance across Desktop Chromium, Desktop Firefox, Mobile Chromium (Pixel 5), and Mobile WebKit (iPhone 13).
+1. **Deterministic Verification Suite & Fixture Isolation (`M12.0`, `M12.1`)**:
+   - Authored synthetic account fixtures (`FIXTURE_ACCOUNT_A` UID `800000111`, `FIXTURE_ACCOUNT_B` UID `800000222`, `createLargeAccountFixture()` 128c/256w/1,500 valid artifacts, `createMalformedAccountStorage()`, GOOD & Enka mock payloads) and strict console/pageerror collectors in [e2e/fixtures/account-fixtures.ts](../../e2e/fixtures/account-fixtures.ts) and [e2e/fixtures/test-helpers.ts](../../e2e/fixtures/test-helpers.ts).
+2. **End-to-End Journeys & Failure Recovery (`M12.2` – `M12.8`)**:
+   - Added Playwright specs `21`–`27` verifying `E2E-01`–`E2E-14`: reload & context restart continuity, `rawStringReadCache` cross-tab invalidation, `ErrorBoundary` lazy chunk retry, GOOD diff/import/export/>10 MiB/quota rollback, Armory atomic weapon transfer, Enka 429/503 proxy/offline/manual-edit preservation, Quick Swap member & weapon persistence, Theater borrow/pin/act swap, Abyss custom sandbox persistence, Artifact Stop 5-Slot Editor/Quick Estimator/1,500-artifact pool/Encyclopedia retry, Pull Advisor 5★/4★ Markov/Cashback/banner filtering, `BrokenWorker` & 15s `HangingWorker` fallback recovery, Account A/B UID conflict gate, quota rollback & `Undo Previous Restore`, `ResetScope` + `Select All` Undo, UID-redacted Diagnostics, mobile workflow (`>=44px`), keyboard/Escape focus traversal, and 3-cycle long-session stability.
+3. **Production Defect Resolutions & Independent Reviews (`M12.3`, `M12.5`, `M12.9`)**:
+   - **`DEF-M12-01` (`High`):** Hardened `rollbackToBackup()` in [src/services/storage-migration.ts](../../src/services/storage-migration.ts) to filter snapshot keys safely, skip unchanged payloads (`localStorage.getItem(key) === value`), and restore entries in ascending payload byte length so small roster/profile keys recover before large artifact writes hit `QuotaExceededError`.
+   - **`DEF-M12-02` (`Medium`):** Added `aria-label="Factor in ~8% Cashback"` in [src/components/PullBudgetCard.tsx](../../src/components/PullBudgetCard.tsx) after accessibility tree audits detected an empty accessible name when `<InfoTooltip>` shared the wrapping `<label>`.
+   - Independent `code-reviewer` and `test-engineer` subagent reviews completed with all Critical and Required findings fixed; `292 / 292` E2E journey tests passed across `Desktop Chromium`, `Desktop Firefox`, `Mobile Chromium (Pixel 5)`, and `Mobile WebKit (iPhone 13)`, plus `Microsoft Edge 158.0.4370.45` smoke, `856 / 856` Vitest unit/integration tests, 7-axis data audit, and M11 bundle budgets (`832.09 KB raw / 194.36 KB gz` landing; `452.22 KB raw / 99.46 KB gz` worker).
 
 ---
 
 ## 2. Verification & Architecture References
 
-- **Architecture & ADR**: [ADR-011](../decisions/0011-m11-performance-architecture-and-ssot-projections.md) · [performance-budgets.md](../architecture/performance-budgets.md)
-- **M11 Reports**: [m11-baseline-report.md](../reports/m11-baseline-report.md) · [m11-final-performance-report.md](../reports/m11-final-performance-report.md) · [m11-completion-report.md](../reports/m11-completion-report.md)
-- **M9/M10 Invariants Preserved**: `src/services/recommendation-reliability.ts` remains completely untouched ([ADR-009](../decisions/0004-m9-data-trust-and-recommendation-reliability.md)); synchronous profile/weapon commits, fail-closed migrations, and worker timeouts/cooldowns remain active.
+- **M12 Closure Reports**: [m12-readiness-report.md](../reports/m12-readiness-report.md) · [m12-defect-register.md](../reports/m12-defect-register.md) · [m12-test-evidence.md](../reports/m12-test-evidence.md) · [m12-completion-report.md](../reports/m12-completion-report.md)
+- **Prior Milestones Preserved**: `src/services/recommendation-reliability.ts` untouched ([ADR-009](../decisions/0004-m9-data-trust-and-recommendation-reliability.md)), M10 storage/worker recovery ([reliability-architecture.md](../architecture/reliability-architecture.md)), M11 SSOT projections & bundle gates ([ADR-011](../decisions/0011-m11-performance-architecture-and-ssot-projections.md)).
 - **Quality Gate**: `pnpm run verify:all` (`lint`, `typecheck`, `test`, `audit:data`, `verify:ssot`, `build`, `check:budget`, `test:e2e`).
 
 ---
 
-## 3. Next Up: M12 — End-to-End Verification
+## 3. Next Up: M13 — Team-Aware Artifact Optimizer (`M13.1 – M13.8`)
 
-Proceed strictly in roadmap order (`M12 → M13.1–M13.8 → M14`):
-1. Execute full user journeys end-to-end across isolated storage fixtures, desktop and mobile browsers, failure recovery flows, and account data controls.
-2. Confirm zero unresolved critical data-loss, reliability, accessibility, or performance regressions prior to beginning **M13 — Team-Aware Artifact Optimizer**.
+Proceed strictly in roadmap order (`M13.1–M13.8 → M14`):
+1. Implement M13 under [ADR-010](../decisions/0010-team-aware-artifact-optimizer-scope.md) using **Balanced** as the default optimization objective.
+2. Keep M9 reliability contracts (`recommendation-reliability.ts`), M10 rollback/recovery guarantees, M11 bundle/worker budgets, and the `21`–`27` E2E verification suite green on every M13 sub-phase.

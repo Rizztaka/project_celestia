@@ -66,7 +66,7 @@ function categorizeChunk(file) {
   if (file.startsWith('index-')) return 'entry';
   if (file.startsWith('vendor-')) return 'vendor';
   if (file.includes('Modal-') || file.startsWith('LazyCharacterDetailModal-')) return 'modals';
-  if (file.endsWith('.js') && file.includes('View-')) return 'views';
+  if (file.endsWith('.js') && (file.includes('View-') || file.startsWith('team-optimizer-view-'))) return 'views';
   if (file.startsWith('solver-worker-')) return 'worker';
   if (
     file.startsWith('genshin-') ||
@@ -95,7 +95,9 @@ function categorizeChunk(file) {
     file.startsWith('artifact-probability-') ||
     file.startsWith('artifact-validator-') ||
     file.startsWith('endgame-helper-') ||
-    file.startsWith('gacha-')
+    file.startsWith('gacha-') ||
+    file.startsWith('m13-team-optimizer-') ||
+    file.startsWith('joint-artifact-optimizer-')
   ) {
     return 'engines';
   }

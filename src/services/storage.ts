@@ -1,4 +1,4 @@
-import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
+import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState, SavedTeamPreset } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
 import {
   createDefaultCustomSandboxCycle,
@@ -23,6 +23,7 @@ import {
   validateProfilesMap,
   validatePullBudgetRecord,
   validateRosterArray,
+  validateSavedTeamsArray,
   validateWeaponsArray,
   type StorageReadResult,
 } from './storage-schemas';
@@ -46,9 +47,10 @@ const UID_KEY = 'celestia_v2_active_uid';
 const PULL_BUDGET_KEY = 'celestia_v2_pull_budget';
 const ABYSS_CYCLE_ID_KEY = 'celestia_v2_abyss_cycle_id';
 const CUSTOM_ABYSS_KEY = 'celestia_v2_custom_abyss';
+const SAVED_TEAMS_KEY = 'celestia_v2_saved_teams';
 const DEMO_MODE_KEY = 'celestia_v2_demo_mode';
 
-// Dedicated namespace keys for Demo Mode (complete isolation across all 8 account domains)
+// Dedicated namespace keys for Demo Mode (complete isolation across all 9 account domains)
 const DEMO_ROSTER_KEY = 'celestia_v2_demo_roster';
 const DEMO_PROFILES_KEY = 'celestia_v2_demo_profiles';
 const DEMO_WEAPONS_KEY = 'celestia_v2_demo_weapons';
@@ -57,6 +59,7 @@ const DEMO_UID_KEY = 'celestia_v2_demo_uid';
 const DEMO_PULL_BUDGET_KEY = 'celestia_v2_demo_pull_budget';
 const DEMO_ABYSS_CYCLE_ID_KEY = 'celestia_v2_demo_abyss_cycle_id';
 const DEMO_CUSTOM_ABYSS_KEY = 'celestia_v2_demo_custom_abyss';
+const DEMO_SAVED_TEAMS_KEY = 'celestia_v2_demo_saved_teams';
 
 export type StorageErrorCode =
   | 'STORAGE_UNAVAILABLE'
@@ -438,6 +441,7 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
         localStorage.removeItem(DEMO_PULL_BUDGET_KEY);
         localStorage.removeItem(DEMO_ABYSS_CYCLE_ID_KEY);
         localStorage.removeItem(DEMO_CUSTOM_ABYSS_KEY);
+        localStorage.removeItem(DEMO_SAVED_TEAMS_KEY);
         finalizeReset([
           DEMO_ROSTER_KEY,
           DEMO_PROFILES_KEY,
@@ -447,6 +451,7 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
           DEMO_PULL_BUDGET_KEY,
           DEMO_ABYSS_CYCLE_ID_KEY,
           DEMO_CUSTOM_ABYSS_KEY,
+          DEMO_SAVED_TEAMS_KEY,
         ]);
       } else {
         localStorage.removeItem(ROSTER_KEY);
@@ -457,10 +462,12 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
         localStorage.removeItem(PULL_BUDGET_KEY);
         localStorage.removeItem(ABYSS_CYCLE_ID_KEY);
         localStorage.removeItem(CUSTOM_ABYSS_KEY);
+        localStorage.removeItem(SAVED_TEAMS_KEY);
         localStorage.removeItem('celestia_last_backup_meta');
         localStorage.removeItem('celestia_backup_pre_restore');
         localStorage.removeItem('celestia_backup_v1');
         localStorage.removeItem('celestia_backup_pre_good_import');
+        localStorage.removeItem('celestia_backup_pre_optimizer_apply');
         finalizeReset([
           ROSTER_KEY,
           PROFILES_KEY,
@@ -470,6 +477,7 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
           PULL_BUDGET_KEY,
           ABYSS_CYCLE_ID_KEY,
           CUSTOM_ABYSS_KEY,
+          SAVED_TEAMS_KEY,
         ]);
       }
       return true;
@@ -484,6 +492,7 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
     localStorage.removeItem(PULL_BUDGET_KEY);
     localStorage.removeItem(ABYSS_CYCLE_ID_KEY);
     localStorage.removeItem(CUSTOM_ABYSS_KEY);
+    localStorage.removeItem(SAVED_TEAMS_KEY);
     localStorage.setItem(DEMO_MODE_KEY, 'false');
 
     // Clean up all demo namespace records & snapshot metadata
@@ -495,10 +504,12 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
     localStorage.removeItem(DEMO_PULL_BUDGET_KEY);
     localStorage.removeItem(DEMO_ABYSS_CYCLE_ID_KEY);
     localStorage.removeItem(DEMO_CUSTOM_ABYSS_KEY);
+    localStorage.removeItem(DEMO_SAVED_TEAMS_KEY);
     localStorage.removeItem('celestia_last_backup_meta');
     localStorage.removeItem('celestia_backup_pre_restore');
     localStorage.removeItem('celestia_backup_v1');
     localStorage.removeItem('celestia_backup_pre_good_import');
+    localStorage.removeItem('celestia_backup_pre_optimizer_apply');
     rawStringReadCache.clear();
     storageRevision += 1;
     clearLastStorageError();
@@ -977,6 +988,38 @@ export function saveCustomAbyss(cycle: AbyssCycleConfig): boolean {
   } catch (e: any) {
     recordStorageError('write', activeKey(CUSTOM_ABYSS_KEY, DEMO_CUSTOM_ABYSS_KEY), e, 'Failed to save custom abyss');
     console.error('Failed to save custom abyss to localStorage:', e);
+    return false;
+  }
+}
+
+export function getSavedTeams(): SavedTeamPreset[] {
+  if (typeof localStorage === 'undefined') return [];
+  const key = activeKey(SAVED_TEAMS_KEY, DEMO_SAVED_TEAMS_KEY);
+  return readCachedJsonKey<SavedTeamPreset[]>(
+    key,
+    () => [],
+    (p) => validateSavedTeamsArray(p),
+    'storage-saved-teams',
+    'Malformed saved teams JSON in localStorage',
+  ).data;
+}
+
+export function saveTeams(teams: SavedTeamPreset[]): boolean {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    const key = activeKey(SAVED_TEAMS_KEY, DEMO_SAVED_TEAMS_KEY);
+    const validated = validateSavedTeamsArray(teams);
+    if (!validated.valid) {
+      recordStorageError('write', key, null, 'Invalid saved teams payload rejected');
+      return false;
+    }
+    localStorage.setItem(key, JSON.stringify(validated.value));
+    rawStringReadCache.delete(key);
+    storageRevision += 1;
+    clearLastStorageError();
+    return true;
+  } catch (e: any) {
+    recordStorageError('write', activeKey(SAVED_TEAMS_KEY, DEMO_SAVED_TEAMS_KEY), e, 'Failed to save teams');
     return false;
   }
 }

@@ -992,5 +992,16 @@ export interface DataProvenance {
   verifiedFields?: string[]; // Exact fields verified (e.g. ['featuredCharacters', 'weaponBanner', 'dates'])
 }
 
+export interface SavedTeamPreset {
+  id: string;
+  name: string;
+  characterIds: string[];
+  objective?: 'balanced' | 'max_damage' | 'comfortable' | 'resin_efficiency';
+  scenarioId?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+
 
 

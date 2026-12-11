@@ -1,4 +1,4 @@
-import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
+import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState, SavedTeamPreset } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
 import { DEFAULT_ACTIVE_ABYSS_CYCLE_ID } from '../data/abyss-cycle-ids';
 import { CANONICAL_CHARACTER_IDS } from '../data/character-ids';
@@ -13,6 +13,7 @@ import {
   getSavedUid,
   getSavedAbyssCycleId,
   getSavedCustomAbyss,
+  getSavedTeams,
   getAuthenticAccountSummary,
   isDemoModeEnabled,
   saveRoster,
@@ -23,6 +24,7 @@ import {
   saveUid,
   saveAbyssCycleId,
   saveCustomAbyss,
+  saveTeams,
   setDemoModeEnabled,
   createSafetySnapshot,
   rollbackToBackup,
@@ -43,6 +45,7 @@ export interface CelestiaBackupData {
   pullBudget: PullBudgetState;
   abyssCycleId?: string;
   customAbyssConfig?: AbyssCycleConfig | null;
+  savedTeams?: SavedTeamPreset[];
   demoMode: boolean;
 }
 
@@ -113,6 +116,7 @@ export function exportAccountBackup(): CelestiaBackupData {
     pullBudget: getSavedPullBudget(),
     abyssCycleId: getSavedAbyssCycleId(),
     customAbyssConfig: getSavedCustomAbyss(),
+    savedTeams: getSavedTeams(),
     demoMode: isDemoModeEnabled(),
   };
 
@@ -497,6 +501,9 @@ export function validateBackupData(data: unknown): ValidationResult {
       errors.push('Abyss cycle ID must be a valid non-empty string.');
     }
   }
+  if (payload.savedTeams !== undefined && payload.savedTeams !== null && !Array.isArray(payload.savedTeams)) {
+    errors.push('savedTeams must be an array when present.');
+  }
 
   if (errors.length > 0) {
     return { valid: false, errors };
@@ -589,6 +596,10 @@ export function importAccountBackup(
     } else if (typeof localStorage !== 'undefined') {
       const abyssKey = isDemoModeEnabled() ? 'celestia_v2_demo_custom_abyss' : 'celestia_v2_custom_abyss';
       localStorage.removeItem(abyssKey);
+    }
+
+    if (Array.isArray(normalized.savedTeams)) {
+      results.push(saveTeams(normalized.savedTeams));
     }
 
     if (results.some((res) => res === false)) {

@@ -108,6 +108,8 @@ export function executeSolverWorkerTask(
   throw new Error(`Unknown worker task type: ${type}`);
 }
 
+const activeControllers = new Map<number, AbortController>();
+
 /**
  * Production Web Worker `MessageEvent` handler.
  * Exported so tests invoke the exact production message handler without duplicating
@@ -133,6 +135,61 @@ export function handleSolverWorkerMessage(
   }
 
   if (type === 'CANCEL') {
+    activeControllers.get(id)?.abort();
+    return;
+  }
+
+  if (type === 'EVALUATE_TEAM_BUILD' || type === 'OPTIMIZE_TEAM_ARTIFACTS') {
+    const controller = new AbortController();
+    activeControllers.set(id, controller);
+    void (async () => {
+      try {
+        const mod = await import('../engines/joint-artifact-optimizer');
+        const request =
+          (payload ?? {}) as unknown as import('../types/team-optimizer').TeamOptimizationRequest;
+        const result =
+          type === 'EVALUATE_TEAM_BUILD'
+            ? await mod.evaluateTeamBuildSnapshot(request)
+            : await mod.optimizeTeamArtifacts(request, {
+                signal: controller.signal,
+                onProgress: (progress) => {
+                  if (!controller.signal.aborted) {
+                    postResponse({
+                      id,
+                      type: 'PROGRESS',
+                      ...(inputVersion !== undefined ? { inputVersion } : {}),
+                      progress,
+                    });
+                  }
+                },
+              });
+        if (controller.signal.aborted) {
+          postResponse({
+            id,
+            type,
+            ...(inputVersion !== undefined ? { inputVersion } : {}),
+            error: 'Worker request cancelled',
+          });
+          return;
+        }
+        postResponse({
+          id,
+          type,
+          ...(inputVersion !== undefined ? { inputVersion } : {}),
+          result,
+        });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        postResponse({
+          id,
+          type,
+          ...(inputVersion !== undefined ? { inputVersion } : {}),
+          error: message,
+        });
+      } finally {
+        activeControllers.delete(id);
+      }
+    })();
     return;
   }
 

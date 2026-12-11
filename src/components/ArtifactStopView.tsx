@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect, useDeferredValue, useId, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useRef, useEffect, useDeferredValue, useId, useCallback } from 'react';
 import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import type {
   Character,
@@ -38,6 +38,10 @@ import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
+
+const LazyTeamOptimizerView = lazy(() =>
+  import('./TeamOptimizerView').then((m) => ({ default: m.TeamOptimizerView })),
+);
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 import {
   analyzeArtifactBuild,
@@ -342,8 +346,8 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
   // Character detail modal state
   const [modalCharacter, setModalCharacter] = useState<Character | null>(null);
 
-  // Sub-tab Navigation: Optimizer vs Master Encyclopedia
-  const [mainTab, setMainTab] = useState<'optimizer' | 'encyclopedia'>('optimizer');
+  // Sub-tab Navigation: Optimizer vs Master Encyclopedia vs Team Artifact Optimizer
+  const [mainTab, setMainTab] = useState<'optimizer' | 'encyclopedia' | 'team_optimizer'>('optimizer');
   const [encyclopediaSearch, setEncyclopediaSearch] = useState<string>('');
   const deferredEncyclopediaSearch = useDeferredValue(encyclopediaSearch);
   const [artifactsMaster, setArtifactsMaster] = useState<ArtifactSetMaster[]>([]);
@@ -475,7 +479,11 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
   const charConfig = useMemo(() => getCharacterStatWeights(char.id), [char.id]);
 
   const isDemoEnabled = isDemoModeEnabled();
-  const savedUserArtifacts = useMemo(() => getSavedArtifacts(), []);
+  const [artifactRefreshVersion, setArtifactRefreshVersion] = useState(0);
+  const savedUserArtifacts = useMemo(
+    () => (artifactRefreshVersion >= 0 ? getSavedArtifacts() : []),
+    [artifactRefreshVersion],
+  );
   const needsDemoArtifacts =
     savedUserArtifacts.length === 0 && isDemoEnabled;
   const [demoArtifacts, setDemoArtifacts] = useState<any[]>([]);
@@ -608,7 +616,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
       <div
         role="tablist"
         aria-label="Artifact Tool Sections"
-        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 bg-[#121420] border border-[#24293d] rounded-2xl max-w-2xl shadow-sm"
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 bg-[#121420] border border-[#24293d] rounded-2xl max-w-4xl shadow-sm"
       >
         <button
           id="artifact-tab-optimizer"
@@ -625,6 +633,22 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
         >
           <PieChart className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span className="truncate">Resin &amp; Roll Optimizer ({COMBAT_SET_NAMES.length} Combat Sets)</span>
+        </button>
+        <button
+          id="artifact-tab-team-optimizer"
+          type="button"
+          role="tab"
+          aria-selected={mainTab === 'team_optimizer'}
+          aria-controls="artifact-panel-team-optimizer"
+          onClick={() => setMainTab('team_optimizer')}
+          className={`flex-1 min-h-[44px] py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
+            mainTab === 'team_optimizer'
+              ? 'bg-[#d4af37] text-[#0a0b0e] shadow-md'
+              : 'text-zinc-200 hover:text-white hover:bg-[#1a1e2e]'
+          }`}
+        >
+          <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Team Artifact Optimizer (4-Char)</span>
         </button>
         <button
           id="artifact-tab-encyclopedia"
@@ -1674,6 +1698,34 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* SUB-TAB 3: TEAM-AWARE 4-CHARACTER ARTIFACT OPTIMIZER */}
+      {mainTab === 'team_optimizer' && (
+        <div
+          id="artifact-panel-team-optimizer"
+          role="tabpanel"
+          aria-labelledby="artifact-tab-team-optimizer"
+        >
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="bg-[#121420] border border-[#24293d] rounded-2xl p-8 text-center text-xs text-zinc-300"
+              >
+                Loading Team Artifact Optimizer…
+              </div>
+            }
+          >
+            <LazyTeamOptimizerView
+              evaluatedAt={evaluatedAt}
+              onArtifactsApplied={() => {
+                clearArtifactAnalysisCache();
+                setArtifactRefreshVersion((v) => v + 1);
+              }}
+            />
+          </Suspense>
         </div>
       )}
 

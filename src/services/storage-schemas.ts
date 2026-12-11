@@ -1,5 +1,5 @@
 import type { AppError } from '../types/errors';
-import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState } from '../types/genshin';
+import type { OwnedCharacterProfile, OwnedWeapon, PullBudgetState, SavedTeamPreset } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
 import {
   createDefaultCustomSandboxCycle,
@@ -69,6 +69,9 @@ export const STORAGE_SCHEMA_CATALOG: readonly StorageKeySchemaSpec[] = [
   { key: 'celestia_backup_v1', namespace: 'meta', description: 'Pre-migration v1 snapshot', reconstructable: false },
   { key: 'celestia_backup_pre_restore', namespace: 'meta', description: 'Pre-restore rollback snapshot', reconstructable: false },
   { key: 'celestia_backup_pre_good_import', namespace: 'meta', description: 'Pre-GOOD-import rollback snapshot', reconstructable: false },
+  { key: 'celestia_v2_saved_teams', namespace: 'authentic', description: 'Saved 4-character Team Optimizer presets', reconstructable: true },
+  { key: 'celestia_v2_demo_saved_teams', namespace: 'demo', description: 'Demo saved 4-character Team Optimizer presets', reconstructable: true },
+  { key: 'celestia_backup_pre_optimizer_apply', namespace: 'meta', description: 'Pre-Team-Optimizer apply rollback snapshot', reconstructable: false },
 ];
 
 function isFiniteInRange(value: unknown, min: number, max: number): value is number {
@@ -329,20 +332,35 @@ export function validateArtifactsArray(
       continue;
     }
     if (typeof art.id === 'string' && art.id.trim()) {
-      if (seenIds.has(art.id.trim())) {
+      const trimmedId = art.id.trim();
+      if (FORBIDDEN_RECORD_KEYS.has(trimmedId)) {
+        quarantinedCount++;
+        issues.push(`Forbidden artifact ID quarantined at index ${idx}`);
+        continue;
+      }
+      if (seenIds.has(trimmedId)) {
         quarantinedCount++;
         issues.push(`Duplicate artifact ID deduplicated: ${art.id}`);
         continue;
       }
-      seenIds.add(art.id.trim());
+      seenIds.add(trimmedId);
     }
+
+    const sanitizedLocation =
+      typeof art.location === 'string' && !FORBIDDEN_RECORD_KEYS.has(art.location.trim())
+        ? art.location.trim()
+        : undefined;
 
     const normalized: Record<string, unknown> = {
       ...art,
       setKey,
       ...(slotKey ? { slotKey } : {}),
       ...(mainStatKey ? { mainStatKey } : {}),
+      ...(sanitizedLocation !== undefined ? { location: sanitizedLocation } : {}),
     };
+    if (typeof art.location === 'string' && sanitizedLocation === undefined) {
+      delete normalized.location;
+    }
     if (art.rarity !== undefined) {
       normalized.rarity = clampInteger(art.rarity, 1, 5, 5);
     }
@@ -511,4 +529,68 @@ export function inspectJsonStorageKey<T>(
       }),
     };
   }
+}
+
+const VALID_TEAM_OBJECTIVES = new Set([
+  'balanced',
+  'max_damage',
+  'er_comfort',
+  'low_investment',
+]);
+
+export function validateSavedTeamsArray(raw: unknown): ValidationOutcome<SavedTeamPreset[]> {
+  if (!Array.isArray(raw)) {
+    return {
+      valid: false,
+      value: [],
+      quarantinedCount: 0,
+      issues: ['Saved teams payload must be an array.'],
+    };
+  }
+  const clean: SavedTeamPreset[] = [];
+  let quarantinedCount = 0;
+  const issues: string[] = [];
+  const seenIds = new Set<string>();
+
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      quarantinedCount++;
+      continue;
+    }
+    const rec = item as Record<string, unknown>;
+    const id = typeof rec.id === 'string' ? rec.id.trim() : '';
+    const name = typeof rec.name === 'string' ? rec.name.trim() : '';
+    const chars = Array.isArray(rec.characterIds)
+      ? rec.characterIds.filter(
+          (c): c is string => typeof c === 'string' && c.length > 0 && !FORBIDDEN_RECORD_KEYS.has(c),
+        )
+      : [];
+
+    const hasUniqueTeam = chars.length === 4 && new Set(chars).size === 4;
+    const rawObjective = typeof rec.objective === 'string' ? rec.objective.trim() : undefined;
+    const hasValidObjective = rawObjective === undefined || VALID_TEAM_OBJECTIVES.has(rawObjective);
+
+    if (!id || FORBIDDEN_RECORD_KEYS.has(id) || seenIds.has(id) || !name || !hasUniqueTeam || !hasValidObjective) {
+      quarantinedCount++;
+      issues.push(`Quarantined invalid saved team preset "${id || 'unnamed'}".`);
+      continue;
+    }
+    seenIds.add(id);
+    clean.push({
+      id,
+      name: name.slice(0, 64),
+      characterIds: chars,
+      updatedAt: typeof rec.updatedAt === 'string' ? rec.updatedAt : new Date(0).toISOString(),
+      ...(rawObjective
+        ? { objective: rawObjective as SavedTeamPreset['objective'] }
+        : {}),
+    });
+  }
+
+  return {
+    valid: true,
+    value: clean,
+    quarantinedCount,
+    issues,
+  };
 }

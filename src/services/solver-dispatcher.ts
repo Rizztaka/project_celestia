@@ -14,9 +14,10 @@ import { CANONICAL_CHARACTER_IDS } from '../data/character-ids';
 import type { TheaterScheduleResult } from '../engines/theater-solver';
 import type { EligibleCharacterOverride } from '../workers/solver-worker';
 
-export interface SolverDispatchOptions {
+export interface SolverDispatchOptions<TProgress = unknown> {
   signal?: AbortSignal;
   timeoutMs?: number;
+  onProgress?: (progress: TProgress) => void;
 }
 
 export interface SolverWorkerHealth {
@@ -60,6 +61,7 @@ const pendingCallbacks = new Map<
     inputVersion: number;
     timer: ReturnType<typeof setTimeout>;
     cleanupAbort?: () => void;
+    onProgress?: (progress: any) => void;
     resolve: (val: any) => void;
     reject: (err: any) => void;
   }
@@ -139,9 +141,22 @@ function getWorker(): Worker | null {
         if (!msg || typeof msg !== 'object' || typeof msg.id !== 'number') {
           return;
         }
-        const { id, result, error } = msg as { id: number; result?: unknown; error?: string };
+        const { id, type: msgType, result, error, progress } = msg as {
+          id: number;
+          type?: string;
+          result?: unknown;
+          error?: string;
+          progress?: unknown;
+        };
         const cb = pendingCallbacks.get(id);
         if (!cb) return;
+
+        if (msgType === 'PROGRESS') {
+          if (cb.inputVersion >= (latestVersionByType.get(cb.type) ?? 0)) {
+            cb.onProgress?.(progress);
+          }
+          return;
+        }
 
         clearTimeout(cb.timer);
         cb.cleanupAbort?.();
@@ -173,11 +188,11 @@ function getWorker(): Worker | null {
   return workerInstance;
 }
 
-function runWorkerTask<T>(
+function runWorkerTask<T, TProgress = unknown>(
   type: string,
   payload: Record<string, unknown>,
   inputVersion: number,
-  options?: SolverDispatchOptions
+  options?: SolverDispatchOptions<TProgress>
 ): Promise<T> {
   if (options?.signal?.aborted) {
     return Promise.reject(createCancelledError());
@@ -221,6 +236,7 @@ function runWorkerTask<T>(
       inputVersion,
       timer,
       cleanupAbort,
+      onProgress: options?.onProgress,
       resolve,
       reject,
     });
@@ -236,11 +252,11 @@ function runWorkerTask<T>(
   });
 }
 
-async function runWithWorkerAndFallback<T>(
+async function runWithWorkerAndFallback<T, TProgress = unknown>(
   type: string,
   payload: Record<string, unknown>,
   fallbackFn: () => Promise<T>,
-  options?: SolverDispatchOptions
+  options?: SolverDispatchOptions<TProgress>
 ): Promise<T> {
   if (options?.signal?.aborted) {
     throw createCancelledError();
@@ -250,7 +266,7 @@ async function runWithWorkerAndFallback<T>(
   latestVersionByType.set(type, inputVersion);
 
   try {
-    return await runWorkerTask<T>(type, payload, inputVersion, options);
+    return await runWorkerTask<T, TProgress>(type, payload, inputVersion, options);
   } catch (err) {
     if (options?.signal?.aborted || isCancellationError(err)) {
       throw createCancelledError();
@@ -367,5 +383,45 @@ export async function dispatchAutoDraftTheater(
       );
     },
     options
+  );
+}
+
+export async function dispatchEvaluateTeamBuild(
+  request: import('../types/team-optimizer').TeamOptimizationRequest,
+  options?: SolverDispatchOptions,
+): Promise<import('../types/team-optimizer').TeamBuildEvaluationResponse> {
+  const resolvedContext = withResolvedExecutionContext(request.executionContext);
+  const fullReq = { ...request, executionContext: resolvedContext };
+  return runWithWorkerAndFallback(
+    'EVALUATE_TEAM_BUILD',
+    fullReq as unknown as Record<string, unknown>,
+    async () => {
+      const { evaluateTeamBuildSnapshot } = await import('../engines/joint-artifact-optimizer');
+      return evaluateTeamBuildSnapshot(fullReq);
+    },
+    { timeoutMs: 25000, ...options },
+  );
+}
+
+export async function dispatchOptimizeTeamArtifacts(
+  request: import('../types/team-optimizer').TeamOptimizationRequest,
+  options?: SolverDispatchOptions<import('../engines/joint-artifact-optimizer').JointOptimizationProgress>,
+): Promise<import('../types/team-optimizer').TeamOptimizationResponse> {
+  const resolvedContext = withResolvedExecutionContext(request.executionContext);
+  const fullReq = { ...request, executionContext: resolvedContext };
+  return runWithWorkerAndFallback<
+    import('../types/team-optimizer').TeamOptimizationResponse,
+    import('../engines/joint-artifact-optimizer').JointOptimizationProgress
+  >(
+    'OPTIMIZE_TEAM_ARTIFACTS',
+    fullReq as unknown as Record<string, unknown>,
+    async () => {
+      const { optimizeTeamArtifacts } = await import('../engines/joint-artifact-optimizer');
+      return optimizeTeamArtifacts(fullReq, {
+        signal: options?.signal,
+        onProgress: options?.onProgress,
+      });
+    },
+    { timeoutMs: 45000, ...options },
   );
 }

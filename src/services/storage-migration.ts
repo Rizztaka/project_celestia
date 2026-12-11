@@ -13,6 +13,7 @@ export const KNOWN_STORAGE_KEYS = [
   'celestia_v2_pull_budget',
   'celestia_v2_abyss_cycle_id',
   'celestia_v2_custom_abyss',
+  'celestia_v2_saved_teams',
   'celestia_v2_demo_mode',
   'celestia_v2_demo_roster',
   'celestia_v2_demo_profiles',
@@ -22,6 +23,7 @@ export const KNOWN_STORAGE_KEYS = [
   'celestia_v2_demo_pull_budget',
   'celestia_v2_demo_abyss_cycle_id',
   'celestia_v2_demo_custom_abyss',
+  'celestia_v2_demo_saved_teams',
   'celestia_last_backup_meta',
 ] as const;
 

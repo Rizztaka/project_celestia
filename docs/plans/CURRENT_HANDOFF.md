@@ -1,36 +1,31 @@
-# Project Celestia — Current Handoff (Post-M12 Closure)
+# Project Celestia — Current Handoff (Post-M13 Closure)
 
-- **Date:** 2026-12-04
+- **Date:** 2026-12-09
 - **Active Branch:** `master`
 - **Active Game Version Baseline:** `7.2` (`src/data/game-version.ts`)
-- **Completed Milestones:** M0 – M12 (M12.0 – M12.9)
-- **Next Milestone:** **M13 — Team-Aware Artifact Optimizer (`M13.1 – M13.8`)**
+- **Completed Milestones:** M0 – M13 (`M13.0 – M13.11`)
+- **Next Milestone:** **M14 — Product Polish and Controlled Beta**
 
 ---
 
-## 1. What M12 Completed (Keeping M9, M10 & M11 Guarantees Intact)
+## 1. What M13 Completed (Keeping M9, M10, M11 & M12 Guarantees Intact)
 
-1. **Deterministic Verification Suite & Fixture Isolation (`M12.0`, `M12.1`)**:
-   - Authored synthetic account fixtures (`FIXTURE_ACCOUNT_A` UID `800000111`, `FIXTURE_ACCOUNT_B` UID `800000222`, `createLargeAccountFixture()` 128c/256w/1,500 valid artifacts, `createMalformedAccountStorage()`, GOOD & Enka mock payloads) and strict console/pageerror collectors in [e2e/fixtures/account-fixtures.ts](../../e2e/fixtures/account-fixtures.ts) and [e2e/fixtures/test-helpers.ts](../../e2e/fixtures/test-helpers.ts).
-2. **End-to-End Journeys & Failure Recovery (`M12.2` – `M12.8`)**:
-   - Added Playwright specs `21`–`27` verifying `E2E-01`–`E2E-14`: reload & context restart continuity, `rawStringReadCache` cross-tab invalidation, `ErrorBoundary` lazy chunk retry, GOOD diff/import/export/>10 MiB/quota rollback, Armory atomic weapon transfer, Enka 429/503 proxy/offline/manual-edit preservation, Quick Swap member & weapon persistence, Theater borrow/pin/act swap, Abyss custom sandbox persistence, Artifact Stop 5-Slot Editor/Quick Estimator/1,500-artifact pool/Encyclopedia retry, Pull Advisor 5★/4★ Markov/Cashback/banner filtering, `BrokenWorker` & 15s `HangingWorker` fallback recovery, Account A/B UID conflict gate, quota rollback & `Undo Previous Restore`, `ResetScope` + `Select All` Undo, UID-redacted Diagnostics, mobile workflow (`>=44px`), keyboard/Escape focus traversal, and 3-cycle long-session stability.
-3. **Production Defect Resolutions & Independent Reviews (`M12.3`, `M12.5`, `M12.9`)**:
-   - **`DEF-M12-01` (`High`):** Hardened `rollbackToBackup()` in [src/services/storage-migration.ts](../../src/services/storage-migration.ts) to filter snapshot keys safely, skip unchanged payloads (`localStorage.getItem(key) === value`), and restore entries in ascending payload byte length so small roster/profile keys recover before large artifact writes hit `QuotaExceededError`.
-   - **`DEF-M12-02` (`Medium`):** Added `aria-label="Factor in ~8% Cashback"` in [src/components/PullBudgetCard.tsx](../../src/components/PullBudgetCard.tsx) after accessibility tree audits detected an empty accessible name when `<InfoTooltip>` shared the wrapping `<label>`.
-   - Independent `code-reviewer` and `test-engineer` subagent reviews completed with all Critical and Required findings fixed; `292 / 292` E2E journey tests passed across `Desktop Chromium`, `Desktop Firefox`, `Mobile Chromium (Pixel 5)`, and `Mobile WebKit (iPhone 13)`, plus `Microsoft Edge 158.0.4370.45` smoke, `856 / 856` Vitest unit/integration tests, 7-axis data audit, and M11 bundle budgets (`832.09 KB raw / 194.36 KB gz` landing; `452.22 KB raw / 99.46 KB gz` worker).
-
----
-
-## 2. Verification & Architecture References
-
-- **M12 Closure Reports**: [m12-readiness-report.md](../reports/m12-readiness-report.md) · [m12-defect-register.md](../reports/m12-defect-register.md) · [m12-test-evidence.md](../reports/m12-test-evidence.md) · [m12-completion-report.md](../reports/m12-completion-report.md)
-- **Prior Milestones Preserved**: `src/services/recommendation-reliability.ts` untouched ([ADR-009](../decisions/0004-m9-data-trust-and-recommendation-reliability.md)), M10 storage/worker recovery ([reliability-architecture.md](../architecture/reliability-architecture.md)), M11 SSOT projections & bundle gates ([ADR-011](../decisions/0011-m11-performance-architecture-and-ssot-projections.md)).
-- **Quality Gate**: `pnpm run verify:all` (`lint`, `typecheck`, `test`, `audit:data`, `verify:ssot`, `build`, `check:budget`, `test:e2e`).
+1. **Architecture & Build Resolution (`M13.1`, `M13.2`)**:
+   - Authored [ADR-012](../decisions/0012-m13-team-optimizer-architecture.md) and [src/types/team-optimizer.ts](../../src/types/team-optimizer.ts) plus `SavedTeamPreset` ([src/types/genshin.ts](../../src/types/genshin.ts)).
+   - Implemented Lv.1–90 character & weapon stat curves ([src/data/stat-curves.ts](../../src/data/stat-curves.ts)), deterministic FNV-1a + occurrence artifact indexing (`instanceId`, $O(1)$ set key normalization, validator quarantine) ([src/engines/artifact-inventory.ts](../../src/engines/artifact-inventory.ts)), and 4-character build snapshot resolver ([src/engines/character-build-resolver.ts](../../src/engines/character-build-resolver.ts)).
+2. **Mechanical Effects, Combat Formulas, Energy & GCSim Adapter (`M13.3`, `M13.4`)**:
+   - Built structured `MECHANICAL_EFFECTS_REGISTRY` and `MECHANICAL_COVERAGE_MATRIX` ([src/data/mechanical-effects.ts](../../src/data/mechanical-effects.ts)), lazy talent multiplier extractor ([src/data/talent-action-map.ts](../../src/data/talent-action-map.ts)), and deduplicating effect resolver ([src/engines/mechanical-effects-resolver.ts](../../src/engines/mechanical-effects-resolver.ts)) enforcing Chevreuse exclusivity, Nightsoul/Moonsign gates, constellations, and honest reporting of unmodeled kits.
+   - Built exact DEF/RES/CRIT/EM/reaction math ([src/data/combat-formulas.ts](../../src/data/combat-formulas.ts)), particle-flow ER evaluator ([src/engines/team-energy-evaluator.ts](../../src/engines/team-energy-evaluator.ts)), fast compiled combat evaluator ([src/engines/team-combat-evaluator.ts](../../src/engines/team-combat-evaluator.ts)), and GCSim export adapter ([src/services/gcsim-adapter.ts](../../src/services/gcsim-adapter.ts)).
+3. **Dynamic Stat Targets, Joint Search, Multi-Objective Scoring & Resin ROI (`M13.5`–`M13.8`)**:
+   - Implemented dynamic team stat targets distinguishing sheet vs. combat-buffed states (`Minimum`, `Optimal`, `Diminishing Return`) ([src/engines/team-stat-targets.ts](../../src/engines/team-stat-targets.ts)).
+   - Implemented multi-objective Pareto slot pruning ([src/engines/artifact-candidate-generator.ts](../../src/engines/artifact-candidate-generator.ts)), **Balanced** default scoring ($S_B = 0.55D + 0.25R + 0.15B + 0.05A$) + 3 additional modes with hard ER/uniqueness gates ([src/engines/optimization-objectives.ts](../../src/engines/optimization-objectives.ts)), and async joint search (`exhaustive` / `beam_coordinate`) ([src/engines/joint-artifact-optimizer.ts](../../src/engines/joint-artifact-optimizer.ts)) offloaded dynamically in [src/workers/solver-worker.ts](../../src/workers/solver-worker.ts) & [src/services/solver-dispatcher.ts](../../src/services/solver-dispatcher.ts).
+   - Implemented team-wide Resin ROI, shared domain synergies, Strongbox/Elixir/Dust guidance, and stop-farming thresholds ([src/engines/team-resin-roi.ts](../../src/engines/team-resin-roi.ts)).
+4. **Persistence, Lazy UI, Verification & Independent Review (`M13.9`–`M13.11`)**:
+   - Added saved teams storage (`celestia_v2_saved_teams`, `celestia_v2_demo_saved_teams`, `celestia_backup_pre_optimizer_apply`) across `storage-schemas.ts`, `storage.ts`, `storage-migration.ts`, and `backup.ts`; created atomic apply/rollback client ([src/services/team-optimizer-client.ts](../../src/services/team-optimizer-client.ts)); mounted lazy `TeamOptimizerView` inside `ArtifactStopView.tsx` preserving hook order and M11 bundle budgets.
+   - Published [m13-accuracy-and-sim-report.md](../reports/m13-accuracy-and-sim-report.md), [m13-performance-report.md](../reports/m13-performance-report.md), [m13-mechanical-coverage.md](../reports/m13-mechanical-coverage.md), [m13-defect-register.md](../reports/m13-defect-register.md), [m13-test-evidence.md](../reports/m13-test-evidence.md), and [m13-completion-report.md](../reports/m13-completion-report.md).
 
 ---
 
-## 3. Next Up: M13 — Team-Aware Artifact Optimizer (`M13.1 – M13.8`)
+## 2. Next Up: M14 — Product Polish and Controlled Beta
 
-Proceed strictly in roadmap order (`M13.1–M13.8 → M14`):
-1. Implement M13 under [ADR-010](../decisions/0010-team-aware-artifact-optimizer-scope.md) using **Balanced** as the default optimization objective.
-2. Keep M9 reliability contracts (`recommendation-reliability.ts`), M10 rollback/recovery guarantees, M11 bundle/worker budgets, and the `21`–`27` E2E verification suite green on every M13 sub-phase.
+Proceed to **M14 — Product Polish and Controlled Beta** in [ROADMAP.md](../ROADMAP.md) while keeping `pnpm run verify:all` (`lint`, `typecheck`, `test`, `audit:data`, `verify:ssot`, `build`, `check:budget`, `test:e2e`) green.

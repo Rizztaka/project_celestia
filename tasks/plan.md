@@ -1,22 +1,31 @@
-# Implementation Plan: M12 — End-to-End Verification (M12.0 – M12.9)
+# Implementation Plan: M13 — Team-Aware Artifact Optimizer (M13.0 – M13.11)
 
-> Prior milestone plans (`M10 — Reliability, Account Safety and Recovery`, `M11 — Performance and Responsiveness`) completed and archived in [docs/reports/m10-completion-report.md](docs/reports/m10-completion-report.md) and [docs/reports/m11-completion-report.md](docs/reports/m11-completion-report.md).
+> Prior milestone plans (`M10`, `M11`, `M12`) completed and archived in [docs/reports/m10-completion-report.md](../docs/reports/m10-completion-report.md), [docs/reports/m11-completion-report.md](../docs/reports/m11-completion-report.md), and [docs/reports/m12-completion-report.md](../docs/reports/m12-completion-report.md).
+> Full bite-sized implementation plan: [docs/superpowers/plans/2026-12-05-m13-team-aware-artifact-optimizer.md](../docs/superpowers/plans/2026-12-05-m13-team-aware-artifact-optimizer.md).
+> M13.0 Readiness Audit: [docs/reports/m13-readiness-report.md](../docs/reports/m13-readiness-report.md).
 
 ## Overview
-Verify Project Celestia end-to-end across realistic user journeys (`E2E-01`–`E2E-14`), desktop/mobile browser matrices (`Desktop Chromium`, `Desktop Firefox`, `Mobile Chromium (Pixel 5)`, `Mobile WebKit (iPhone 13)`, `Microsoft Edge 158.0.4370.45`), isolated synthetic fixtures, failure injection (quota, corrupt schema, network 429/503/offline, worker crash/timeout, chunk retry), and account lifecycle controls while keeping M9 (`recommendation-reliability.ts`), M10, and M11 guarantees intact.
+Build Project Celestia's modular, provenance-aware **Team-Aware Artifact Optimizer** (`M13.1`–`M13.11`) evaluating and jointly optimizing artifacts across four-character teams with **Balanced** ($S_B = 0.55D + 0.25R + 0.15B + 0.05A$ gated by hard energy/rotation/mechanical feasibility) as the default objective, dynamic team-dependent stat targets, particle-flow ER evaluation, resin-ROI stop-farming advice, and safe advisory-first UX while preserving M9 reliability (`recommendation-reliability.ts`), M10 atomic rollback & worker recovery, M11 bundle/worker budgets, and M12 E2E guarantees.
 
-## Key Defect Remediations
-- **`DEF-M12-01` (`High`)**: Sorted `rollbackToBackup()` writes in `src/services/storage-migration.ts` by ascending byte length, skipped unchanged keys, and restricted Step 3 keys against backup/prototype keys so small roster/profile keys always recover ahead of large `QuotaExceededError`-prone artifact writes (`storage-migration.test.ts` + Journey 22).
-- **`DEF-M12-02` (`Medium`)**: Added `aria-label="Factor in ~8% Cashback"` in `src/components/PullBudgetCard.tsx` after accessibility tree audits detected an empty accessible name on the checkbox.
+## Architecture Decisions
+- **Reuse M5/M7/M9/M10/M11 Foundations**: Reuse `artifact-validator.ts`, extracted pure PMF/Strongbox/Elixir/Dust math (`artifact-drop-math.ts` shared with `artifact-probability.ts`), `combat-mechanics.ts` (`calculateEffectiveResMultiplier`), `team-rules.ts`, `rotation-synthesizer.ts`, `engine-reliability.ts`, `solver-worker.ts`, and `solver-dispatcher.ts` without breaking existing M5/M7 views.
+- **Strict Prose vs. Structured Mechanics Separation**: Build a typed `MechanicalEffect` registry (`M13.3`) and Lv.1–90 stat curves (`M13.2`); never fabricate numerical values from talent/weapon prose; surface unsupported mechanics and incomplete Enka/profile builds (`dataCompleteness`) as `qualified` / non-actionable via M9 contracts (`unattestedLocalDependencies`).
+- **Decoupled GCSim Validation Adapter**: Because `gcsim.wasm` is not in the codebase, run fast deterministic TS combat evaluation in `solver-worker.ts` and provide `gcsim-adapter.ts` for config export and golden-scenario validation (`M13.4` + `M13.10`).
+- **M11 Budget & Async Worker Protection**: Lazy-load `TeamOptimizerView` inside `ArtifactStopView` (keeping `TeamGeneratorView.tsx` untouched), load M13 engines in `solver-worker.ts` exclusively via dynamic `await import(...)` + `vite.config.ts` manual chunks (preserving the `<= 480 KB` static worker transitive graph), and support async `CANCEL` + `PROGRESS` streaming across `EVALUATE_TEAM_BUILD` and `OPTIMIZE_TEAM_ARTIFACTS`.
+- **Atomic Persistence & Backup Parity**: Register `celestia_v2_saved_teams`, `celestia_v2_demo_teams`, and `celestia_backup_pre_optimizer_apply` across `storage-schemas.ts`, `storage.ts`, `storage-migration.ts`, and `backup.ts`.
 
 ## Checkpoints
-- [x] M12.0: Readiness Audit, CI/Hosting Isolation Check & Baseline Gap Register (`GAP-01`–`GAP-10`)
-- [x] M12.1: Test Strategy, Deterministic Fixtures (`FIXTURE_ACCOUNT_A/B`, `128c/256w/1500a` large pool, malformed/v99, GOOD/Enka) & Safe Test Helpers
-- [x] M12.2: Account, Session Continuity, Multi-Tab `rawStringReadCache` & `ErrorBoundary` Chunk Retry (`21-session-navigation-continuity.spec.ts`)
-- [x] M12.3: GOOD JSON Import/Export, Atomic Quota Rollback (`DEF-M12-01`), Armory Transfer & Enka Proxy Fallback (`22-good-import-and-equipment-sync.spec.ts`)
-- [x] M12.4: Character Calibration, Best Teams Quick Swap Member/Weapon & Theater/Abyss Endgame Consistency (`23-team-and-endgame-workflows.spec.ts`)
-- [x] M12.5: Artifact Stop Math, 1,500-Artifact Pool, Encyclopedia Retry & Pull Advisor 5★/4★ Markov + Cashback (`DEF-M12-02`) (`24-artifact-stop-and-pull-workflows.spec.ts`)
-- [x] M12.6: `BrokenWorker` / 15s `HangingWorker` Fallbacks, Enka 429/503/Offline-Online & Cross-Feature Continuity (`25-cross-feature-and-worker-recovery.spec.ts`)
-- [x] M12.7: Account A/B Conflict Gate, Quota Restore Rollback, `Undo Previous Restore`, Enka Abort on Demo Switch, `ResetScope` & Redacted Diagnostics (`26-account-isolation-and-lifecycle.spec.ts`)
-- [x] M12.8: Mobile Workflow (`>=44px` touch, 0 overflow), Keyboard/Escape Traversal, 3-Cycle Session Stability & Edge Smoke (`27-mobile-keyboard-and-long-session.spec.ts`)
-- [x] M12.9: Independent `code-reviewer` + `test-engineer` Reviews, Full Verification (`292/292` journey runs + `856/856` unit tests + budgets) & Closure Docs
+- [x] M13.0: Readiness Audit, Gap Analysis & Initial Risk Register (`docs/reports/m13-readiness-report.md`)
+- [x] M13.1: Optimization Domain Model, I/O Contracts & `ADR-012` (**Mandatory Approval Gate before M13.2**)
+- [x] M13.2: Lv.1–90 Stat Curves, Deterministic Artifact Indexing & Four-Character Build Resolver
+- [x] M13.3: Structured Mechanical Effects Registry, Stacking Rules & Talent-Action Mapper
+- [x] M13.4: Verified Combat Formulas, Particle-Flow Energy Evaluator, Timeline Evaluator & GCSim Adapter
+- [x] M13.5: Team-Optimized Dynamic Stat Targets (`Min` / `Optimal` / `Diminishing Return`)
+- [x] M13.6 – M13.7: Pareto Candidate Generator, 4 Objectives (`Balanced` Default) & Joint Worker Optimizer
+- [x] M13.8: Team-Wide Resin ROI, Shared Domain Efficiency & Stop-Farming Advisor
+- [x] M13.9: Saved Team Presets, Stage Cache, Safe Review/Apply Modal & Accessible Optimizer UI
+- [x] M13.10: Golden Scenarios, Simulation Comparison, Large-Inventory Benchmarks & E2E Journey `28`
+- [x] M13.11: Defect Closure, Independent Review, `verify:all` Gate & M13 Closure Report
+
+## Risks & Mitigations
+See [docs/reports/m13-readiness-report.md](../docs/reports/m13-readiness-report.md) Section 8 (`R-01`–`R-10`) and [docs/superpowers/plans/2026-12-05-m13-team-aware-artifact-optimizer.md](../docs/superpowers/plans/2026-12-05-m13-team-aware-artifact-optimizer.md) `Review Focus`.

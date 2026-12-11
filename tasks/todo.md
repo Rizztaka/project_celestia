@@ -203,3 +203,49 @@
   - Scope: Added specs `25`–`27` covering worker crash/timeout fallbacks, Enka 429/503/offline retry, Account A/B conflict/rollback/undo, in-flight Enka Demo abort, `ResetScope` + `Select All` Undo, UID-redacted Diagnostics, mobile workflow (`>=44px`), keyboard Escape/focus restoration, 3-cycle session stability, and Edge `158.0.4370.45` smoke; resolved all independent `code-reviewer` and `test-engineer` findings; published M12 reports and M13 handoff.
   - Verify: `pnpm test` (`64/64` files, `856/856`), `pnpm run audit:data`, `pnpm run verify:ssot`, `pnpm run check:budget`, `pnpm run test:e2e` (`292/292` journey runs across 4 browsers + Chromium perf `8/8`), Edge smoke.
 
+
+# Task List: M13 — Team-Aware Artifact Optimizer (M13.0 – M13.11)
+
+- [x] Task 13.0: Readiness Audit & Existing System Assessment (`M13.0`)
+  - Acceptance: Inspected post-M12 baseline (`6bda71c`), audited artifact/team/combat/simulation systems, verified `typecheck` & `audit:data`, and authored `docs/reports/m13-readiness-report.md`.
+  - Verify: `pnpm run typecheck`, `node scripts/audit-game-data.mjs`
+
+- [x] Task 13.1: Optimization Domain Model, Contracts & ADR-012 Gate (`M13.1`)
+  - Acceptance: `src/types/team-optimizer.ts`, `SavedTeamPreset` (`src/types/genshin.ts`), `src/types/team-optimizer.test.ts`, and `docs/decisions/0012-m13-team-optimizer-architecture.md` approved before M13.2 begins.
+  - Verify: `pnpm vitest run src/types/team-optimizer.test.ts`, `pnpm run typecheck`
+
+- [x] Task 13.2: Character & Team Build Resolver (`M13.2`)
+  - Acceptance: `src/data/stat-curves.ts`, `src/engines/artifact-inventory.ts` (deterministic `instanceId`s), and `src/engines/character-build-resolver.ts` resolve Lv.1–90 builds without double-counting and detect slot/weapon/duplicate conflicts.
+  - Verify: `pnpm vitest run src/data/stat-curves.test.ts src/engines/artifact-inventory.test.ts src/engines/character-build-resolver.test.ts`
+
+- [x] Task 13.3: Mechanical Effects Registry & Talent Action Map (`M13.3`)
+  - Acceptance: `src/data/mechanical-effects.ts`, `src/engines/mechanical-effects-resolver.ts`, and `src/data/talent-action-map.ts` encode structured effects with provenance, confidence, stacking, conditions, and explicit `MECHANICAL_COVERAGE_MATRIX`.
+  - Verify: `pnpm vitest run src/data/mechanical-effects.test.ts src/engines/mechanical-effects-resolver.test.ts src/data/talent-action-map.test.ts`
+
+- [x] Task 13.4: Team Combat Evaluator, Energy Flow & GCSim Adapter (`M13.4`)
+  - Acceptance: `src/data/combat-formulas.ts`, `src/engines/team-energy-evaluator.ts`, `src/engines/team-combat-evaluator.ts`, and `src/services/gcsim-adapter.ts` compute verified damage, DEF/RES, reaction ownership, buff snapshot/dynamic windows, particle-flow ER, and GCSim config parity.
+  - Verify: `pnpm vitest run src/data/combat-formulas.test.ts src/engines/team-energy-evaluator.test.ts src/engines/team-combat-evaluator.test.ts src/services/gcsim-adapter.test.ts`
+
+- [x] Task 13.5: Team-Optimized Dynamic Stat Targets (`M13.5`)
+  - Acceptance: `src/engines/team-stat-targets.ts` calculates dynamic `minimumRequirement`, `optimalTarget`, and `diminishingReturnPoint` reacting to teammate energy/ATK/EM/RES buffs while separating unbuffed vs combat-buffed stats.
+  - Verify: `pnpm vitest run src/engines/team-stat-targets.test.ts`
+
+- [x] Task 13.6 – 13.7: Joint Artifact Candidate Optimizer & 4 Objectives (`M13.6`, `M13.7`)
+  - Acceptance: `src/engines/artifact-candidate-generator.ts`, `src/engines/optimization-objectives.ts` (`Balanced` default $S_B$ + `Max Damage`, `Comfortable`, `Resin Efficiency`), and `src/engines/joint-artifact-optimizer.ts` wired into `solver-worker.ts` & `solver-dispatcher.ts` (`EVALUATE_TEAM_BUILD` + `OPTIMIZE_TEAM_ARTIFACTS` via dynamic `await import(...)`, async `CANCEL`/`PROGRESS`) with 0 artifact duplication, deterministic repeatability, and M9 reliability.
+  - Verify: `pnpm vitest run src/engines/artifact-candidate-generator.test.ts src/engines/optimization-objectives.test.ts src/engines/joint-artifact-optimizer.test.ts src/services/solver-dispatcher.test.ts`, `pnpm run build`, `pnpm run check:budget`
+
+- [x] Task 13.8: Team-Wide Resin ROI & Stop-Farming Advisor (`M13.8`)
+  - Acceptance: `src/engines/team-resin-roi.ts` reuses `calculateSlotUpgradeProbability` (`artifact-probability.ts`) and evaluates marginal team DPS per 1,000 Resin, shared domain synergies, Strongbox/Elixir/Dust alternatives, guaranteed upgrades, and stop-farming thresholds without presenting RNG expectations as guarantees.
+  - Verify: `pnpm vitest run src/engines/artifact-probability.test.ts src/engines/team-resin-roi.test.ts`, `pnpm run lint`
+
+- [x] Task 13.9: Optimizer UI, Saved Teams, Backup Parity & Safe Review/Apply UX (`M13.9`)
+  - Acceptance: Saved teams persistence (`storage.ts`, `storage-schemas.ts`, `storage-migration.ts`, `backup.ts`), `team-optimizer-client.ts`, and lazy `TeamOptimizerView.tsx` + `TeamOptimizerApplyModal.tsx` mounted in `ArtifactStopView.tsx` (preserving hook order and refreshing `savedUserArtifacts` + `clearArtifactAnalysisCache()` on apply) with M9 disclosure, beginner/advanced breakdowns, atomic rollback apply, and WCAG 2.2 AA compliance.
+  - Verify: `pnpm vitest run src/services/team-optimizer-client.test.ts src/services/storage-schemas.test.ts src/services/account-isolation.test.ts src/components/TeamOptimizerView.test.tsx src/components/ArtifactStopView.test.tsx`, `pnpm run build`, `pnpm run check:budget`
+
+- [x] Task 13.10: Golden Scenarios, Benchmarks & Playwright E2E Verification (`M13.10`)
+  - Acceptance: Golden test suite (`src/engines/team-optimizer-golden.test.ts`), accuracy report (`docs/reports/m13-accuracy-and-sim-report.md`), 40/400/1500/3000-artifact benchmarks (`solvers.benchmark.test.ts`), `e2e/journeys/28-team-artifact-optimizer.spec.ts`, and full `pnpm run verify:all` green.
+  - Verify: `pnpm run verify:all`
+
+- [x] Task 13.11: Final Integration, Independent Review & Closure (`M13.11`)
+  - Acceptance: All Critical/High defects resolved, independent `code-reviewer` + `test-engineer` sign-off, SSOT docs synced, and M13 Closure Report (`docs/reports/m13-completion-report.md`) published.
+  - Verify: `pnpm run verify:all`

@@ -36,14 +36,14 @@ test.describe('Journey 21: Session Continuity, Multi-Tab Storage & Browser Resta
     await page.getByRole('button', { name: 'Mark Yelan as owned' }).first().click();
     await expect(page.getByRole('button', { name: /My Roster \(12\)/i }).first()).toBeVisible();
 
-    // 1. Wait for load to settle before reload so WebKit does not abort active module fetches mid-flight
-    await page.waitForLoadState('load');
-    await page.reload({ waitUntil: 'load' });
+    // 1. Wait for lazy chunk prefetch fetches to settle before reload/close so WebKit does not abort active ES module fetches mid-flight
+    await page.waitForLoadState('networkidle');
+    await page.reload({ waitUntil: 'networkidle' });
     await expect(page.getByRole('button', { name: /My Roster \(12\)/i }).first()).toBeVisible();
     await expect(page.getByPlaceholder(/UID/i).first()).toHaveValue('800000111');
     await navigateToTab(page, /Pull Advisor/i);
     await expect(page.locator('input[type="number"]').first()).toHaveValue('24000');
-    await page.waitForLoadState('load');
+    await page.waitForLoadState('networkidle');
     errors.assertClean();
 
     // 2. Open a fresh tab (so Firefox context keeps an active window) then close the old tab before booting fresh app

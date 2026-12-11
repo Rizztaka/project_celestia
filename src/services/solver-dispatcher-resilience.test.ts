@@ -193,4 +193,73 @@ describe('M10.6 Solver Dispatcher Resilience, Cancellation & Recovery', () => {
 
     vi.doUnmock('../engines/abyss-solver');
   });
+
+  it('sends CANCEL to worker on mid-flight AbortSignal for dispatchOptimizeTeamArtifacts and enters cooldown on 2 consecutive crashes', async () => {
+    vi.resetModules();
+    const sentMessages: Array<{ id?: number; type: string }> = [];
+
+    class CrashAndCancelWorker {
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      onerror: ((err: unknown) => void) | null = null;
+      postMessage(msg: { id?: number; type: string }) {
+        sentMessages.push(msg);
+        if (msg.type === 'OPTIMIZE_TEAM_ARTIFACTS') {
+          // Wait until cancelled or crashed depending on test phase
+        }
+      }
+      terminate() {}
+    }
+
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('Worker', CrashAndCancelWorker);
+
+    const dispatcher = await import('./solver-dispatcher');
+    dispatcher.resetSolverWorkerForRecovery();
+
+    const controller = new AbortController();
+    const req = {
+      team: [
+        { characterId: 'Xiangling' },
+        { characterId: 'Xingqiu' },
+        { characterId: 'Bennett' },
+        { characterId: 'KaedeharaKazuha' },
+      ],
+      rawArtifacts: [],
+      profiles: {},
+      ownedWeapons: [],
+      executionContext: { evaluatedAt: '2026-11-23' },
+    };
+
+    const optPromise = dispatcher.dispatchOptimizeTeamArtifacts(req, { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await expect(optPromise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(sentMessages.some((m) => m.type === 'CANCEL')).toBe(true);
+
+    // Trigger 2 consecutive worker crashes to verify cooldown state & recovery
+    vi.resetModules();
+    class AlwaysCrashWorker {
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      onerror: ((err: unknown) => void) | null = null;
+      postMessage() {
+        queueMicrotask(() => {
+          this.onerror?.(new Error('Persistent worker crash'));
+        });
+      }
+      terminate() {}
+    }
+    vi.stubGlobal('Worker', AlwaysCrashWorker);
+    const d2 = await import('./solver-dispatcher');
+    d2.resetSolverWorkerForRecovery();
+    const spyErr = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await d2.dispatchEvaluateTeamBuild(req);
+    await d2.dispatchEvaluateTeamBuild(req);
+    expect(d2.getSolverWorkerHealth().mode).toBe('cooldown_fallback');
+
+    d2.resetSolverWorkerForRecovery();
+    expect(d2.getSolverWorkerHealth().mode).toBe('worker');
+    expect(d2.getSolverWorkerHealth().consecutiveFailures).toBe(0);
+    spyErr.mockRestore();
+  });
 });

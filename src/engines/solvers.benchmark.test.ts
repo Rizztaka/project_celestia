@@ -298,4 +298,81 @@ describe('Engine Solvers Performance & Mobile Throttle Profiling', () => {
     expect(extreme.diff.updatedArtifacts).toBe(2700);
     expect(extreme.ms).toBeLessThan(150);
   });
+
+  it('profiles M13 optimizeTeamArtifacts across 40, 400, 1500, and 3000 artifact inventories', async () => {
+    const { optimizeTeamArtifacts } = await import('./joint-artifact-optimizer');
+    const sets = ['EmblemOfSeveredFate', 'NoblesseOblige', 'ViridescentVenerer', 'GoldenTroupe'];
+    const slots: ArtifactSlot[] = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
+    const owners = ['Xiangling', 'Xingqiu', 'Bennett', 'RaidenShogun', 'Furina', 'Nahida', ''];
+
+    const makeValidBenchBag = (count: number): ArtifactPiece[] =>
+      Array.from({ length: count }, (_, idx) => {
+        const slotKey = slots[idx % slots.length];
+        const mainStatKey: StatKey =
+          slotKey === 'flower'
+            ? 'hp'
+            : slotKey === 'plume'
+              ? 'atk'
+              : slotKey === 'sands'
+                ? idx % 2 === 0
+                  ? 'enerRech_'
+                  : 'atk_'
+                : slotKey === 'goblet'
+                  ? 'pyro_dmg_'
+                  : 'critRate_';
+        return {
+          id: `m13_bench_${idx}`,
+          setKey: sets[idx % sets.length],
+          slotKey,
+          level: 20,
+          rarity: 5 as const,
+          mainStatKey,
+          location: owners[idx % owners.length],
+          substats: [
+            { key: (mainStatKey === 'critRate_' ? 'atk_' : 'critRate_') as StatKey, value: 7.0 },
+            { key: 'critDMG_' as StatKey, value: 14.0 },
+            { key: (mainStatKey === 'enerRech_' ? 'eleMas' : 'enerRech_') as StatKey, value: mainStatKey === 'enerRech_' ? 42 : 11.0 },
+            { key: 'hp_' as StatKey, value: 10.5 },
+          ],
+        };
+      });
+
+    const runBench = async (count: number) => {
+      const bag = makeValidBenchBag(count);
+      const t0 = performance.now();
+      const res = await optimizeTeamArtifacts({
+        team: [
+          { characterId: 'RaidenShogun', weaponOverride: { key: 'EngulfingLightning', name: 'Engulfing Lightning', level: 90, refinement: 1 } },
+          { characterId: 'Xiangling', weaponOverride: { key: 'TheCatch', name: '"The Catch"', level: 90, refinement: 5 } },
+          { characterId: 'Xingqiu', weaponOverride: { key: 'SacrificialSword', name: 'Sacrificial Sword', level: 90, refinement: 5 } },
+          { characterId: 'Bennett', weaponOverride: { key: 'AquilaFavonia', name: 'Aquila Favonia', level: 90, refinement: 1 } },
+        ],
+        rawArtifacts: bag,
+        config: { objective: 'balanced', maxCandidatesPerSlot: 5, timeBudgetMs: 1200 },
+      });
+      return { ms: performance.now() - t0, res };
+    };
+
+    const s40 = await runBench(40);
+    const s400 = await runBench(400);
+    const s1500 = await runBench(1500);
+    const s3000 = await runBench(3000);
+
+    console.info(
+      `[Benchmark] optimizeTeamArtifacts: 40a=${s40.ms.toFixed(1)}ms (${s40.res.searchMetadata.mode}) | 400a=${s400.ms.toFixed(1)}ms | 1500a=${s1500.ms.toFixed(1)}ms | 3000a=${s3000.ms.toFixed(1)}ms`
+    );
+
+    expect(s3000.ms).toBeLessThan(1500);
+    expect(s3000.res.searchMetadata.truncated).toBe(false);
+    expect(s3000.res.recommended.evaluation.practicalDps).toBeGreaterThan(0);
+
+    const assignedIds = new Set<string>();
+    for (const alloc of Object.values(s3000.res.recommended.allocations)) {
+      for (const p of Object.values(alloc.slots)) {
+        if (!p) continue;
+        expect(assignedIds.has(p.instanceId)).toBe(false);
+        assignedIds.add(p.instanceId);
+      }
+    }
+  });
 });

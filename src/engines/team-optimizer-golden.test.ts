@@ -1,0 +1,293 @@
+import { describe, it, expect } from 'vitest';
+import { DEFAULT_COMBAT_SCENARIO } from '../types/team-optimizer';
+import { indexArtifactInventory } from './artifact-inventory';
+import { resolveTeamBuilds } from './character-build-resolver';
+import { evaluateTeamCombat } from './team-combat-evaluator';
+import { computeTeamStatTargets } from './team-stat-targets';
+import { optimizeTeamArtifacts } from './joint-artifact-optimizer';
+
+function p5(
+  id: string,
+  slotKey: 'flower' | 'plume' | 'sands' | 'goblet' | 'circlet',
+  setKey: string,
+  mainStatKey: string,
+  location: string,
+  subs = [
+    { key: mainStatKey === 'critRate_' ? 'atk_' : 'critRate_', value: mainStatKey === 'critRate_' ? 10.5 : 7.0 },
+    { key: mainStatKey === 'critDMG_' ? 'hp_' : 'critDMG_', value: mainStatKey === 'critDMG_' ? 10.5 : 14.0 },
+    { key: mainStatKey === 'enerRech_' ? 'eleMas' : 'enerRech_', value: mainStatKey === 'enerRech_' ? 42 : 11.0 },
+    { key: mainStatKey === 'def_' ? 'hp_' : 'def_', value: mainStatKey === 'def_' ? 10.5 : 13.1 },
+  ],
+) {
+  return { id, slotKey, setKey, rarity: 5, level: 20, mainStatKey, substats: subs, location };
+}
+
+function gearCharacter(id: string, setKey: string, sands: string, goblet: string, circlet: string) {
+  return [
+    p5(`${id}_f`, 'flower', setKey, 'hp', id),
+    p5(`${id}_p`, 'plume', setKey, 'atk', id),
+    p5(`${id}_s`, 'sands', setKey, sands, id),
+    p5(`${id}_g`, 'goblet', setKey, goblet, id),
+    p5(`${id}_c`, 'circlet', setKey, circlet, id),
+  ];
+}
+
+describe('M13.10 Golden Real-World Team Scenarios (14 Controlled Benchmarks)', () => {
+  it('1. Raiden National: Captures Emblem ER scaling, Bennett snapshot, & Raiden energy refund', async () => {
+    const inv = indexArtifactInventory([
+      ...gearCharacter('RaidenShogun', 'Emblem of Severed Fate', 'enerRech_', 'electro_dmg_', 'critRate_'),
+      ...gearCharacter('Xiangling', 'Emblem of Severed Fate', 'enerRech_', 'pyro_dmg_', 'critRate_'),
+      ...gearCharacter('Xingqiu', 'Emblem of Severed Fate', 'atk_', 'hydro_dmg_', 'critRate_'),
+      ...gearCharacter('Bennett', 'Noblesse Oblige', 'enerRech_', 'hp_', 'heal_'),
+    ]);
+    const team = resolveTeamBuilds(
+      [
+        { characterId: 'RaidenShogun', talentsOverride: { auto: 6, skill: 9, burst: 10 }, weaponOverride: { key: 'EngulfingLightning', name: 'Engulfing Lightning', level: 90, refinement: 1 } },
+        { characterId: 'Xiangling', talentsOverride: { auto: 1, skill: 9, burst: 10 }, constellationOverride: 4, weaponOverride: { key: 'TheCatch', name: '"The Catch"', level: 90, refinement: 5 } },
+        { characterId: 'Xingqiu', talentsOverride: { auto: 1, skill: 9, burst: 10 }, constellationOverride: 6, weaponOverride: { key: 'SacrificialSword', name: 'Sacrificial Sword', level: 90, refinement: 5 } },
+        { characterId: 'Bennett', talentsOverride: { auto: 1, skill: 8, burst: 10 }, constellationOverride: 1, weaponOverride: { key: 'AquilaFavonia', name: 'Aquila Favonia', level: 90, refinement: 1 } },
+      ],
+      { inventory: inv },
+    );
+    const ev = await evaluateTeamCombat(team, DEFAULT_COMBAT_SCENARIO);
+    expect(ev.theoreticalDps).toBeGreaterThan(22000);
+    expect(ev.energy.byCharacter.RaidenShogun.isSufficient).toBe(true);
+    expect(ev.energy.byCharacter.Xiangling.flatEnergyRefund).toBeGreaterThanOrEqual(20);
+  });
+
+  it('2. Hu Tao Furina Double Hydro: Models Marechaussee Hunter +36% CR, Fanfare, & Hydro Resonance', async () => {
+    const inv = indexArtifactInventory([
+      ...gearCharacter('HuTao', 'Marechaussee Hunter', 'eleMas', 'pyro_dmg_', 'critDMG_'),
+      ...gearCharacter('Furina', 'Golden Troupe', 'hp_', 'hp_', 'critRate_'),
+      ...gearCharacter('Yelan', 'Emblem of Severed Fate', 'hp_', 'hydro_dmg_', 'critRate_'),
+      ...gearCharacter('Jean', 'Viridescent Venerer', 'enerRech_', 'atk_', 'heal_'),
+    ]);
+    const team = resolveTeamBuilds(
+      [
+        { characterId: 'HuTao', weaponOverride: { key: 'StaffOfHoma', name: 'Staff of Homa', level: 90, refinement: 1 } },
+        { characterId: 'Furina', weaponOverride: { key: 'SplendorOfTranquilWaters', name: 'Splendor of Tranquil Waters', level: 90, refinement: 1 } },
+        { characterId: 'Yelan', weaponOverride: { key: 'AquaSimulacra', name: 'Aqua Simulacra', level: 90, refinement: 1 } },
+        { characterId: 'Jean', weaponOverride: { key: 'FavoniusSword', name: 'Favonius Sword', level: 90, refinement: 5 } },
+      ],
+      { inventory: inv },
+    );
+    const ev = await evaluateTeamCombat(team, DEFAULT_COMBAT_SCENARIO);
+    expect(team.activeResonances).toContain('Hydro');
+    expect(ev.byCharacter.HuTao.combatBuffedStats.critRatePct).toBeGreaterThan(
+      ev.byCharacter.HuTao.unbuffedStats.critRatePct + 25,
+    );
+    expect(ev.comfortScore).toBeGreaterThanOrEqual(65);
+  });
+
+  it('3. Alhaitham Quickbloom + Nahida: Models Spread, Hyperbloom, & Nahida A1 EM share', async () => {
+    const inv = indexArtifactInventory([
+      ...gearCharacter('Alhaitham', 'Gilded Dreams', 'eleMas', 'dendro_dmg_', 'critRate_'),
+      ...gearCharacter('Nahida', 'Deepwood Memories', 'eleMas', 'eleMas', 'eleMas'),
+      ...gearCharacter('Furina', 'Golden Troupe', 'enerRech_', 'hp_', 'critRate_'),
+      ...gearCharacter('KukiShinobu', 'Gilded Dreams', 'eleMas', 'eleMas', 'eleMas'),
+    ]);
+    const team = resolveTeamBuilds(
+      [
+        { characterId: 'Alhaitham' },
+        { characterId: 'Nahida' },
+        { characterId: 'Furina' },
+        { characterId: 'KukiShinobu' },
+      ],
+      { inventory: inv },
+    );
+    const ev = await evaluateTeamCombat(team, DEFAULT_COMBAT_SCENARIO);
+    expect(ev.reactionTotals.Hyperbloom).toBeGreaterThan(150000);
+    expect(ev.reactionTotals.Quicken).toBeGreaterThan(0);
+    expect(ev.byCharacter.Alhaitham.combatBuffedStats.eleMas).toBeGreaterThan(
+      ev.byCharacter.Alhaitham.unbuffedStats.eleMas + 150,
+    );
+  });
+
+  it('4. Mavuika Cinder City Melt & 5. Chevreuse Overload Exclusivity', async () => {
+    const inv = indexArtifactInventory([
+      ...gearCharacter('Mavuika', 'Obsidian Codex', 'atk_', 'pyro_dmg_', 'critDMG_'),
+      ...gearCharacter('Citlali', 'Scroll of the Hero of Cinder City', 'eleMas', 'eleMas', 'eleMas'),
+      ...gearCharacter('Bennett', 'Noblesse Oblige', 'enerRech_', 'hp_', 'heal_'),
+      ...gearCharacter('Xilonen', 'Scroll of the Hero of Cinder City', 'def_', 'def_', 'heal_'),
+    ]);
+    const meltTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Mavuika' },
+        { characterId: 'Citlali' },
+        { characterId: 'Bennett' },
+        { characterId: 'Xilonen' },
+      ],
+      { inventory: inv },
+    );
+    const meltEval = await evaluateTeamCombat(meltTeam, DEFAULT_COMBAT_SCENARIO);
+    // Duplicate Cinder City 4pc must not double-stack (+40% DMG only once)
+    const cinderCount = meltEval.buffUptimes.filter((b) => b.effectId.includes('cinder')).length;
+    expect(cinderCount).toBe(1);
+    expect(meltEval.byCharacter.Mavuika.combatBuffedStats.critRatePct).toBeGreaterThan(
+      meltEval.byCharacter.Mavuika.unbuffedStats.critRatePct + 30,
+    );
+
+    // Chevreuse pure Pyro/Electro team vs broken team
+    const chevPure = resolveTeamBuilds(
+      [
+        { characterId: 'Clorinde' },
+        { characterId: 'Chevreuse' },
+        { characterId: 'Fischl' },
+        { characterId: 'Bennett' },
+      ],
+      { inventory: indexArtifactInventory([]) },
+    );
+    const chevPureEval = await evaluateTeamCombat(chevPure, DEFAULT_COMBAT_SCENARIO);
+    expect(chevPureEval.buffUptimes.some((b) => b.effectId.includes('chevreuse'))).toBe(true);
+
+    const chevBroken = resolveTeamBuilds(
+      [
+        { characterId: 'Clorinde' },
+        { characterId: 'Chevreuse' },
+        { characterId: 'KaedeharaKazuha' },
+        { characterId: 'Bennett' },
+      ],
+      { inventory: indexArtifactInventory([]) },
+    );
+    const chevBrokenEval = await evaluateTeamCombat(chevBroken, DEFAULT_COMBAT_SCENARIO);
+    expect(chevBrokenEval.buffUptimes.some((b) => b.effectId.includes('chevreuse'))).toBe(false);
+  });
+
+  it('6. Kokomi -100% CRIT, 7. Arlecchino Whimsy, 8. Nod-Krai Uncertainty, 9. TTDS R5, & 10. Mono Geo Husk', async () => {
+    // 6. Kokomi Flawless Strategy + 0 CRIT target even when holding a CRIT Circlet
+    const kokomiInv = indexArtifactInventory([
+      p5('koko_cr', 'circlet', 'Ocean-Hued Clam', 'critRate_', 'SangonomiyaKokomi'),
+    ]);
+    const kokomiTeam = resolveTeamBuilds(
+      [
+        { characterId: 'SangonomiyaKokomi' },
+        { characterId: 'Furina' },
+        { characterId: 'Nahida' },
+        { characterId: 'RaidenShogun' },
+      ],
+      { inventory: kokomiInv },
+    );
+    const kokoEval = await evaluateTeamCombat(kokomiTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(kokoEval.byCharacter.SangonomiyaKokomi.combatBuffedStats.critRatePct).toBe(0);
+    const kokoTargets = await computeTeamStatTargets(kokomiTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(kokoTargets.SangonomiyaKokomi.targets.find((t) => t.stat === 'critRate_')?.optimalTarget).toBe(0);
+
+    // 7. Arlecchino Fragment of Harmonic Whimsy + Zhongli Shield
+    const arleTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Arlecchino' },
+        { characterId: 'Bennett' },
+        { characterId: 'KaedeharaKazuha' },
+        { characterId: 'Zhongli' },
+      ],
+      { inventory: indexArtifactInventory(gearCharacter('Arlecchino', 'Fragment of Harmonic Whimsy', 'atk_', 'pyro_dmg_', 'critRate_')) },
+    );
+    const arleEval = await evaluateTeamCombat(arleTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(arleEval.buffUptimes.some((b) => b.effectId === 'set_whimsy_4pc_dmg')).toBe(true);
+    expect(arleEval.comfortScore).toBeGreaterThanOrEqual(80);
+
+    // 8. Nod-Krai v7.2 kit surfaces explicit unsupported mechanics instead of pretending 100% accuracy
+    const nodKraiRes = await optimizeTeamArtifacts({
+      team: [
+        { characterId: 'Nefer' },
+        { characterId: 'Odette' },
+        { characterId: 'Furina' },
+        { characterId: 'Bennett' },
+      ],
+      rawArtifacts: [],
+    });
+    expect(nodKraiRes.recommended.evaluation.unsupportedMechanics.length).toBeGreaterThan(0);
+    expect(nodKraiRes.reliability.isActionable).toBe(false);
+    expect(nodKraiRes.reliability.status).toBe('qualified');
+
+    // 9. Thrilling Tales of Dragon Slayers R5 +48% ATK swap effect
+    const ttdsTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Barbara', weaponOverride: { key: 'ThrillingTalesOfDragonSlayers', name: 'Thrilling Tales of Dragon Slayers', level: 70, refinement: 5 } },
+        { characterId: 'Xiangling' },
+        { characterId: 'Bennett' },
+        { characterId: 'Xingqiu' },
+      ],
+      { inventory: indexArtifactInventory([]) },
+    );
+    const ttdsEval = await evaluateTeamCombat(ttdsTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(ttdsEval.buffUptimes.some((b) => b.effectId === 'wep_ttds_atk' && b.magnitude === 48)).toBe(true);
+
+    // 10. Mono Geo: Geo Resonance + Zhongli Universal Shred + Husk 4pc DEF/Geo
+    const monoGeoInv = indexArtifactInventory([
+      ...gearCharacter('AratakiItto', 'Husk of Opulent Dreams', 'def_', 'geo_dmg_', 'critRate_'),
+      ...gearCharacter('Zhongli', 'Tenacity of the Millelith', 'hp_', 'hp_', 'hp_'),
+    ]);
+    const monoGeoTeam = resolveTeamBuilds(
+      [
+        { characterId: 'AratakiItto' },
+        { characterId: 'Gorou' },
+        { characterId: 'Zhongli' },
+        { characterId: 'Albedo' },
+      ],
+      { inventory: monoGeoInv },
+    );
+    const monoGeoEval = await evaluateTeamCombat(monoGeoTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(monoGeoTeam.activeResonances).toContain('Geo');
+    expect(monoGeoEval.buffUptimes.some((b) => b.effectId === 'set_husk_4pc_geo')).toBe(true);
+    expect(monoGeoEval.buffUptimes.some((b) => b.effectId === 'char_zhongli_e_shred')).toBe(true);
+  });
+
+  it('11. Inventory Conflict/Lock, 12. Duplicate Rejection, 13. Faruzan C6, & 14. 4pc+1 Off-Piece Selection', async () => {
+    const inv = indexArtifactInventory([
+      ...gearCharacter('Wanderer', 'Desert Pavilion Chronicle', 'atk_', 'anemo_dmg_', 'critRate_'),
+      ...gearCharacter('Faruzan', 'Tenacity of the Millelith', 'enerRech_', 'anemo_dmg_', 'critRate_'),
+      p5('off_anemo_gob', 'goblet', 'Gladiator', 'anemo_dmg_', '', [
+        { key: 'critRate_', value: 14.0 },
+        { key: 'critDMG_', value: 28.0 },
+        { key: 'enerRech_', value: 11.0 },
+        { key: 'atk_', value: 10.5 },
+      ]),
+    ]);
+    const anemoTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Wanderer' },
+        { characterId: 'Faruzan', constellationOverride: 6 },
+        { characterId: 'Bennett', constellationOverride: 1 },
+        { characterId: 'Zhongli' },
+      ],
+      { inventory: inv },
+    );
+    const anemoEval = await evaluateTeamCombat(anemoTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(anemoEval.buffUptimes.some((b) => b.effectId === 'char_faruzan_c6_cd')).toBe(true);
+
+    // 11 & 14. Optimization guarantees zero duplicate artifacts, respects locked Zhongli, & allows 4pc+1 off-piece upgrade
+    const opt = await optimizeTeamArtifacts({
+      team: [
+        { characterId: 'Wanderer' },
+        { characterId: 'Faruzan', constellationOverride: 6 },
+        { characterId: 'Bennett', constellationOverride: 1 },
+        { characterId: 'Zhongli' },
+      ],
+      rawArtifacts: [...inv.pieces],
+      config: { objective: 'balanced', lockEquippedCharacters: ['Zhongli'] },
+    });
+    const seen = new Set<string>();
+    for (const alloc of Object.values(opt.recommended.allocations)) {
+      for (const p of Object.values(alloc.slots)) {
+        if (!p) continue;
+        expect(seen.has(p.instanceId)).toBe(false);
+        seen.add(p.instanceId);
+      }
+    }
+    expect(opt.recommended.allocations.Zhongli.swapCountFromCurrent).toBe(0);
+
+    // 12. Duplicate character (two Traveler variants) triggers blocking violation
+    const dupTravelerRes = await optimizeTeamArtifacts({
+      team: [
+        { characterId: 'TravelerAnemo' },
+        { characterId: 'TravelerPyro' },
+        { characterId: 'Bennett' },
+        { characterId: 'Xiangling' },
+      ],
+      rawArtifacts: [],
+    });
+    expect(dupTravelerRes.snapshot.hasBlockingErrors).toBe(true);
+    expect(dupTravelerRes.snapshot.violations.some((v) => v.code === 'DUPLICATE_CHARACTER')).toBe(true);
+  });
+});

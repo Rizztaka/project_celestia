@@ -311,4 +311,65 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
     expect(res.reliability.evaluatedAt).toBe('2026-11-23');
     spyError.mockRestore();
   });
+
+  it('proves production worker-handler vs. main-thread fallback parity for M13 dispatchEvaluateTeamBuild and dispatchOptimizeTeamArtifacts (with PROGRESS)', async () => {
+    const req = {
+      team: [
+        { characterId: 'Xiangling' },
+        { characterId: 'Xingqiu' },
+        { characterId: 'Bennett' },
+        { characterId: 'KaedeharaKazuha' },
+      ],
+      rawArtifacts: [
+        {
+          id: 'disp_xl_f',
+          slotKey: 'flower' as const,
+          setKey: 'Emblem of Severed Fate',
+          rarity: 5,
+          level: 20,
+          mainStatKey: 'hp',
+          substats: [
+            { key: 'critRate_' as const, value: 7.0 },
+            { key: 'critDMG_' as const, value: 14.0 },
+            { key: 'enerRech_' as const, value: 11.0 },
+            { key: 'atk_' as const, value: 10.5 },
+          ],
+          location: '',
+        },
+      ],
+      profiles: {},
+      ownedWeapons: [],
+      executionContext: DETERMINISTIC_CONTEXT,
+    };
+
+    vi.resetModules();
+    vi.stubGlobal('Worker', undefined);
+    const fallbackMod = await import('./solver-dispatcher');
+    const fallbackEval = await fallbackMod.dispatchEvaluateTeamBuild(req);
+    const fallbackProgress: string[] = [];
+    const fallbackOpt = await fallbackMod.dispatchOptimizeTeamArtifacts(req, {
+      onProgress: (p) => fallbackProgress.push(p.phase),
+    });
+
+    vi.resetModules();
+    const tracker = installProductionWorkerHandlerTransport();
+    const workerMod = await import('./solver-dispatcher');
+    const workerEval = await workerMod.dispatchEvaluateTeamBuild(req);
+    const workerProgress: string[] = [];
+    const workerOpt = await workerMod.dispatchOptimizeTeamArtifacts(req, {
+      onProgress: (p) => workerProgress.push(p.phase),
+    });
+
+    expect(tracker.getInvocationCount()).toBe(2);
+    expect(workerEval.evaluation).toBeDefined();
+    expect(workerEval.evaluation.practicalDps).toBe(fallbackEval.evaluation.practicalDps);
+    expect(workerEval.reliability).toEqual(fallbackEval.reliability);
+    expect(workerOpt.recommended.evaluation.practicalDps).toBe(fallbackOpt.recommended.evaluation.practicalDps);
+    expect(workerOpt.recommended.allocations.Xiangling.slots.flower?.instanceId).toBe(
+      fallbackOpt.recommended.allocations.Xiangling.slots.flower?.instanceId,
+    );
+    expect(workerProgress.length).toBeGreaterThan(0);
+    expect(workerProgress).toContain('finalizing');
+    expect(fallbackProgress).toContain('finalizing');
+  });
 });

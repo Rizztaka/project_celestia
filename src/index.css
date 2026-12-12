@@ -8,20 +8,39 @@
 :root {
   color-scheme: dark;
 
-  /* Surface hierarchy */
+  /* Surface & Border hierarchy */
   --bg-primary: #0a0b0e;
+  --bg-inset: #0e1019;
   --bg-surface: #121420;
   --bg-surface-elevated: #1a1e2e;
   --border-subtle: #24293d;
   --border-strong: #323954;
 
-  /* Accent & semantic tokens (WCAG AA on #0a0b0e / #121420) */
+  /* Accent & Typography tokens (WCAG AA on #0a0b0e / #121420) */
   --gold-primary: #d4af37;
   --gold-hover: #f3cf58;
   --text-main: #f0ede6;
   --text-secondary: #c4c9d6;
   --text-muted: #9ba1b0;
   --focus-ring: #f3cf58;
+
+  /* Semantic Status Tokens */
+  --status-success-bg: rgba(6, 78, 59, 0.55);
+  --status-success-border: rgba(52, 211, 153, 0.45);
+  --status-success-text: #a7f3d0;
+  --status-warning-bg: rgba(120, 53, 15, 0.55);
+  --status-warning-border: rgba(251, 191, 36, 0.45);
+  --status-warning-text: #fde68a;
+  --status-danger-bg: rgba(136, 19, 55, 0.55);
+  --status-danger-border: rgba(251, 113, 133, 0.45);
+  --status-danger-text: #fecdd3;
+  --status-info-bg: rgba(12, 74, 110, 0.55);
+  --status-info-border: rgba(56, 189, 248, 0.45);
+  --status-info-text: #bae6fd;
+
+  /* Radii & Spacing */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
 }
 
 html {

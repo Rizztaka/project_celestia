@@ -46,4 +46,16 @@ describe('Navbar Component', () => {
     expect(html).toContain('Pull Advisor');
     expect(html).toContain('animate-pulse');
   });
+
+  it('renders mobile Roster label before count badge and avoids label-content-name-mismatch (OBS-M13-02)', () => {
+    const html = renderToString(<Navbar {...defaultProps} ownedCount={11} />);
+    const mobileNavStart = html.indexOf('aria-label="Mobile Navigation"');
+    expect(mobileNavStart).toBeGreaterThan(-1);
+    const mobileHtml = html.slice(mobileNavStart);
+    const rosterLabelIdx = mobileHtml.indexOf('>Roster<');
+    const badgeIdx = mobileHtml.indexOf('>11<');
+    expect(rosterLabelIdx).toBeGreaterThan(-1);
+    expect(badgeIdx).toBeGreaterThan(rosterLabelIdx);
+    expect(mobileHtml).not.toContain('aria-label="Roster (My Roster (11))"');
+  });
 });

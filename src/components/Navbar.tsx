@@ -238,11 +238,6 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                aria-label={
-                  tab.shortLabel === tab.label
-                    ? tab.label
-                    : `${tab.shortLabel} (${tab.label})`
-                }
                 aria-current={isActive ? 'page' : undefined}
                 className={`relative flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
                   isActive ? 'text-[#f3cf58] font-bold' : 'text-zinc-400 hover:text-zinc-200'
@@ -256,16 +251,19 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({
                 )}
                 <span className="relative inline-flex items-center justify-center">
                   <Icon className="w-4 h-4" aria-hidden="true" />
-                  {tab.id === 'roster' && ownedCount > 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute -top-1.5 -right-3.5 min-w-[16px] h-4 px-1 rounded-full bg-[#24293d] border border-[#3a4261] text-[9px] font-mono font-bold text-zinc-200 flex items-center justify-center"
-                    >
-                      {ownedCount}
-                    </span>
-                  )}
                 </span>
                 <span className="leading-none">{tab.shortLabel}</span>
+                {tab.shortLabel !== tab.label && (
+                  <span className="sr-only"> ({tab.label})</span>
+                )}
+                {tab.id === 'roster' && ownedCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#24293d] border border-[#3a4261] text-[9px] font-mono font-bold text-zinc-200 flex items-center justify-center"
+                  >
+                    {ownedCount}
+                  </span>
+                )}
               </button>
             );
           })}

@@ -30,6 +30,7 @@ import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
+import { PageHeader } from './ui/PageHeader';
 
 const LazyPullDistributionModal = React.lazy(() =>
   import('./PullDistributionModal').then((m) => ({ default: m.PullDistributionModal }))
@@ -292,13 +293,12 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
       </div>
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#121420] via-[#191d30] to-[#121420] p-5 sm:p-6 rounded-2xl border border-[#24293d] shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-1.5">
-          <div className="flex items-center gap-2 text-[#f3cf58] text-xs font-bold tracking-wider uppercase">
-            <Compass className="w-4 h-4" aria-hidden="true" />
-            <span>Account-Aware Pull Advisor v2 (Version {CURRENT_GAME_VERSION} Baseline)</span>
-          </div>
-
+      <PageHeader
+        eyebrow={`Account-Aware Pull Advisor v2 (Version ${CURRENT_GAME_VERSION} Baseline)`}
+        icon={<Compass className="w-4 h-4" aria-hidden="true" />}
+        title="Who Should You Pull Next?"
+        subtitle="Calculates marginal team DPS uplift and archetype unlocking ROI for C0 new unlocks, high-impact constellations, and signature weapons. Powered by exact gacha math with 4-state Capturing Radiance (55.000% consolidated win rate), Weapon 75/25 off-banner carryover, and Chronicled Wish."
+        actions={
           <button
             type="button"
             onClick={() => setIsAssumptionsOpen(true)}
@@ -307,28 +307,21 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Assumptions &amp; Methodology</span>
           </button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="flex items-center gap-2 bg-[#10121b] text-emerald-200 px-3 py-1.5 rounded-xl border border-emerald-400/30">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true" />
+          <span>Owned C0 units are never recommended for C0</span>
         </div>
-
-        <h1 className="text-2xl font-bold text-zinc-100 font-serif">
-          Who Should You Pull Next?
-        </h1>
-        <p className="text-sm text-zinc-300 mt-1 max-w-3xl leading-relaxed">
-          Calculates marginal team DPS uplift and archetype unlocking ROI for C0 new unlocks, high-impact constellations, and signature weapons. Powered by exact gacha math with 4-state Capturing Radiance (55.000% consolidated win rate), Weapon 75/25 off-banner carryover, and Chronicled Wish.
-        </p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs">
-          <div className="flex items-center gap-2 bg-[#10121b] text-emerald-200 px-3 py-1.5 rounded-xl border border-emerald-400/30">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" aria-hidden="true" />
-            <span>Owned C0 units are never recommended for C0</span>
-          </div>
-          <div className="flex items-center gap-2 bg-[#10121b] text-purple-200 px-3 py-1.5 rounded-xl border border-purple-400/30">
-            <Target className="w-4 h-4 shrink-0 text-purple-300" aria-hidden="true" />
-            <span>Multi-Copy discrete convolution evaluated up to C6</span>
-          </div>
-          <div className="flex items-center gap-2 bg-[#10121b] text-amber-200 px-3 py-1.5 rounded-xl border border-amber-400/30">
-            <Shield className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
-            <span>Weapon 75/25 carryover &amp; 1 Fate Point ceiling</span>
-          </div>
+        <div className="flex items-center gap-2 bg-[#10121b] text-purple-200 px-3 py-1.5 rounded-xl border border-purple-400/30">
+          <Target className="w-4 h-4 shrink-0 text-purple-300" aria-hidden="true" />
+          <span>Multi-Copy discrete convolution evaluated up to C6</span>
+        </div>
+        <div className="flex items-center gap-2 bg-[#10121b] text-amber-200 px-3 py-1.5 rounded-xl border border-amber-400/30">
+          <Shield className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <span>Weapon 75/25 carryover &amp; 1 Fate Point ceiling</span>
         </div>
       </div>
 

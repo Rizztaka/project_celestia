@@ -41,6 +41,27 @@ describe('M13.9 TeamOptimizerView SSR & Component Verification', () => {
     expect(resultsHtml).toContain('Rotation ER Sufficiency');
     expect(resultsHtml).toContain('Resin ROI');
     expect(resultsHtml).toContain('Team-Adjusted Stat Targets');
+    expect(resultsHtml).toContain('Matches Currently Equipped Gear');
+
+    const proposedSolution = {
+      ...optRes.recommended,
+      totalSwaps: 2,
+    };
+    const proposedHtml = renderToString(
+      <TeamOptimizerResultsPanel
+        baselineResponse={null}
+        optimizationResponse={{
+          ...optRes,
+          recommended: proposedSolution,
+        }}
+        selectedSolutionId={proposedSolution.id}
+        onSelectSolutionId={() => {}}
+        onOpenApplyModal={() => {}}
+        canRollback={false}
+        onRollbackLastApply={() => {}}
+      />,
+    );
+    expect(proposedHtml).toContain('Simulated Proposal — Not Yet Applied to Inventory');
 
     const diffs = computeApplyAllocationDiff([], optRes.recommended.allocations);
     const modalHtml = renderToString(

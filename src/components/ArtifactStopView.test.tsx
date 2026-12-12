@@ -203,6 +203,12 @@ describe('ArtifactStopView Component (M9 Phase 4 — Slice 3.2)', () => {
     }
   });
 
+  it('reframes isolated Total Roll Value as a single-character heuristic and links to Team Artifact Optimizer (M14.5)', () => {
+    const html = decodeHtmlEntities(renderToString(<ArtifactStopView evaluatedAt="2026-11-24" />));
+    expect(html).toContain('Single-Character Stat Heuristic (uRV)');
+    expect(html).toContain('Open 4-Char Team Optimizer');
+  });
+
   describe('M11.4 Render & Memoization Stability', () => {
     afterEach(() => {
       activeHookRunner = null;

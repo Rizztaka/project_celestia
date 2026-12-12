@@ -22,6 +22,7 @@ import {
 } from '../../types/team-optimizer';
 import { RecommendationReliabilityBanner } from '../RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from '../ReliabilityDetailsPanel';
+import { StatusBadge } from '../ui/StatusBadge';
 import { exportTeamToGCSimConfig } from '../../services/gcsim-adapter';
 
 const SLOTS: readonly ArtifactSlot[] = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
@@ -204,7 +205,27 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
 
       {/* Solution Comparison Tabs + Apply / Rollback Bar */}
       {optimizationResponse && activeSolution && (
-        <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24293d]/80 pb-2.5 text-xs">
+            {activeSolution.totalSwaps > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone="warning">
+                  Simulated Proposal — Not Yet Applied to Inventory
+                </StatusBadge>
+                <span className="text-zinc-300">
+                  Previewing {activeSolution.totalSwaps} proposed artifact change(s). Your saved account inventory is unchanged until you confirm Apply.
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone="success">Matches Currently Equipped Gear</StatusBadge>
+                <span className="text-zinc-300">
+                  No artifact reassignments needed for this solution.
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {allSolutions.map((sol) => {
               const selected = sol.id === activeSolution.id;
@@ -245,6 +266,7 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
               <Layers className="w-4 h-4" aria-hidden="true" />
               Review & Apply Artifacts ({activeSolution.totalSwaps} swaps)
             </button>
+          </div>
           </div>
         </div>
       )}

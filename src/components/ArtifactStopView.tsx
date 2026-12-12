@@ -715,8 +715,15 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
               When Is Artifact Farming No Longer Worth Your Resin?
             </h1>
             <p className="text-sm text-zinc-300 mt-1 max-w-3xl leading-relaxed">
-              Evaluates your build using true <strong>Roll Value (RV)</strong> tailored to each character&apos;s stat scalings.
-              Calculates the exact binomial probability of finding an upgrade across each slot and charts the diminishing returns curve.
+              Evaluates a single character&apos;s build using isolated <strong>Roll Value (uRV)</strong> and binomial slot-upgrade odds. For 4-character rotation DPS, particle ER, and shared domains, use the{' '}
+              <button
+                type="button"
+                onClick={() => handleSelectSubTab('team_optimizer')}
+                className="text-[#f3cf58] hover:underline font-bold cursor-pointer bg-transparent border-0 p-0 inline"
+              >
+                Open 4-Char Team Optimizer →
+              </button>
+              .
             </p>
           </div>
 
@@ -986,7 +993,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
                 <div className="grid grid-cols-3 gap-2.5">
                   <div className="bg-[#161a29] p-3 rounded-xl border border-[#282f48] text-center">
                     <span className="text-[11px] text-zinc-300 font-semibold uppercase block">
-                      Total Roll Value
+                      Single-Character Stat Heuristic (uRV)
                     </span>
                     <span className="text-xl font-extrabold text-[#f3cf58] mt-0.5 block font-mono tabular-nums">
                       {analysis.totalRollValue}%
@@ -1035,7 +1042,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
                         {ACTION_META[analysis.universalStop.action].label}
                       </span>
                       <span className="text-xs font-mono font-bold text-[#f3cf58]">
-                        Build Score: {analysis.universalStop.stopScore}/100
+                        Stat Heuristic: {analysis.universalStop.stopScore}/100
                       </span>
                     </div>
 

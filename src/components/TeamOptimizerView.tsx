@@ -185,6 +185,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   const handleRollback = () => {
     const ok = rollbackLastTeamOptimizerApply();
     if (ok) {
+      setCanRollback(false);
       setStatusNotice('Rolled back to pre-optimizer artifact layout.');
       onArtifactsApplied?.();
       void refreshBaseline(teamIds);

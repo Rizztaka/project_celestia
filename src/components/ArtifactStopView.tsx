@@ -293,9 +293,17 @@ const TEAM_PRESETS: Array<{ id: TeamPresetKey; label: string; desc: string }> = 
 
 export interface ArtifactStopViewProps {
   evaluatedAt?: string;
+  initialSubTab?: 'optimizer' | 'encyclopedia' | 'team_optimizer';
+  preloadedTeamIds?: [string, string, string, string];
+  onSubTabChange?: (tab: 'optimizer' | 'encyclopedia' | 'team_optimizer') => void;
 }
 
-export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt }) => {
+export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
+  evaluatedAt,
+  initialSubTab,
+  preloadedTeamIds,
+  onSubTabChange,
+}) => {
   const [selectedCharId, setSelectedCharId] = useState<string>('Nefer');
   const [viewMode, setViewMode] = useState<'equipped' | 'builder' | 'slider'>('equipped');
   const [selectedTeamPreset, setSelectedTeamPreset] = useState<TeamPresetKey>('unbuffed');
@@ -347,7 +355,22 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
   const [modalCharacter, setModalCharacter] = useState<Character | null>(null);
 
   // Sub-tab Navigation: Optimizer vs Master Encyclopedia vs Team Artifact Optimizer
-  const [mainTab, setMainTab] = useState<'optimizer' | 'encyclopedia' | 'team_optimizer'>('optimizer');
+  const [mainTab, setMainTab] = useState<'optimizer' | 'encyclopedia' | 'team_optimizer'>(
+    initialSubTab ?? 'optimizer'
+  );
+  useEffect(() => {
+    if (initialSubTab) {
+      setMainTab(initialSubTab);
+    }
+  }, [initialSubTab]);
+
+  const handleSelectSubTab = useCallback(
+    (next: 'optimizer' | 'encyclopedia' | 'team_optimizer') => {
+      setMainTab(next);
+      onSubTabChange?.(next);
+    },
+    [onSubTabChange],
+  );
   const [encyclopediaSearch, setEncyclopediaSearch] = useState<string>('');
   const deferredEncyclopediaSearch = useDeferredValue(encyclopediaSearch);
   const [artifactsMaster, setArtifactsMaster] = useState<ArtifactSetMaster[]>([]);
@@ -624,7 +647,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
           role="tab"
           aria-selected={mainTab === 'optimizer'}
           aria-controls="artifact-panel-optimizer"
-          onClick={() => setMainTab('optimizer')}
+          onClick={() => handleSelectSubTab('optimizer')}
           className={`flex-1 min-h-[44px] py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
             mainTab === 'optimizer'
               ? 'bg-[#d4af37] text-[#0a0b0e] shadow-md'
@@ -640,7 +663,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
           role="tab"
           aria-selected={mainTab === 'team_optimizer'}
           aria-controls="artifact-panel-team-optimizer"
-          onClick={() => setMainTab('team_optimizer')}
+          onClick={() => handleSelectSubTab('team_optimizer')}
           className={`flex-1 min-h-[44px] py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
             mainTab === 'team_optimizer'
               ? 'bg-[#d4af37] text-[#0a0b0e] shadow-md'
@@ -656,7 +679,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
           role="tab"
           aria-selected={mainTab === 'encyclopedia'}
           aria-controls="artifact-panel-encyclopedia"
-          onClick={() => setMainTab('encyclopedia')}
+          onClick={() => handleSelectSubTab('encyclopedia')}
           className={`flex-1 min-h-[44px] py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
             mainTab === 'encyclopedia'
               ? 'bg-[#d4af37] text-[#0a0b0e] shadow-md'
@@ -1719,6 +1742,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({ evaluatedAt 
             }
           >
             <LazyTeamOptimizerView
+              initialTeamIds={preloadedTeamIds}
               evaluatedAt={evaluatedAt}
               onArtifactsApplied={() => {
                 clearArtifactAnalysisCache();

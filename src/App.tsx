@@ -24,6 +24,12 @@ import { mapStorageErrorToAppError } from './services/error-service';
 import { fetchShowcaseFromEnka } from './services/enka';
 import type { OwnedCharacterProfile, OwnedWeapon } from './types/genshin';
 import { resolveWeaponAlias, normalizeWeaponKey } from './data/weapon-aliases';
+import {
+  parseNavigationHash,
+  navigateToRoute,
+  type AppTabId,
+  type ArtifactSubTabId,
+} from './services/navigation';
 import { AlertCircle, CheckCircle2, Database, Loader2, Sparkles, X } from 'lucide-react';
 
 const TeamGeneratorView = createRetryableLazy(() =>
@@ -90,14 +96,26 @@ const ModalLoadingFallback: React.FC<{ label: string }> = ({ label }) => (
 );
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<string>('teams');
+  const initialRoute =
+    typeof window !== 'undefined'
+      ? parseNavigationHash(window.location.hash)
+      : { tab: 'teams' as AppTabId };
+  const [activeTab, setActiveTab] = useState<string>(initialRoute.tab);
+  const [artifactSubTab, setArtifactSubTab] = useState<ArtifactSubTabId | undefined>(
+    initialRoute.artifactSubTab
+  );
+  const [optimizerTeamIds, setOptimizerTeamIds] = useState<
+    [string, string, string, string] | undefined
+  >(initialRoute.teamIds);
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [isTabPending, startTransition] = useTransition();
 
   const [profiles, setProfiles] = useState<Record<string, OwnedCharacterProfile>>(getSavedProfiles);
   const [weapons, setWeapons] = useState<OwnedWeapon[]>(getSavedWeapons);
   const [isArmoryOpen, setIsArmoryOpen] = useState<boolean>(false);
-  const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(false);
+  const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(
+    initialRoute.openModal === 'account'
+  );
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeEnabled);
   const [namespaceVersion, setNamespaceVersion] = useState<number>(0);
   const [uid, setUidState] = useState<string>(getSavedUid);
@@ -204,9 +222,46 @@ export const App: React.FC = () => {
       setActiveTab(tab);
       setPendingTab(null);
     });
+    navigateToRoute({ tab: tab as AppTabId });
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       window.scrollTo(0, 0);
     }
+  }, []);
+
+  const handleOptimizeTeam = useCallback((teamIds: [string, string, string, string]) => {
+    activeTabRef.current = 'artifacts';
+    setArtifactSubTab('team_optimizer');
+    setOptimizerTeamIds(teamIds);
+    setPendingTab('artifacts');
+    startTransition(() => {
+      setActiveTab('artifacts');
+      setPendingTab(null);
+    });
+    navigateToRoute({ tab: 'artifacts', artifactSubTab: 'team_optimizer', teamIds });
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => {
+      const route = parseNavigationHash(window.location.hash);
+      activeTabRef.current = route.tab;
+      setArtifactSubTab(route.artifactSubTab);
+      if (route.teamIds) {
+        setOptimizerTeamIds(route.teamIds);
+      }
+      if (route.openModal === 'account') {
+        setIsBackupModalOpen(true);
+      }
+      startTransition(() => {
+        setActiveTab(route.tab);
+        setPendingTab(null);
+      });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   const handleResetViews = useCallback(() => {
@@ -683,6 +738,7 @@ export const App: React.FC = () => {
                       onUpdateProfiles={handleUpdateProfiles}
                       isDemoMode={isDemoMode}
                       onToggleDemoMode={handleToggleDemoMode}
+                      onOptimizeTeam={handleOptimizeTeam}
                       evaluatedAt={sessionEvaluatedAt}
                     />
                   )}
@@ -707,6 +763,16 @@ export const App: React.FC = () => {
                   {activeTab === 'artifacts' && (
                     <ArtifactStopView
                       key={`artifacts-${namespaceVersion}-${isDemoMode}`}
+                      initialSubTab={artifactSubTab}
+                      preloadedTeamIds={optimizerTeamIds}
+                      onSubTabChange={(sub) => {
+                        setArtifactSubTab(sub);
+                        navigateToRoute({
+                          tab: 'artifacts',
+                          artifactSubTab: sub,
+                          teamIds: sub === 'team_optimizer' ? optimizerTeamIds : undefined,
+                        });
+                      }}
                       evaluatedAt={sessionEvaluatedAt}
                     />
                   )}

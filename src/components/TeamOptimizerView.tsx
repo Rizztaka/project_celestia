@@ -32,6 +32,7 @@ import { TeamOptimizerSetupPanel } from './optimizer/TeamOptimizerSetupPanel';
 
 export interface TeamOptimizerViewProps {
   evaluatedAt?: string;
+  initialTeamIds?: [string, string, string, string];
   onArtifactsApplied?: () => void;
 }
 
@@ -44,9 +45,17 @@ const DEFAULT_TEAM_IDS: [string, string, string, string] = [
 
 export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   evaluatedAt,
+  initialTeamIds,
   onArtifactsApplied,
 }) => {
-  const [teamIds, setTeamIds] = useState<[string, string, string, string]>(DEFAULT_TEAM_IDS);
+  const [teamIds, setTeamIds] = useState<[string, string, string, string]>(
+    initialTeamIds && new Set(initialTeamIds).size === 4 ? initialTeamIds : DEFAULT_TEAM_IDS
+  );
+  useEffect(() => {
+    if (initialTeamIds && new Set(initialTeamIds).size === 4) {
+      setTeamIds(initialTeamIds);
+    }
+  }, [initialTeamIds]);
   const [config, setConfig] = useState<OptimizationConfig>(DEFAULT_OPTIMIZATION_CONFIG);
   const [scenario, setScenario] = useState<CombatScenarioConfig>(DEFAULT_COMBAT_SCENARIO);
   const [savedPresets, setSavedPresets] = useState<SavedTeamPreset[]>(() => loadSavedTeamPresets());

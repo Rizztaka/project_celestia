@@ -72,6 +72,7 @@ interface TeamGeneratorViewProps {
   onUpdateProfiles?: (profiles: Record<string, OwnedCharacterProfile>) => void;
   isDemoMode?: boolean;
   onToggleDemoMode?: (enabled: boolean) => void;
+  onOptimizeTeam?: (teamIds: [string, string, string, string]) => void;
   evaluatedAt?: string;
 }
 
@@ -481,6 +482,7 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
   onUpdateProfiles,
   isDemoMode: _isDemoMode,
   onToggleDemoMode,
+  onOptimizeTeam,
   evaluatedAt,
 }) => {
   const [focusId, setFocusId] = useState<string>('');
@@ -1304,14 +1306,31 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                 </div>
               </div>
 
-              {/* Expandable Mechanics & Swap Alternatives Drawer */}
-              <div className="pt-0.5">
+              {/* Expandable Mechanics & Swap Alternatives Drawer + Contextual Team Optimizer CTA */}
+              <div className="pt-0.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                {onOptimizeTeam && team.members.length === 4 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOptimizeTeam([
+                        team.members[0].id,
+                        team.members[1].id,
+                        team.members[2].id,
+                        team.members[3].id,
+                      ])
+                    }
+                    className="min-h-[44px] py-2.5 px-4 rounded-xl bg-[#d4af37]/15 hover:bg-[#d4af37]/25 border border-[#d4af37]/45 text-xs font-bold text-[#f3cf58] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Optimize Team Artifacts →</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-expanded={isDrawerExpanded}
                   aria-controls={team.explanation ? drawerPanelId : undefined}
                   onClick={() => setExpandedDrawerTeamId(isDrawerExpanded ? null : team.id)}
-                  className="w-full min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#0e1019] hover:bg-[#161a29] border border-[#24293d] hover:border-[#d4af37]/50 text-xs font-bold text-zinc-100 flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer group"
+                  className="flex-1 min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#0e1019] hover:bg-[#161a29] border border-[#24293d] hover:border-[#d4af37]/50 text-xs font-bold text-zinc-100 flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer group"
                 >
                   <span className="flex flex-wrap items-center gap-2 text-zinc-100 group-hover:text-[#f3cf58] transition-colors">
                     <Compass className="w-4 h-4 text-[#d4af37] shrink-0" aria-hidden="true" />

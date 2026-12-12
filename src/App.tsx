@@ -30,6 +30,14 @@ import {
   type AppTabId,
   type ArtifactSubTabId,
 } from './services/navigation';
+import {
+  loadOnboardingState,
+  dismissOnboarding,
+  reopenOnboarding,
+  markOnboardingStep,
+  shouldAutoShowOnboarding,
+  type OnboardingState,
+} from './services/onboarding';
 import { AlertCircle, CheckCircle2, Database, Loader2, Sparkles, X } from 'lucide-react';
 
 const TeamGeneratorView = createRetryableLazy(() =>
@@ -52,6 +60,9 @@ const WeaponConflictModal = React.lazy(() =>
 );
 const AccountBackupModal = React.lazy(() =>
   import('./components/AccountBackupModal').then((m) => ({ default: m.AccountBackupModal }))
+);
+const LazyOnboardingGuideCard = React.lazy(() =>
+  import('./components/OnboardingGuideCard').then((m) => ({ default: m.OnboardingGuideCard }))
 );
 
 const TAB_PREFETCHERS: Record<string, () => Promise<unknown>> = {
@@ -116,6 +127,8 @@ export const App: React.FC = () => {
   const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(
     initialRoute.openModal === 'account'
   );
+  const [onboardingState, setOnboardingState] = useState<OnboardingState>(loadOnboardingState);
+  const [forceShowOnboarding, setForceShowOnboarding] = useState<boolean>(false);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeEnabled);
   const [namespaceVersion, setNamespaceVersion] = useState<number>(0);
   const [uid, setUidState] = useState<string>(getSavedUid);
@@ -358,6 +371,28 @@ export const App: React.FC = () => {
 
   // Derived owned character IDs list
   const ownedIds = useMemo(() => Object.keys(profiles), [profiles]);
+  const storageHealthy = isStorageAvailable();
+  const showOnboarding =
+    forceShowOnboarding ||
+    shouldAutoShowOnboarding({
+      ownedCount: ownedIds.length,
+      isDemoMode,
+      storageAvailable: storageHealthy && storageWarning === null,
+      state: onboardingState,
+    });
+
+  useEffect(() => {
+    if (isDemoMode) return;
+    if (ownedIds.length >= 4 && !onboardingState.completedSteps.rosterReady) {
+      setOnboardingState(markOnboardingStep('rosterReady'));
+    }
+    if (activeTab === 'teams' && ownedIds.length >= 4 && !onboardingState.completedSteps.firstTeamViewed) {
+      setOnboardingState(markOnboardingStep('firstTeamViewed'));
+    }
+    if (activeTab === 'artifacts' && artifactSubTab === 'team_optimizer' && !onboardingState.completedSteps.optimizerVisited) {
+      setOnboardingState(markOnboardingStep('optimizerVisited'));
+    }
+  }, [isDemoMode, ownedIds.length, activeTab, artifactSubTab, onboardingState.completedSteps]);
   const sessionEvaluatedAt = useMemo(() => {
     const now = new Date();
     return Number.isNaN(now.getTime()) ? undefined : now.toISOString().slice(0, 10);
@@ -721,6 +756,34 @@ export const App: React.FC = () => {
           tabIndex={-1}
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 focus:outline-none"
         >
+          {showOnboarding && (
+            <Suspense fallback={null}>
+              <LazyOnboardingGuideCard
+                ownedCount={ownedIds.length}
+                state={onboardingState}
+                onDismiss={() => {
+                  setForceShowOnboarding(false);
+                  setOnboardingState(dismissOnboarding());
+                }}
+                onEnableDemoMode={() => {
+                  setForceShowOnboarding(false);
+                  handleToggleDemoMode(true);
+                }}
+                onOpenRoster={() => {
+                  handleSelectTab('roster');
+                }}
+                onOpenOptimizer={() => {
+                  setArtifactSubTab('team_optimizer');
+                  handleSelectTab('artifacts');
+                  navigateToRoute({ tab: 'artifacts', artifactSubTab: 'team_optimizer' });
+                }}
+                onOpenBackup={() => {
+                  setOnboardingState(markOnboardingStep('backupChecked'));
+                  setIsBackupModalOpen(true);
+                }}
+              />
+            </Suspense>
+          )}
           <ErrorBoundary onRetry={handleResetViews}>
             <Suspense fallback={<ViewSkeleton type={pendingTab || activeTab} />}>
               {isTabPending && pendingTab ? (
@@ -885,14 +948,31 @@ export const App: React.FC = () => {
       {/* Footer (extra bottom clearance on mobile for fixed bottom navigation bar) */}
       <footer className="border-t border-[#1e2234] bg-[#0c0d13] pt-6 pb-24 md:pb-6 mt-12 text-center text-xs text-zinc-400">
         <div className="max-w-7xl mx-auto px-4 space-y-2.5">
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => setIsBackupModalOpen(true)}
+              onClick={() => {
+                setOnboardingState(markOnboardingStep('backupChecked'));
+                setIsBackupModalOpen(true);
+              }}
               className="min-h-[44px] md:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold text-purple-300 hover:text-purple-200 hover:bg-purple-500/10 transition-colors cursor-pointer inline-flex items-center gap-2"
             >
               <Database className="w-4 h-4" aria-hidden="true" />
               <span>Backup &amp; Restore Account</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOnboardingState(reopenOnboarding());
+                setForceShowOnboarding(true);
+                if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                  window.scrollTo(0, 0);
+                }
+              }}
+              className="min-h-[44px] md:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-[#f3cf58] hover:bg-white/5 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" aria-hidden="true" />
+              <span>Getting Started</span>
             </button>
           </div>
           <p className="text-zinc-300 font-medium">

@@ -71,6 +71,7 @@ export const STORAGE_SCHEMA_CATALOG: readonly StorageKeySchemaSpec[] = [
   { key: 'celestia_backup_pre_good_import', namespace: 'meta', description: 'Pre-GOOD-import rollback snapshot', reconstructable: false },
   { key: 'celestia_v2_saved_teams', namespace: 'authentic', description: 'Saved 4-character Team Optimizer presets', reconstructable: true },
   { key: 'celestia_v2_demo_saved_teams', namespace: 'demo', description: 'Demo saved 4-character Team Optimizer presets', reconstructable: true },
+  { key: 'celestia_v2_onboarding_v1', namespace: 'meta', description: 'Non-blocking onboarding guide dismissal and progress', reconstructable: true },
   { key: 'celestia_backup_pre_optimizer_apply', namespace: 'meta', description: 'Pre-Team-Optimizer apply rollback snapshot', reconstructable: false },
 ];
 

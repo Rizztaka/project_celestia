@@ -672,7 +672,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
               </h2>
             </div>
             <p className="text-xs text-zinc-200 leading-relaxed max-w-3xl">
-              Your roster is currently empty (0/{CHARACTERS.length} characters). Pick the fastest way to populate your account—or tap <strong className="text-zinc-100">+</strong> on any character below or sync your public showcase UID in the top bar.
+              Your roster is currently empty (0/{CHARACTERS.length} characters). Pick the fastest way to populate your account—tap <strong className="text-zinc-100">+</strong> on any character below, enter your UID in the top bar (adds public showcase character names without overwriting custom builds), or import <strong className="text-zinc-100">GOOD JSON</strong> for full artifacts, weapons, and constellations.
             </p>
           </div>
 

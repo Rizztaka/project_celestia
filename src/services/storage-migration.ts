@@ -24,6 +24,7 @@ export const KNOWN_STORAGE_KEYS = [
   'celestia_v2_demo_abyss_cycle_id',
   'celestia_v2_demo_custom_abyss',
   'celestia_v2_demo_saved_teams',
+  'celestia_v2_onboarding_v1',
   'celestia_last_backup_meta',
 ] as const;
 

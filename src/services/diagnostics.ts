@@ -1,4 +1,7 @@
 import type { AppError, DiagnosticRecord, DiagnosticSource } from '../types/errors';
+import { CURRENT_GAME_VERSION } from '../data/game-version';
+
+export const APP_BETA_VERSION = '2.0.0-beta.1';
 
 const MAX_DIAGNOSTIC_RECORDS = 50;
 
@@ -138,6 +141,8 @@ export function clearDiagnosticRecords(): void {
 
 export interface SanitizedDiagnosticReport {
   generatedAt: string;
+  appVersion: string;
+  gameVersion: string;
   schemaVersion: number;
   activeMode: 'demo' | 'authentic';
   url: string;
@@ -193,6 +198,8 @@ export function buildSanitizedDiagnosticReport(): SanitizedDiagnosticReport {
 
   return {
     generatedAt: new Date().toISOString(),
+    appVersion: APP_BETA_VERSION,
+    gameVersion: CURRENT_GAME_VERSION,
     schemaVersion,
     activeMode,
     url:
@@ -206,5 +213,147 @@ export function buildSanitizedDiagnosticReport(): SanitizedDiagnosticReport {
       artifacts,
     },
     recentDiagnostics: getDiagnosticRecords(),
+  };
+}
+
+export type FeedbackCategory =
+  | 'bug'
+  | 'calculation'
+  | 'confusing_recommendation'
+  | 'ui'
+  | 'performance'
+  | 'feature_request';
+
+export interface SafeFeedbackDraft {
+  category: FeedbackCategory;
+  featureArea: string;
+  summary: string;
+  stepsToReproduce: string;
+  expectedBehavior: string;
+  actualBehavior: string;
+  includeDiagnostics: boolean;
+}
+
+export interface SafeFeedbackReport {
+  markdown: string;
+  jsonPayload: Record<string, unknown>;
+  redactedFieldsCount: number;
+  issueUrlBody: string;
+}
+
+const STANDALONE_UID_PATTERN = /\b[1-9]\d{8,9}\b/g;
+const BEARER_TOKEN_PATTERN = /\b(Bearer\s+)[A-Za-z0-9._-]+/gi;
+const JSON_SENSITIVE_FIELD_PATTERN = /("(?:uid|token|secret|password|auth|apiKey)"\s*:\s*)(?:"[^"]*"|\d+)/gi;
+const KV_SECRET_PATTERN = /\b(token|secret|password|auth|apikey)\s*[:=]\s*([^\s,;]+)/gi;
+
+export function sanitizeFreeTextForFeedback(
+  raw: string,
+  maxLength = 2000,
+): { text: string; redactions: number } {
+  let text = typeof raw === 'string' ? raw : '';
+  let redactions = 0;
+
+  text = text.replace(URL_IN_STRING_PATTERN, (match) => {
+    const cleaned = sanitizeDiagnosticUrl(match);
+    if (cleaned !== match) redactions += 1;
+    return cleaned;
+  });
+
+  text = text.replace(BEARER_TOKEN_PATTERN, (_m, prefix: string) => {
+    redactions += 1;
+    return `${prefix}[REDACTED]`;
+  });
+
+  text = text.replace(JSON_SENSITIVE_FIELD_PATTERN, (_m, prefix: string) => {
+    redactions += 1;
+    return `${prefix}"[REDACTED]"`;
+  });
+
+  text = text.replace(KV_SECRET_PATTERN, (_m, key: string) => {
+    redactions += 1;
+    return `${key}=[REDACTED]`;
+  });
+
+  text = text.replace(/\b(uid(?:%2f|[\s:=#-]|\/)+)\d{6,12}\b/gi, (_m, prefix: string) => {
+    redactions += 1;
+    return `${prefix}[REDACTED]`;
+  });
+
+  text = text.replace(STANDALONE_UID_PATTERN, () => {
+    redactions += 1;
+    return '[REDACTED]';
+  });
+
+  if (text.length > maxLength) {
+    text = `${text.slice(0, maxLength)}…`;
+  }
+
+  return { text, redactions };
+}
+
+export function buildSafeFeedbackReport(draft: SafeFeedbackDraft): SafeFeedbackReport {
+  const summaryClean = sanitizeFreeTextForFeedback(draft.summary, 240);
+  const featureClean = sanitizeFreeTextForFeedback(draft.featureArea || 'General', 80);
+  const stepsClean = sanitizeFreeTextForFeedback(draft.stepsToReproduce, 1200);
+  const expectedClean = sanitizeFreeTextForFeedback(draft.expectedBehavior, 600);
+  const actualClean = sanitizeFreeTextForFeedback(draft.actualBehavior, 600);
+
+  const redactedFieldsCount =
+    summaryClean.redactions +
+    featureClean.redactions +
+    stepsClean.redactions +
+    expectedClean.redactions +
+    actualClean.redactions;
+
+  const diagnostics = draft.includeDiagnostics ? buildSanitizedDiagnosticReport() : null;
+
+  const markdownLines = [
+    `## Celestia Beta Feedback (${draft.category})`,
+    `- **App Version:** ${APP_BETA_VERSION} (Game v${CURRENT_GAME_VERSION})`,
+    `- **Feature Area:** ${featureClean.text}`,
+    `- **Summary:** ${summaryClean.text || '(none)'}`,
+    '',
+    '### Steps to Reproduce',
+    stepsClean.text || '_Not provided_',
+    '',
+    '### Expected Behavior',
+    expectedClean.text || '_Not provided_',
+    '',
+    '### Actual Behavior',
+    actualClean.text || '_Not provided_',
+  ];
+
+  if (diagnostics) {
+    markdownLines.push(
+      '',
+      '### Sanitized Diagnostics',
+      `- Mode: ${diagnostics.activeMode} · Schema v${diagnostics.schemaVersion}`,
+      `- Counts: ${diagnostics.counts.roster} chars, ${diagnostics.counts.weapons} weapons, ${diagnostics.counts.artifacts} artifacts`,
+      `- Recent Diagnostic Events: ${diagnostics.recentDiagnostics.length}`,
+    );
+  }
+
+  const markdown = markdownLines.join('\n');
+  const issueUrlBody =
+    markdown.length > 1800 ? `${markdown.slice(0, 1790)}\n...(trimmed)` : markdown;
+
+  const jsonPayload: Record<string, unknown> = {
+    appVersion: APP_BETA_VERSION,
+    gameVersion: CURRENT_GAME_VERSION,
+    category: draft.category,
+    featureArea: featureClean.text,
+    summary: summaryClean.text,
+    stepsToReproduce: stepsClean.text,
+    expectedBehavior: expectedClean.text,
+    actualBehavior: actualClean.text,
+    redactedFieldsCount,
+    ...(diagnostics ? { diagnostics } : {}),
+  };
+
+  return {
+    markdown,
+    jsonPayload,
+    redactedFieldsCount,
+    issueUrlBody,
   };
 }

@@ -38,7 +38,7 @@ import {
   shouldAutoShowOnboarding,
   type OnboardingState,
 } from './services/onboarding';
-import { AlertCircle, CheckCircle2, Database, HelpCircle, Loader2, Sparkles, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Database, HelpCircle, Loader2, MessageSquarePlus, Shield, Sparkles, X } from 'lucide-react';
 
 const TeamGeneratorView = createRetryableLazy(() =>
   import('./components/TeamGeneratorView').then((m) => ({ default: m.TeamGeneratorView }))
@@ -66,6 +66,9 @@ const LazyOnboardingGuideCard = React.lazy(() =>
 );
 const LazyHelpGuideModal = React.lazy(() =>
   import('./components/HelpGuideModal').then((m) => ({ default: m.HelpGuideModal }))
+);
+const LazyFeedbackModal = React.lazy(() =>
+  import('./components/FeedbackModal').then((m) => ({ default: m.FeedbackModal }))
 );
 
 const TAB_PREFETCHERS: Record<string, () => Promise<unknown>> = {
@@ -130,9 +133,11 @@ export const App: React.FC = () => {
   const [isBackupModalOpen, setIsBackupModalOpen] = useState<boolean>(
     initialRoute.openModal === 'account'
   );
+  const [backupModalTab, setBackupModalTab] = useState<'backup' | 'restore' | 'privacy'>('backup');
   const [onboardingState, setOnboardingState] = useState<OnboardingState>(loadOnboardingState);
   const [forceShowOnboarding, setForceShowOnboarding] = useState<boolean>(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState<boolean>(false);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeEnabled);
   const [namespaceVersion, setNamespaceVersion] = useState<number>(0);
   const [uid, setUidState] = useState<string>(getSavedUid);
@@ -783,6 +788,7 @@ export const App: React.FC = () => {
                 }}
                 onOpenBackup={() => {
                   setOnboardingState(markOnboardingStep('backupChecked'));
+                  setBackupModalTab('backup');
                   setIsBackupModalOpen(true);
                 }}
               />
@@ -942,6 +948,7 @@ export const App: React.FC = () => {
           <Suspense fallback={<ModalLoadingFallback label="Loading Backup & Restore…" />}>
             <AccountBackupModal
               isOpen={isBackupModalOpen}
+              initialTab={backupModalTab}
               onClose={() => setIsBackupModalOpen(false)}
               onRestoreSuccess={handleRestoreAccount}
             />
@@ -966,6 +973,23 @@ export const App: React.FC = () => {
         </FeatureErrorBoundary>
       )}
 
+      {/* Global Feedback & Diagnostics Reporter Modal */}
+      {isFeedbackModalOpen && (
+        <FeatureErrorBoundary
+          feature="feedback-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open Feedback Reporter"
+          onClose={() => setIsFeedbackModalOpen(false)}
+        >
+          <Suspense fallback={<ModalLoadingFallback label="Loading Feedback Reporter…" />}>
+            <LazyFeedbackModal
+              isOpen={isFeedbackModalOpen}
+              onClose={() => setIsFeedbackModalOpen(false)}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
+      )}
+
       {/* Footer (extra bottom clearance on mobile for fixed bottom navigation bar) */}
       <footer className="border-t border-[#1e2234] bg-[#0c0d13] pt-6 pb-24 md:pb-6 mt-12 text-center text-xs text-zinc-400">
         <div className="max-w-7xl mx-auto px-4 space-y-2.5">
@@ -974,12 +998,25 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => {
                 setOnboardingState(markOnboardingStep('backupChecked'));
+                setBackupModalTab('backup');
                 setIsBackupModalOpen(true);
               }}
               className="min-h-[44px] md:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold text-purple-300 hover:text-purple-200 hover:bg-purple-500/10 transition-colors cursor-pointer inline-flex items-center gap-2"
             >
               <Database className="w-4 h-4" aria-hidden="true" />
               <span>Backup &amp; Restore Account</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOnboardingState(markOnboardingStep('backupChecked'));
+                setBackupModalTab('privacy');
+                setIsBackupModalOpen(true);
+              }}
+              className="min-h-[44px] md:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-purple-200 hover:bg-purple-500/10 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Shield className="w-4 h-4 text-purple-300" aria-hidden="true" />
+              <span>Privacy &amp; Data</span>
             </button>
             <button
               type="button"
@@ -1002,6 +1039,14 @@ export const App: React.FC = () => {
             >
               <HelpCircle className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
               <span>Help &amp; Glossary</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFeedbackModalOpen(true)}
+              className="min-h-[44px] md:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-sky-200 hover:bg-sky-500/10 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <MessageSquarePlus className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+              <span>Report Issue / Feedback</span>
             </button>
           </div>
           <p className="text-zinc-300 font-medium">

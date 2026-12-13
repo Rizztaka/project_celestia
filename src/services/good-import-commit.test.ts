@@ -238,13 +238,17 @@ describe('M10.3 GOOD Validation, Diff Preview, Atomic Commit & Enka Safety', () 
     expect(parseEnkaPayload('corrupt').success).toBe(false);
 
     // Primary throws CORS TypeError; fallback proxy returns 502 Bad Gateway
-    vi.spyOn(globalThis, 'fetch')
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 502,
-        headers: new Headers(),
-      } as Response);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('allorigins.win')) {
+        return {
+          ok: false,
+          status: 502,
+          headers: new Headers(),
+        } as Response;
+      }
+      throw new TypeError('Failed to fetch');
+    });
 
     const res = await fetchShowcaseFromEnka('800000001');
     expect(res.success).toBe(false);

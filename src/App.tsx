@@ -38,7 +38,7 @@ import {
   shouldAutoShowOnboarding,
   type OnboardingState,
 } from './services/onboarding';
-import { AlertCircle, CheckCircle2, Database, Loader2, Sparkles, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Database, HelpCircle, Loader2, Sparkles, X } from 'lucide-react';
 
 const TeamGeneratorView = createRetryableLazy(() =>
   import('./components/TeamGeneratorView').then((m) => ({ default: m.TeamGeneratorView }))
@@ -63,6 +63,9 @@ const AccountBackupModal = React.lazy(() =>
 );
 const LazyOnboardingGuideCard = React.lazy(() =>
   import('./components/OnboardingGuideCard').then((m) => ({ default: m.OnboardingGuideCard }))
+);
+const LazyHelpGuideModal = React.lazy(() =>
+  import('./components/HelpGuideModal').then((m) => ({ default: m.HelpGuideModal }))
 );
 
 const TAB_PREFETCHERS: Record<string, () => Promise<unknown>> = {
@@ -129,6 +132,7 @@ export const App: React.FC = () => {
   );
   const [onboardingState, setOnboardingState] = useState<OnboardingState>(loadOnboardingState);
   const [forceShowOnboarding, setForceShowOnboarding] = useState<boolean>(false);
+  const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeEnabled);
   const [namespaceVersion, setNamespaceVersion] = useState<number>(0);
   const [uid, setUidState] = useState<string>(getSavedUid);
@@ -945,6 +949,23 @@ export const App: React.FC = () => {
         </FeatureErrorBoundary>
       )}
 
+      {/* Global Help & Glossary Modal */}
+      {isHelpModalOpen && (
+        <FeatureErrorBoundary
+          feature="help-guide-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open Help Guide"
+          onClose={() => setIsHelpModalOpen(false)}
+        >
+          <Suspense fallback={<ModalLoadingFallback label="Loading Help & Glossary…" />}>
+            <LazyHelpGuideModal
+              isOpen={isHelpModalOpen}
+              onClose={() => setIsHelpModalOpen(false)}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
+      )}
+
       {/* Footer (extra bottom clearance on mobile for fixed bottom navigation bar) */}
       <footer className="border-t border-[#1e2234] bg-[#0c0d13] pt-6 pb-24 md:pb-6 mt-12 text-center text-xs text-zinc-400">
         <div className="max-w-7xl mx-auto px-4 space-y-2.5">
@@ -973,6 +994,14 @@ export const App: React.FC = () => {
             >
               <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" aria-hidden="true" />
               <span>Getting Started</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsHelpModalOpen(true)}
+              className="min-h-[44px] md:min-h-[36px] px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-300 hover:text-[#f3cf58] hover:bg-white/5 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+              <span>Help &amp; Glossary</span>
             </button>
           </div>
           <p className="text-zinc-300 font-medium">

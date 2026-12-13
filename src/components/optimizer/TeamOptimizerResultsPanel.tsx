@@ -23,6 +23,9 @@ import {
 import { RecommendationReliabilityBanner } from '../RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from '../ReliabilityDetailsPanel';
 import { StatusBadge } from '../ui/StatusBadge';
+import { DetailLevelTabs, type DetailLevel } from '../ui/DetailLevelTabs';
+import { TermTooltip } from '../TermTooltip';
+import { TeamOptimizerExplanationCard } from './TeamOptimizerExplanationCard';
 import { exportTeamToGCSimConfig } from '../../services/gcsim-adapter';
 
 const SLOTS: readonly ArtifactSlot[] = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
@@ -58,6 +61,7 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
 }) => {
   const detailsPanelId = useId();
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [detailLevel, setDetailLevel] = useState<DetailLevel>('detailed');
   const [showGCSim, setShowGCSim] = useState(false);
   const [copiedGCSim, setCopiedGCSim] = useState(false);
 
@@ -146,11 +150,23 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
         )}
       </div>
 
-      {/* Team Overview Metrics Strip */}
+      {/* Team Overview Metrics Strip + Progressive Disclosure Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-[#94a3b8]">
+          Explanation Depth:
+        </span>
+        <DetailLevelTabs
+          value={detailLevel}
+          onChange={setDetailLevel}
+          idPrefix="team-opt-detail"
+        />
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4">
-          <div className="text-[11px] uppercase tracking-wider font-bold text-[#94a3b8]">
-            Practical Team DPS
+          <div className="text-[11px] uppercase tracking-wider font-bold text-[#94a3b8] flex items-center gap-1">
+            <span>Practical Team DPS</span>
+            <TermTooltip termKey="practical_vs_theoretical_dps" />
           </div>
           <div className="text-2xl font-extrabold text-[#e2e8f0] mt-1">
             {displayedEval.practicalDps.toLocaleString()}
@@ -173,8 +189,9 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
         </div>
 
         <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4">
-          <div className="text-[11px] uppercase tracking-wider font-bold text-[#94a3b8]">
-            Rotation ER Sufficiency
+          <div className="text-[11px] uppercase tracking-wider font-bold text-[#94a3b8] flex items-center gap-1">
+            <span>Rotation ER Sufficiency</span>
+            <TermTooltip termKey="er_requirement" />
           </div>
           <div className="text-2xl font-extrabold text-[#e2e8f0] mt-1 flex items-center gap-2">
             {erReadyCount} / {snapshot.members.length}
@@ -271,7 +288,16 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
         </div>
       )}
 
-      {/* 4 Character Cards: Allocations, ER Gauge, Dynamic Stat Targets */}
+      {/* Plain-English Explanation Card (visible across Basic, Detailed & Advanced) */}
+      <TeamOptimizerExplanationCard
+        evaluation={displayedEval}
+        baseline={baselineEval}
+        activeSolution={activeSolution}
+        resinRoi={resinRoi}
+      />
+
+      {/* 4 Character Cards: Allocations, ER Gauge, Dynamic Stat Targets (Detailed & Advanced) */}
+      {detailLevel !== 'basic' && (
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {snapshot.members.map((member) => {
           const cid = member.characterId;
@@ -394,9 +420,10 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
           );
         })}
       </div>
+      )}
 
-      {/* M13.8 Resin ROI & Stop-Farming Advisor */}
-      {resinRoi && (
+      {/* M13.8 Resin ROI & Stop-Farming Advisor (Detailed & Advanced) */}
+      {detailLevel !== 'basic' && resinRoi && (
         <section
           aria-label="Resin ROI and Stop-Farming Advisor"
           className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 sm:p-5 space-y-4"
@@ -470,7 +497,39 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
         </section>
       )}
 
-      {/* GCSim Export Helper */}
+      {/* Advanced Breakdown & GCSim Export Helper (Advanced View) */}
+      {detailLevel === 'advanced' && (
+      <div className="space-y-4">
+        <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 space-y-3">
+          <h3 className="text-sm font-bold text-[#e2e8f0]">
+            Modeled Buff Uptimes &amp; Reaction Breakdown
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {displayedEval.buffUptimes.slice(0, 8).map((b) => (
+              <div
+                key={b.effectId}
+                className="bg-[#0d101b] border border-[#24293d] rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+              >
+                <span className="text-zinc-200 truncate">{b.label}</span>
+                <span className="font-mono font-bold text-amber-300 shrink-0">
+                  {Math.round(b.uptimePct * 100)}% uptime
+                </span>
+              </div>
+            ))}
+          </div>
+          {Object.keys(displayedEval.reactionTotals).length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1 text-xs">
+              {Object.entries(displayedEval.reactionTotals).map(([rx, dmg]) => (
+                <span
+                  key={rx}
+                  className="px-2.5 py-1 rounded-lg bg-[#0d101b] border border-[#24293d] font-mono text-sky-200"
+                >
+                  {rx}: {Math.round(dmg).toLocaleString()}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 space-y-2">
         <div className="flex items-center justify-between">
           <button
@@ -516,6 +575,8 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
           </div>
         )}
       </div>
+      </div>
+      )}
     </div>
   );
 };

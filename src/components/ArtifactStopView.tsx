@@ -1042,7 +1042,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
                         {ACTION_META[analysis.universalStop.action].label}
                       </span>
                       <span className="text-xs font-mono font-bold text-[#f3cf58]">
-                        Stat Heuristic: {analysis.universalStop.stopScore}/100
+                        Build Score: {analysis.universalStop.stopScore}/100
                       </span>
                     </div>
 

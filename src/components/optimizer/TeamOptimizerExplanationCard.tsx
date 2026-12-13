@@ -29,7 +29,10 @@ export function buildOptimizerPlainExplanation(
     deficits.length === 0
       ? `All ${readyCount}/${memberIds.length} teammates meet their rotation ER requirement cleanly.`
       : `${deficits.length} teammate(s) have an ER deficit (${deficits
-          .map((d) => `${d.characterName}: ${d.equippedErPct.toFixed(0)}% / ${d.requiredErPct.toFixed(0)}%`)
+          .map((d) => {
+            const name = evalResult.byCharacter[d.characterId]?.characterName ?? d.characterId;
+            return `${name}: ${d.equippedErPct.toFixed(0)}% / ${d.requiredErPct.toFixed(0)}%`;
+          })
           .join(', ')}), which reduces Practical DPS when Bursts slip.`;
 
   const deltaPct =
@@ -55,12 +58,12 @@ export function buildOptimizerPlainExplanation(
     reasons.push(...activeSolution.reasons.slice(0, 3));
   }
   const topBuffs = [...evalResult.buffUptimes]
-    .sort((a, b) => b.uptimePct - a.uptimePct)
+    .sort((a, b) => b.uptimeRatio - a.uptimeRatio)
     .slice(0, 2);
   if (topBuffs.length > 0) {
     reasons.push(
       `Key modeled teammate buffs: ${topBuffs
-        .map((b) => `${b.label} (${Math.round(b.uptimePct * 100)}% uptime)`)
+        .map((b) => `${b.sourceName} (${Math.round(b.uptimeRatio * 100)}% uptime)`)
         .join(', ')}.`,
     );
   }

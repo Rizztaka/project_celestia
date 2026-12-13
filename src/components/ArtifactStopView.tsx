@@ -898,7 +898,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
                 <div
                   role="group"
                   aria-label="Artifact investment goal"
-                  className="flex items-center gap-1 bg-[#0e1019] p-1 rounded-xl border border-[#24293d]"
+                  className="flex flex-wrap items-center gap-1 bg-[#0e1019] p-1 rounded-xl border border-[#24293d]"
                 >
                   {(
                     [
@@ -990,7 +990,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
                 </div>
 
                 {/* Metrics Triad */}
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="bg-[#161a29] p-3 rounded-xl border border-[#282f48] text-center">
                     <span className="text-[11px] text-zinc-300 font-semibold uppercase block">
                       Single-Character Stat Heuristic (uRV)

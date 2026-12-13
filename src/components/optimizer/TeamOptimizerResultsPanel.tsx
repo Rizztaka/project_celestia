@@ -356,7 +356,7 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
               )}
 
               {/* Slot Breakdown */}
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 {SLOTS.map((slot) => {
                   const recPiece = alloc?.slots[slot] ?? member.artifacts[slot] ?? null;
                   const prevPiece = member.artifacts[slot] ?? null;
@@ -510,9 +510,9 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
                 key={b.effectId}
                 className="bg-[#0d101b] border border-[#24293d] rounded-xl px-3 py-2 flex items-center justify-between gap-2"
               >
-                <span className="text-zinc-200 truncate">{b.label}</span>
+                <span className="text-zinc-200 truncate">{b.sourceName}</span>
                 <span className="font-mono font-bold text-amber-300 shrink-0">
-                  {Math.round(b.uptimePct * 100)}% uptime
+                  {Math.round(b.uptimeRatio * 100)}% uptime
                 </span>
               </div>
             ))}

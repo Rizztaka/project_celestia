@@ -9,6 +9,7 @@ import {
   Undo2,
   RefreshCw,
   FileCheck,
+  Shield,
   ShieldAlert,
   Info,
 } from 'lucide-react';
@@ -33,14 +34,16 @@ interface AccountBackupModalProps {
   isOpen: boolean;
   onClose: () => void;
   onRestoreSuccess?: () => void;
+  initialTab?: 'backup' | 'restore' | 'privacy';
 }
 
 export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
   isOpen,
   onClose,
   onRestoreSuccess,
+  initialTab = 'backup',
 }) => {
-  const [activeTab, setActiveTab] = useState<'backup' | 'restore'>('backup');
+  const [activeTab, setActiveTab] = useState<'backup' | 'restore' | 'privacy'>(initialTab);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [parsedData, setParsedData] = useState<CelestiaBackupData | null>(null);
   const [validation, setValidation] = useState<ValidationResult | null>(null);
@@ -66,6 +69,7 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      setActiveTab(initialTab);
       setStatusMessage(null);
       setParsedData(null);
       setValidation(null);
@@ -89,7 +93,7 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
         setLastBackupMeta(null);
       }
     }
-  }, [isOpen]);
+  }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 
@@ -307,6 +311,22 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
           >
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Restore Backup</span>
+          </button>
+          <button
+            id="backup-tab-privacy"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'privacy'}
+            aria-controls="backup-panel-privacy"
+            onClick={() => setActiveTab('privacy')}
+            className={`min-h-[44px] py-2.5 px-3 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer border-b-2 ${
+              activeTab === 'privacy'
+                ? 'border-purple-400 text-purple-200'
+                : 'border-transparent text-zinc-300 hover:text-white'
+            }`}
+          >
+            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Data &amp; Privacy</span>
           </button>
         </div>
 
@@ -653,6 +673,59 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
                   </button>
                 </div>
               )}
+            </div>
+          )}
+
+          {activeTab === 'privacy' && (
+            <div
+              id="backup-panel-privacy"
+              role="tabpanel"
+              aria-labelledby="backup-tab-privacy"
+              className="space-y-4 text-xs"
+            >
+              <div className="p-4 rounded-xl bg-[#161a29] border border-[#282f48] space-y-2">
+                <h3 className="text-xs font-bold text-purple-200 flex items-center gap-2">
+                  <Shield className="w-4 h-4" aria-hidden="true" />
+                  <span>How Celestia Stores &amp; Protects Your Data</span>
+                </h3>
+                <ul className="text-zinc-300 space-y-1.5 list-disc list-inside leading-relaxed">
+                  <li>
+                    <strong className="text-zinc-100">100% Browser-Local Storage:</strong> Your roster, weapons, artifacts, saved teams, and pull budget stay in your device&apos;s <code className="text-purple-200">localStorage</code>. Celestia has no backend account database.
+                  </li>
+                  <li>
+                    <strong className="text-zinc-100">External Requests:</strong> Clicking UID Sync calls <code className="text-sky-200">enka.network</code> (and <code className="text-sky-200">api.allorigins.win</code> as a CORS fallback) with your public UID only.
+                  </li>
+                  <li>
+                    <strong className="text-zinc-100">Import Behavior:</strong> UID Sync adds public showcase characters and preserves custom builds. GOOD JSON import previews changes first and saves a rollback snapshot.
+                  </li>
+                  <li>
+                    <strong className="text-zinc-100">Demo Mode Isolation:</strong> Turning on Demo Mode uses separate <code className="text-amber-200">celestia_v2_demo_*</code> keys and never overwrites your real account.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#141624] border border-[#23283e] space-y-2">
+                <h4 className="text-xs font-semibold text-zinc-100">Your Data Controls</h4>
+                <p className="text-zinc-300 leading-relaxed">
+                  Use <strong>Create Backup</strong> to export a portable JSON copy or run targeted cleanup (UID cache, preferences, or active roster), or use <strong>Restore Backup</strong> to recover from an export or roll back an import.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('backup')}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-100 font-semibold cursor-pointer"
+                  >
+                    Go to Backup &amp; Scoped Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('restore')}
+                    className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-100 font-semibold cursor-pointer"
+                  >
+                    Go to Restore &amp; Rollback
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

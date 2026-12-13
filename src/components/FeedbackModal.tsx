@@ -271,7 +271,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 <span>{report.redactedFieldsCount} sensitive value(s) scrubbed</span>
               )}
             </div>
-            <pre className="text-[11px] font-mono text-zinc-300 whitespace-pre-wrap break-words max-h-36 overflow-y-auto">
+            <pre
+              tabIndex={0}
+              role="region"
+              aria-label="Sanitized feedback preview"
+              className="text-[11px] font-mono text-zinc-300 whitespace-pre-wrap break-words max-h-36 overflow-y-auto focus:outline-none focus:ring-2 focus:ring-[#f3cf58]/50 rounded"
+            >
               {report.markdown}
             </pre>
           </div>

@@ -63,6 +63,21 @@ describe('M13.9 TeamOptimizerView SSR & Component Verification', () => {
     );
     expect(proposedHtml).toContain('Simulated Proposal — Not Yet Applied to Inventory');
 
+    const appliedHtml = renderToString(
+      <TeamOptimizerResultsPanel
+        baselineResponse={null}
+        optimizationResponse={optRes}
+        selectedSolutionId={optRes.recommended.id}
+        appliedSolutionId={optRes.recommended.id}
+        onSelectSolutionId={() => {}}
+        onOpenApplyModal={() => {}}
+        canRollback={true}
+        onRollbackLastApply={() => {}}
+      />,
+    );
+    expect(appliedHtml).toContain('Applied to Saved Inventory');
+    expect(appliedHtml).toContain('Rollback Last Apply');
+
     const diffs = computeApplyAllocationDiff([], optRes.recommended.allocations);
     const modalHtml = renderToString(
       <TeamOptimizerApplyModal

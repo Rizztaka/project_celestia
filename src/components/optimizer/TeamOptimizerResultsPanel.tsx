@@ -43,6 +43,7 @@ export interface TeamOptimizerResultsPanelProps {
   optimizationResponse: TeamOptimizationResponse | null;
   scenario?: CombatScenarioConfig;
   selectedSolutionId: string;
+  appliedSolutionId?: string | null;
   onSelectSolutionId: (id: string) => void;
   onOpenApplyModal: (solution: CandidateSolutionSummary) => void;
   canRollback: boolean;
@@ -54,6 +55,7 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
   optimizationResponse,
   scenario = DEFAULT_COMBAT_SCENARIO,
   selectedSolutionId,
+  appliedSolutionId = null,
   onSelectSolutionId,
   onOpenApplyModal,
   canRollback,
@@ -67,7 +69,11 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
 
   const reliability = optimizationResponse?.reliability ?? baselineResponse?.reliability ?? null;
   const snapshot = optimizationResponse?.snapshot ?? baselineResponse?.snapshot ?? null;
-  const baselineEval = optimizationResponse?.baseline ?? baselineResponse?.evaluation ?? null;
+  const baselineEval =
+    (appliedSolutionId ? baselineResponse?.evaluation : optimizationResponse?.baseline) ??
+    optimizationResponse?.baseline ??
+    baselineResponse?.evaluation ??
+    null;
 
   if (!snapshot || !baselineEval) {
     return null;
@@ -224,7 +230,14 @@ export const TeamOptimizerResultsPanel: React.FC<TeamOptimizerResultsPanelProps>
       {optimizationResponse && activeSolution && (
         <div className="bg-[#121420] border border-[#24293d] rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#24293d]/80 pb-2.5 text-xs">
-            {activeSolution.totalSwaps > 0 ? (
+            {appliedSolutionId !== null && appliedSolutionId === activeSolution.id ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge tone="success">Applied to Saved Inventory</StatusBadge>
+                <span className="text-zinc-300">
+                  This configuration was written to your saved inventory (Rollback Last Apply remains available).
+                </span>
+              </div>
+            ) : activeSolution.totalSwaps > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge tone="warning">
                   Simulated Proposal — Not Yet Applied to Inventory

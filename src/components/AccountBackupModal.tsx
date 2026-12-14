@@ -56,7 +56,6 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
   const [lastBackupMeta, setLastBackupMeta] = useState<LastBackupMetadata | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [storageHealthy, setStorageHealthy] = useState<boolean>(true);
-  const [pendingScopedReset, setPendingScopedReset] = useState<{ scope: ResetScope; label: string } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -80,7 +79,6 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
       setParseError(null);
       setSelectedFile(null);
       setIsDragging(false);
-      setPendingScopedReset(null);
 
       const healthy = isStorageAvailable();
       setStorageHealthy(healthy);
@@ -217,20 +215,20 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
     }
   };
 
-  const handleConfirmScopedReset = () => {
-    if (!pendingScopedReset) return;
-    const { scope, label } = pendingScopedReset;
-    if (scope === 'selected_profile_roster') {
-      createSafetySnapshot('celestia_backup_pre_restore');
+  const handleScopedReset = (scope: ResetScope, label: string) => {
+    const takeSnapshot = scope === 'selected_profile_roster' || scope === 'preferences';
+    const snapshotSaved = takeSnapshot ? createSafetySnapshot('celestia_backup_pre_restore') : false;
+    if (snapshotSaved) {
       setHasRollbackAvailable(true);
     }
     const ok = resetAccountData(scope);
-    setPendingScopedReset(null);
     if (ok) {
       setLastBackupMeta(getLastBackupMeta());
       setStatusMessage({
         type: 'success',
-        text: `${label} cleared without affecting unrelated data.`,
+        text: snapshotSaved
+          ? `${label} cleared cleanly. Pre-clear snapshot saved; click Undo Last Clear / Restore if accidental.`
+          : `${label} cleared without affecting unrelated data.`,
       });
       onRestoreSuccess?.();
     } else {
@@ -478,56 +476,36 @@ export const AccountBackupModal: React.FC<AccountBackupModalProps> = ({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setPendingScopedReset({ scope: 'cached_uid_metadata', label: 'Saved UID metadata' })}
+                    onClick={() => handleScopedReset('cached_uid_metadata', 'Saved UID metadata')}
                     className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-xs text-zinc-200 cursor-pointer"
                   >
                     Clear UID Cache
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPendingScopedReset({ scope: 'preferences', label: 'Pull budget & Abyss preferences' })}
+                    onClick={() => handleScopedReset('preferences', 'Pull budget & Abyss preferences')}
                     className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-xs text-zinc-200 cursor-pointer"
                   >
                     Reset Preferences Only
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPendingScopedReset({ scope: 'selected_profile_roster', label: 'Active roster & inventory' })}
+                    onClick={() => handleScopedReset('selected_profile_roster', 'Active roster & inventory')}
                     className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/50 border border-rose-500/35 text-xs text-rose-200 cursor-pointer"
                   >
                     Clear Roster &amp; Items
                   </button>
+                  {hasRollbackAvailable && (
+                    <button
+                      type="button"
+                      onClick={handleRollback}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-950/40 hover:bg-amber-900/50 border border-amber-400/45 text-xs text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Undo Last Clear / Restore</span>
+                    </button>
+                  )}
                 </div>
-                {pendingScopedReset && (
-                  <div
-                    role="alertdialog"
-                    aria-label="Confirm scoped data removal"
-                    className="p-3 rounded-lg bg-rose-950/35 border border-rose-500/45 space-y-2 text-xs"
-                  >
-                    <p className="text-rose-200 leading-relaxed">
-                      Confirm clearing <strong>{pendingScopedReset.label}</strong>?
-                      {pendingScopedReset.scope === 'selected_profile_roster'
-                        ? ' A rollback snapshot is saved to celestia_backup_pre_restore beforehand.'
-                        : ' This only resets the selected domain.'}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={handleConfirmScopedReset}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer"
-                      >
-                        Confirm Clear
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingScopedReset(null)}
-                        className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-200 cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
 
               <DiagnosticsPanel />

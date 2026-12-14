@@ -60,12 +60,14 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   const [baselineResponse, setBaselineResponse] = useState<TeamBuildEvaluationResponse | null>(null);
   const [optimizationResponse, setOptimizationResponse] = useState<TeamOptimizationResponse | null>(null);
   const [selectedSolutionId, setSelectedSolutionId] = useState<string>('recommended');
+  const [appliedSolutionId, setAppliedSolutionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialTeamIds && initialTeamKey && initialTeamKey !== prevInitialTeamKeyRef.current) {
       prevInitialTeamKeyRef.current = initialTeamKey;
       setTeamIds(initialTeamIds);
       setOptimizationResponse(null);
+      setAppliedSolutionId(null);
     }
   }, [initialTeamIds, initialTeamKey]);
 
@@ -137,6 +139,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
     setProgress({ phase: 'preparing', completedEvaluations: 0, estimatedTotal: 1, bestPracticalDps: 0 });
     setErrorMsg(null);
     setStatusNotice(null);
+    setAppliedSolutionId(null);
 
     try {
       const req = buildOptimizerRequestFromAccount(
@@ -173,6 +176,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
 
   const handleConfirmApply = () => {
     if (!pendingApplySolution) return;
+    const appliedId = pendingApplySolution.id;
     const tx = applyTeamOptimizerAllocationsTransaction(pendingApplySolution.allocations);
     setPendingApplySolution(null);
     if (!tx.ok) {
@@ -182,7 +186,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
     if (tx.movedCount > 0) {
       setCanRollback(true);
     }
-    setOptimizationResponse(null);
+    setAppliedSolutionId(appliedId);
     setStatusNotice(`Applied ${tx.movedCount} artifact location change(s) cleanly.`);
     onArtifactsApplied?.();
     void refreshBaseline(teamIds);
@@ -192,6 +196,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
     const ok = rollbackLastTeamOptimizerApply();
     if (ok) {
       setCanRollback(false);
+      setAppliedSolutionId(null);
       setStatusNotice('Rolled back to pre-optimizer artifact layout.');
       onArtifactsApplied?.();
       void refreshBaseline(teamIds);
@@ -207,6 +212,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
         onChangeTeamIds={(ids) => {
           setTeamIds(ids);
           setOptimizationResponse(null);
+          setAppliedSolutionId(null);
         }}
         config={config}
         onChangeConfig={setConfig}
@@ -234,6 +240,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
               setConfig((c) => ({ ...c, objective: preset.objective! }));
             }
             setOptimizationResponse(null);
+            setAppliedSolutionId(null);
           }
         }}
         isRunning={isRunning}
@@ -245,6 +252,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
           setConfig(DEFAULT_OPTIMIZATION_CONFIG);
           setScenario(DEFAULT_COMBAT_SCENARIO);
           setOptimizationResponse(null);
+          setAppliedSolutionId(null);
           setErrorMsg(null);
           setStatusNotice(null);
         }}
@@ -273,6 +281,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
         optimizationResponse={optimizationResponse}
         scenario={scenario}
         selectedSolutionId={selectedSolutionId}
+        appliedSolutionId={appliedSolutionId}
         onSelectSolutionId={setSelectedSolutionId}
         onOpenApplyModal={handleOpenApplyModal}
         canRollback={canRollback}

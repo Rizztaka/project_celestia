@@ -5,19 +5,21 @@ export const APP_BETA_VERSION = '2.0.0-beta.1';
 
 const MAX_DIAGNOSTIC_RECORDS = 50;
 
-const SENSITIVE_KEY_PATTERN = /(token|secret|password|auth|cookie|credential|payload|rawjson|uid)/i;
+const SENSITIVE_KEY_PATTERN = /(token|secret|password|auth|authorization|cookie|credential|payload|rawjson|uid|api[-_]?key|apikey|access[-_]?token|refresh[-_]?token|session)/i;
 const URL_IN_STRING_PATTERN = /https?:\/\/[^\s"'<>]+/gi;
 
 const diagnosticBuffer: DiagnosticRecord[] = [];
 let recordCounter = 0;
 
 /**
- * Strips sensitive query parameters such as UID or tokens from a URL before inclusion in diagnostics.
+ * Strips sensitive query parameters such as UID, tokens, or URL userinfo before inclusion in diagnostics.
  */
 export function sanitizeDiagnosticUrl(rawUrl?: string): string {
   if (!rawUrl || typeof rawUrl !== 'string') return '';
   try {
     const parsed = new URL(rawUrl, 'https://celestia.local');
+    parsed.username = '';
+    parsed.password = '';
     parsed.pathname = parsed.pathname.replace(/(\/uid\/)\d{6,12}/gi, '$1[REDACTED]');
     for (const [key, val] of Array.from(parsed.searchParams.entries())) {
       if (SENSITIVE_KEY_PATTERN.test(key)) {
@@ -32,23 +34,17 @@ export function sanitizeDiagnosticUrl(rawUrl?: string): string {
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return rawUrl
-      .replace(/([?&])(uid|token|auth|secret|key)=[^&]*/gi, '$1$2=[REDACTED]')
+      .replace(/([?&])(uid|token|auth|secret|key|api[-_]?key|cookie|session)=[^&]*/gi, '$1$2=[REDACTED]')
       .replace(/(\buid(?:%2f|\/))\d{6,12}/gi, '$1[REDACTED]');
   }
 }
 
 /**
- * Sanitizes text fragments by masking embedded URL query parameters, Enka path UIDs, and oversized values.
+ * Sanitizes text fragments by masking embedded URLs, tokens, standalone UIDs, local user paths, and oversized values.
  */
 export function sanitizeDiagnosticString(value: string, maxLength = 240): string {
-  const maskedUrls = value.replace(URL_IN_STRING_PATTERN, (match) => sanitizeDiagnosticUrl(match));
-  const maskedUidDigits = maskedUrls.replace(
-    /\b(uid(?:%2f|[\s:=#-]|\/)+)\d{6,12}\b/gi,
-    '$1[REDACTED]'
-  );
-  return maskedUidDigits.length > maxLength
-    ? `${maskedUidDigits.slice(0, maxLength)}…`
-    : maskedUidDigits;
+  const { text } = sanitizeFreeTextForFeedback(value, maxLength);
+  return text;
 }
 
 /**
@@ -239,12 +235,16 @@ export interface SafeFeedbackReport {
   jsonPayload: Record<string, unknown>;
   redactedFieldsCount: number;
   issueUrlBody: string;
+  sanitizedSummary: string;
 }
 
 const STANDALONE_UID_PATTERN = /\b[1-9]\d{8,9}\b/g;
-const BEARER_TOKEN_PATTERN = /\b(Bearer\s+)[A-Za-z0-9._-]+/gi;
-const JSON_SENSITIVE_FIELD_PATTERN = /("(?:uid|token|secret|password|auth|apiKey)"\s*:\s*)(?:"[^"]*"|\d+)/gi;
-const KV_SECRET_PATTERN = /\b(token|secret|password|auth|apikey)\s*[:=]\s*([^\s,;]+)/gi;
+const BEARER_TOKEN_PATTERN = /\b((?:Bearer|Basic)\s+)[A-Za-z0-9._~+/=-]+/gi;
+const GITHUB_TOKEN_PATTERN = /\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g;
+const JWT_TOKEN_PATTERN = /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g;
+const FS_PATH_PATTERN = /(?:[A-Za-z]:\\(?:Users|home)\\[^\s"'`,;]+|\/(?:Users|home)\/[^\s"'`,;]+)/g;
+const JSON_SENSITIVE_FIELD_PATTERN = /("(?:uid|token|secret|password|auth|authorization|cookie|session|apiKey|api_key|access_token|refresh_token)"\s*:\s*)(?:"[^"]*"|\d+)/gi;
+const KV_SECRET_PATTERN = /\b(token|secret|password|auth|authorization|cookie|session|api[-_]?key|apikey|access[-_]?token|refresh[-_]?token)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
 
 export function sanitizeFreeTextForFeedback(
   raw: string,
@@ -262,6 +262,21 @@ export function sanitizeFreeTextForFeedback(
   text = text.replace(BEARER_TOKEN_PATTERN, (_m, prefix: string) => {
     redactions += 1;
     return `${prefix}[REDACTED]`;
+  });
+
+  text = text.replace(GITHUB_TOKEN_PATTERN, () => {
+    redactions += 1;
+    return '[REDACTED]';
+  });
+
+  text = text.replace(JWT_TOKEN_PATTERN, () => {
+    redactions += 1;
+    return '[REDACTED]';
+  });
+
+  text = text.replace(FS_PATH_PATTERN, () => {
+    redactions += 1;
+    return '[REDACTED_PATH]';
   });
 
   text = text.replace(JSON_SENSITIVE_FIELD_PATTERN, (_m, prefix: string) => {
@@ -355,5 +370,6 @@ export function buildSafeFeedbackReport(draft: SafeFeedbackDraft): SafeFeedbackR
     jsonPayload,
     redactedFieldsCount,
     issueUrlBody,
+    sanitizedSummary: summaryClean.text,
   };
 }

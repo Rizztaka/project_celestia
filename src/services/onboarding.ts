@@ -73,18 +73,24 @@ export function reopenOnboarding(): OnboardingState {
   return next;
 }
 
-export function markOnboardingStep(step: OnboardingStepKey): OnboardingState {
+export function markOnboardingSteps(steps: readonly OnboardingStepKey[]): OnboardingState {
   const current = loadOnboardingState();
-  if (current.completedSteps[step]) return current;
+  const missing = steps.filter((step) => !current.completedSteps[step]);
+  if (missing.length === 0) return current;
+  const nextCompleted = { ...current.completedSteps };
+  for (const step of missing) {
+    nextCompleted[step] = true;
+  }
   const next: OnboardingState = {
     ...current,
-    completedSteps: {
-      ...current.completedSteps,
-      [step]: true,
-    },
+    completedSteps: nextCompleted,
   };
   saveOnboardingState(next);
   return next;
+}
+
+export function markOnboardingStep(step: OnboardingStepKey): OnboardingState {
+  return markOnboardingSteps([step]);
 }
 
 export function shouldAutoShowOnboarding(params: {

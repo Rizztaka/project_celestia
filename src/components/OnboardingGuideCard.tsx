@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle, Database, Layers, Sparkles, Users, X } from 'lucide-react';
+import { CheckCircle2, Circle, HardDrive, Layers, Sparkles, Users, X } from 'lucide-react';
 import type { OnboardingState } from '../services/onboarding';
 
 export interface OnboardingGuideCardProps {
@@ -131,7 +131,7 @@ export const OnboardingGuideCard: React.FC<OnboardingGuideCardProps> = ({
               className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[#252b42] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-white font-semibold text-xs inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
               title="Review Privacy & Backup Controls"
             >
-              <Database className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
+              <HardDrive className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
               <span>Data</span>
             </button>
           </div>

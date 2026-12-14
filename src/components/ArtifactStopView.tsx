@@ -358,9 +358,11 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
   const [mainTab, setMainTab] = useState<'optimizer' | 'encyclopedia' | 'team_optimizer'>(
     initialSubTab ?? 'optimizer'
   );
+  const prevInitialSubTabRef = useRef(initialSubTab);
   useEffect(() => {
-    if (initialSubTab) {
-      setMainTab(initialSubTab);
+    if (prevInitialSubTabRef.current !== initialSubTab) {
+      prevInitialSubTabRef.current = initialSubTab;
+      setMainTab(initialSubTab ?? 'optimizer');
     }
   }, [initialSubTab]);
 

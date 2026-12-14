@@ -1307,54 +1307,56 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
               </div>
 
               {/* Expandable Mechanics & Swap Alternatives Drawer + Contextual Team Optimizer CTA */}
-              <div className="pt-0.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                {onOptimizeTeam && team.members.length === 4 && (
+              <div className="pt-0.5">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  {onOptimizeTeam && team.members.length === 4 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOptimizeTeam([
+                          team.members[0].id,
+                          team.members[1].id,
+                          team.members[2].id,
+                          team.members[3].id,
+                        ])
+                      }
+                      className="min-h-[44px] py-2.5 px-4 rounded-xl bg-[#d4af37]/15 hover:bg-[#d4af37]/25 border border-[#d4af37]/45 text-xs font-bold text-[#f3cf58] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Optimize Team Artifacts →</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() =>
-                      onOptimizeTeam([
-                        team.members[0].id,
-                        team.members[1].id,
-                        team.members[2].id,
-                        team.members[3].id,
-                      ])
-                    }
-                    className="min-h-[44px] py-2.5 px-4 rounded-xl bg-[#d4af37]/15 hover:bg-[#d4af37]/25 border border-[#d4af37]/45 text-xs font-bold text-[#f3cf58] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+                    aria-expanded={isDrawerExpanded}
+                    aria-controls={team.explanation ? drawerPanelId : undefined}
+                    onClick={() => setExpandedDrawerTeamId(isDrawerExpanded ? null : team.id)}
+                    className="flex-1 min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#0e1019] hover:bg-[#161a29] border border-[#24293d] hover:border-[#d4af37]/50 text-xs font-bold text-zinc-100 flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer group"
                   >
-                    <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>Optimize Team Artifacts →</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  aria-expanded={isDrawerExpanded}
-                  aria-controls={team.explanation ? drawerPanelId : undefined}
-                  onClick={() => setExpandedDrawerTeamId(isDrawerExpanded ? null : team.id)}
-                  className="flex-1 min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#0e1019] hover:bg-[#161a29] border border-[#24293d] hover:border-[#d4af37]/50 text-xs font-bold text-zinc-100 flex flex-wrap items-center justify-between gap-2 transition-colors cursor-pointer group"
-                >
-                  <span className="flex flex-wrap items-center gap-2 text-zinc-100 group-hover:text-[#f3cf58] transition-colors">
-                    <Compass className="w-4 h-4 text-[#d4af37] shrink-0" aria-hidden="true" />
-                    <span>Team Mechanics, Energy Diagnosis &amp; Swap Alternatives</span>
-                    {team.explanation?.antiSynergyWarnings &&
-                      team.explanation.antiSynergyWarnings.length > 0 && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/45 inline-flex items-center gap-1">
-                          <AlertTriangle className="w-3 h-3 text-amber-300" aria-hidden="true" />
-                          <span>
-                            {team.explanation.antiSynergyWarnings.length} Alert
-                            {team.explanation.antiSynergyWarnings.length > 1 ? 's' : ''}
+                    <span className="flex flex-wrap items-center gap-2 text-zinc-100 group-hover:text-[#f3cf58] transition-colors">
+                      <Compass className="w-4 h-4 text-[#d4af37] shrink-0" aria-hidden="true" />
+                      <span>Team Mechanics, Energy Diagnosis &amp; Swap Alternatives</span>
+                      {team.explanation?.antiSynergyWarnings &&
+                        team.explanation.antiSynergyWarnings.length > 0 && (
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/45 inline-flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3 text-amber-300" aria-hidden="true" />
+                            <span>
+                              {team.explanation.antiSynergyWarnings.length} Alert
+                              {team.explanation.antiSynergyWarnings.length > 1 ? 's' : ''}
+                            </span>
                           </span>
-                        </span>
+                        )}
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-zinc-300 group-hover:text-white ml-auto">
+                      <span>{isDrawerExpanded ? 'Collapse' : 'Explore Mechanics'}</span>
+                      {isDrawerExpanded ? (
+                        <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4" aria-hidden="true" />
                       )}
-                  </span>
-                  <span className="flex items-center gap-1 text-xs text-zinc-300 group-hover:text-white ml-auto">
-                    <span>{isDrawerExpanded ? 'Collapse' : 'Explore Mechanics'}</span>
-                    {isDrawerExpanded ? (
-                      <ChevronUp className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                    )}
-                  </span>
-                </button>
+                    </span>
+                  </button>
+                </div>
 
                 {team.explanation && (
                   <div

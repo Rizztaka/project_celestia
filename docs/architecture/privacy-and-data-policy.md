@@ -17,6 +17,7 @@ Because `localStorage` belongs to your browser profile on your device, anyone wi
 Celestia contacts external services **only** when you explicitly trigger online actions or load images/fonts:
 1. **UID Showcase Sync (`Enka Network API` & `AllOrigins CORS Proxy`):** When you click **Sync** with a 9–10 digit UID, Celestia fetches your public Enka character showcase (`https://enka.network/api/uid/{uid}`, falling back to `api.allorigins.win` if blocked by CORS). **Important:** Sync adds newly seen showcase characters and preserves your customized builds/levels; it does not import full GOOD artifact inventories or overwrite manual edits.
 2. **Asset CDNs:** Character/weapon icons from `enka.network/ui/...` and Google Fonts (`Cinzel`, `Plus Jakarta Sans`) with local monogram fallbacks if offline.
+3. **Opt-In GitHub Issue Drafts (`github.com`):** In **Report Issue / Feedback**, clicking **Open Issue Draft** opens `https://github.com/Rizztaka/project_celestia/issues/new` with a pre-filled, scrubbed title and summary. Nothing is transmitted unless you click that link and submit the issue on GitHub.
 
 ## 3. Your Data Controls
 - **Export / Restore:** Download a portable native JSON backup or import/export GOOD JSON anytime.
@@ -25,4 +26,4 @@ Celestia contacts external services **only** when you explicitly trigger online 
 
 ## 4. Diagnostics & Beta Feedback Hygiene
 - Session diagnostics keep at most 50 redacted entries in memory and **never** automatically transmit data.
-- Exported diagnostic/feedback reports scrub UIDs, Enka URLs, and bearer tokens (`[REDACTED]`) and share only error codes, feature tags, app version, browser metadata, and item counts.
+- Exported diagnostic/feedback reports scrub UIDs, Enka URLs, tokens, and local user paths (`[REDACTED]`) before preview or export. Feedback `.json` exports contain your redacted descriptions (`summary`, `stepsToReproduce`, `expectedBehavior`, `actualBehavior`), error codes, feature tags, app version, sanitized route URL, browser `userAgent`, and item counts (no raw inventory or character rosters).

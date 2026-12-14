@@ -10,6 +10,8 @@ describe('M14.9 FeedbackModal SSR', () => {
     expect(html).toContain('Confusing Recommendation');
     expect(html).toContain('UIDs and tokens are automatically redacted');
     expect(html).toContain('tabindex="0"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('Open Issue Draft');
   });
 
   it('renders nothing when closed', () => {

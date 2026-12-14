@@ -227,7 +227,17 @@ export function applyTeamOptimizerAllocationsTransaction(
 }
 
 export function rollbackLastTeamOptimizerApply(): boolean {
-  return rollbackToBackup(OPTIMIZER_APPLY_BACKUP_KEY);
+  const ok = rollbackToBackup(OPTIMIZER_APPLY_BACKUP_KEY);
+  if (ok) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(OPTIMIZER_APPLY_BACKUP_KEY);
+      }
+    } catch {
+      // ignore storage cleanup errors
+    }
+  }
+  return ok;
 }
 
 export function loadSavedTeamPresets(): SavedTeamPreset[] {

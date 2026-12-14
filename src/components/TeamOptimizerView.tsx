@@ -51,11 +51,8 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   const [teamIds, setTeamIds] = useState<[string, string, string, string]>(
     initialTeamIds && new Set(initialTeamIds).size === 4 ? initialTeamIds : DEFAULT_TEAM_IDS
   );
-  useEffect(() => {
-    if (initialTeamIds && new Set(initialTeamIds).size === 4) {
-      setTeamIds(initialTeamIds);
-    }
-  }, [initialTeamIds]);
+  const initialTeamKey = initialTeamIds && new Set(initialTeamIds).size === 4 ? initialTeamIds.join(',') : null;
+  const prevInitialTeamKeyRef = useRef<string | null>(initialTeamKey);
   const [config, setConfig] = useState<OptimizationConfig>(DEFAULT_OPTIMIZATION_CONFIG);
   const [scenario, setScenario] = useState<CombatScenarioConfig>(DEFAULT_COMBAT_SCENARIO);
   const [savedPresets, setSavedPresets] = useState<SavedTeamPreset[]>(() => loadSavedTeamPresets());
@@ -63,6 +60,14 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   const [baselineResponse, setBaselineResponse] = useState<TeamBuildEvaluationResponse | null>(null);
   const [optimizationResponse, setOptimizationResponse] = useState<TeamOptimizationResponse | null>(null);
   const [selectedSolutionId, setSelectedSolutionId] = useState<string>('recommended');
+
+  useEffect(() => {
+    if (initialTeamIds && initialTeamKey && initialTeamKey !== prevInitialTeamKeyRef.current) {
+      prevInitialTeamKeyRef.current = initialTeamKey;
+      setTeamIds(initialTeamIds);
+      setOptimizationResponse(null);
+    }
+  }, [initialTeamIds, initialTeamKey]);
 
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState<JointOptimizationProgress | null>(null);
@@ -177,6 +182,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
     if (tx.movedCount > 0) {
       setCanRollback(true);
     }
+    setOptimizationResponse(null);
     setStatusNotice(`Applied ${tx.movedCount} artifact location change(s) cleanly.`);
     onArtifactsApplied?.();
     void refreshBaseline(teamIds);

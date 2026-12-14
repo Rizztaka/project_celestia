@@ -69,8 +69,12 @@ export function parseNavigationHash(hash: string): NavigationRoute {
 
 export function formatNavigationHash(route: NavigationRoute): string {
   if (route.tab === 'artifacts' && route.artifactSubTab === 'team_optimizer') {
-    if (route.teamIds && new Set(route.teamIds).size === 4) {
-      return `#team-optimizer?team=${route.teamIds.join(',')}`;
+    if (
+      route.teamIds &&
+      new Set(route.teamIds).size === 4 &&
+      route.teamIds.every((id) => CANONICAL_CHARACTER_IDS.has(id))
+    ) {
+      return `#team-optimizer?team=${route.teamIds.map((id) => encodeURIComponent(id)).join(',')}`;
     }
     return '#team-optimizer';
   }

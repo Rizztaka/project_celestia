@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, MessageSquarePlus, ShieldCheck, X } from 'lucide-react';
 import {
   buildSafeFeedbackReport,
@@ -43,6 +43,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   const containerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useModalAccessibility({
     isOpen,
@@ -75,12 +82,19 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   if (!isOpen) return null;
 
-  const issueHref = `https://github.com/Rizztaka/project_celestia/issues/new?title=${encodeURIComponent(
-    `[Beta][${category}] ${summary.trim().slice(0, 80) || featureArea}`,
-  )}&body=${encodeURIComponent(report.issueUrlBody)}`;
+  const safeSummaryTitle = report.sanitizedSummary.trim().slice(0, 80) || featureArea;
+  const baseIssueUrl = `https://github.com/Rizztaka/project_celestia/issues/new?title=${encodeURIComponent(
+    `[Beta][${category}] ${safeSummaryTitle}`,
+  )}`;
+  let safeBody = report.issueUrlBody;
+  while (safeBody.length > 200 && `${baseIssueUrl}&body=${encodeURIComponent(safeBody)}`.length > 5800) {
+    safeBody = `${safeBody.slice(0, Math.floor(safeBody.length * 0.75))}\n...(trimmed)`;
+  }
+  const issueHref = `${baseIssueUrl}&body=${encodeURIComponent(safeBody)}`;
+  const hasSummary = Boolean(summary.trim());
 
   const handleCopyMarkdown = async () => {
-    if (!summary.trim()) {
+    if (!hasSummary) {
       setStatusNotice('Please add a brief summary before copying your report.');
       return;
     }
@@ -89,7 +103,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         await navigator.clipboard.writeText(report.markdown);
         setCopied(true);
         setStatusNotice('Sanitized Markdown report copied to clipboard.');
-        setTimeout(() => setCopied(false), 2000);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
         return;
       }
       setStatusNotice('Clipboard access unavailable; use Download (.json) instead.');
@@ -158,7 +173,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             type="button"
             onClick={onClose}
             aria-label="Close feedback modal"
-            className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-zinc-300 hover:text-white hover:bg-[#1e2336] cursor-pointer shrink-0"
+            className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-zinc-300 hover:text-white hover:bg-[#1e2336] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -281,11 +296,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             </pre>
           </div>
 
-          {statusNotice && (
-            <div role="status" className="text-xs text-sky-200 font-medium">
-              {statusNotice}
-            </div>
-          )}
+          <div role="status" aria-live="polite" className="min-h-[1rem] text-xs text-sky-200 font-medium">
+            {statusNotice ?? ''}
+          </div>
         </div>
 
         <div className="px-5 py-3.5 border-t border-[#24293d] bg-[#0e101a] flex flex-wrap items-center justify-between gap-2">
@@ -293,7 +306,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={handleCopyMarkdown}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-100 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-100 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{copied ? 'Copied Markdown' : 'Copy Markdown'}</span>
@@ -301,22 +314,33 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={handleDownloadJson}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-100 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1a1e2e] hover:bg-[#252b42] border border-[#323954] text-zinc-100 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Download (.json)</span>
             </button>
           </div>
 
-          <a
-            href={issueHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#d4af37] hover:bg-[#f3cf58] text-[#0a0b0e] font-bold inline-flex items-center gap-1.5 transition-colors"
-          >
-            <span>Open Issue Draft</span>
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
+          {hasSummary ? (
+            <a
+              href={issueHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-[#d4af37] hover:bg-[#f3cf58] text-[#0a0b0e] font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span>Open Issue Draft</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setStatusNotice('Please add a brief summary before opening a GitHub issue draft.')}
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-[#2a2515] border border-[#d4af37]/30 text-amber-200/80 font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>Open Issue Draft</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     </div>

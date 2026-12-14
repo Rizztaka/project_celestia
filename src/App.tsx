@@ -35,8 +35,10 @@ import {
   dismissOnboarding,
   reopenOnboarding,
   markOnboardingStep,
+  markOnboardingSteps,
   shouldAutoShowOnboarding,
   type OnboardingState,
+  type OnboardingStepKey,
 } from './services/onboarding';
 import { AlertCircle, CheckCircle2, Database, HelpCircle, Loader2, MessageSquarePlus, Shield, Sparkles, X } from 'lucide-react';
 
@@ -239,6 +241,7 @@ export const App: React.FC = () => {
   const handleSelectTab = useCallback((tab: string) => {
     if (tab === activeTabRef.current) return;
     activeTabRef.current = tab;
+    setArtifactSubTab(undefined);
     setPendingTab(tab);
     startTransition(() => {
       setActiveTab(tab);
@@ -275,6 +278,7 @@ export const App: React.FC = () => {
         setOptimizerTeamIds(route.teamIds);
       }
       if (route.openModal === 'account') {
+        setBackupModalTab('backup');
         setIsBackupModalOpen(true);
       }
       startTransition(() => {
@@ -392,14 +396,18 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (isDemoMode) return;
+    const stepsToMark: OnboardingStepKey[] = [];
     if (ownedIds.length >= 4 && !onboardingState.completedSteps.rosterReady) {
-      setOnboardingState(markOnboardingStep('rosterReady'));
+      stepsToMark.push('rosterReady');
     }
     if (activeTab === 'teams' && ownedIds.length >= 4 && !onboardingState.completedSteps.firstTeamViewed) {
-      setOnboardingState(markOnboardingStep('firstTeamViewed'));
+      stepsToMark.push('firstTeamViewed');
     }
     if (activeTab === 'artifacts' && artifactSubTab === 'team_optimizer' && !onboardingState.completedSteps.optimizerVisited) {
-      setOnboardingState(markOnboardingStep('optimizerVisited'));
+      stepsToMark.push('optimizerVisited');
+    }
+    if (stepsToMark.length > 0) {
+      setOnboardingState(markOnboardingSteps(stepsToMark));
     }
   }, [isDemoMode, ownedIds.length, activeTab, artifactSubTab, onboardingState.completedSteps]);
   const sessionEvaluatedAt = useMemo(() => {
@@ -471,6 +479,8 @@ export const App: React.FC = () => {
     setUidState('');
     setNamespaceVersion((v) => v + 1);
     setStorageWarning(null);
+    setOnboardingState(loadOnboardingState());
+    setForceShowOnboarding(false);
     handleResetViews();
     showNotification(
       'success',
@@ -782,12 +792,22 @@ export const App: React.FC = () => {
                   handleSelectTab('roster');
                 }}
                 onOpenOptimizer={() => {
+                  activeTabRef.current = 'artifacts';
                   setArtifactSubTab('team_optimizer');
-                  handleSelectTab('artifacts');
+                  setPendingTab('artifacts');
+                  startTransition(() => {
+                    setActiveTab('artifacts');
+                    setPendingTab(null);
+                  });
                   navigateToRoute({ tab: 'artifacts', artifactSubTab: 'team_optimizer' });
+                  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                    window.scrollTo(0, 0);
+                  }
                 }}
                 onOpenBackup={() => {
-                  setOnboardingState(markOnboardingStep('backupChecked'));
+                  if (!isDemoMode) {
+                    setOnboardingState(markOnboardingStep('backupChecked'));
+                  }
                   setBackupModalTab('backup');
                   setIsBackupModalOpen(true);
                 }}
@@ -997,7 +1017,9 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setOnboardingState(markOnboardingStep('backupChecked'));
+                if (!isDemoMode) {
+                  setOnboardingState(markOnboardingStep('backupChecked'));
+                }
                 setBackupModalTab('backup');
                 setIsBackupModalOpen(true);
               }}
@@ -1009,7 +1031,9 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setOnboardingState(markOnboardingStep('backupChecked'));
+                if (!isDemoMode) {
+                  setOnboardingState(markOnboardingStep('backupChecked'));
+                }
                 setBackupModalTab('privacy');
                 setIsBackupModalOpen(true);
               }}

@@ -44,7 +44,7 @@ export interface StorageKeySchemaSpec {
 }
 
 /**
- * Complete documented schema catalog covering all 18 KNOWN_STORAGE_KEYS plus version & snapshot keys.
+ * Complete documented schema catalog covering all 21 KNOWN_STORAGE_KEYS plus version & snapshot keys.
  */
 export const STORAGE_SCHEMA_CATALOG: readonly StorageKeySchemaSpec[] = [
   { key: 'celestia_v2_owned_roster', namespace: 'authentic', description: 'Owned canonical character ID array', reconstructable: true },

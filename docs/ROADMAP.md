@@ -27,7 +27,7 @@
 | **M11** | **Performance and Responsiveness** | **Completed** | [M11 Completion Report](reports/m11-completion-report.md) · [ADR-011](decisions/0011-m11-performance-architecture-and-ssot-projections.md) |
 | **M12** | **End-to-End Verification** | **Completed** | [M12 Completion Report](reports/m12-completion-report.md) · [M12 Defect Register](reports/m12-defect-register.md) · [M12 Test Evidence](reports/m12-test-evidence.md) |
 | **M13** | **Team-Aware Artifact Optimizer (M13.0 – M13.11)** | **Completed** | [ADR-010](decisions/0010-team-aware-artifact-optimizer-scope.md) · [ADR-012](decisions/0012-m13-team-optimizer-architecture.md) · [M13 Completion Report](reports/m13-completion-report.md) |
-| **M14** | **Product Polish and Controlled Beta** | **Next** | — |
+| **M14** | **Product Polish and Controlled Beta (M14.0 – M14.9, M14.12; Live Cohort Gated)** | **Beta-Ready (Repo Complete)** | [M14 Completion Report](reports/m14-completion-report.md) · [M14 Regression Report](reports/m14-final-regression-report.md) |
 
 > **Scope Note:** The historical v1 scope exclusion of artifact optimization is formally superseded by [ADR-010](decisions/0010-team-aware-artifact-optimizer-scope.md). M7 delivered single-character artifact evaluation and stop-farming intelligence; M13 expands that foundation into the joint four-character **Team-Aware Artifact Optimizer** using **Balanced** as its default optimization objective.
 

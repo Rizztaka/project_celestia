@@ -1,31 +1,33 @@
-# Project Celestia — Current Handoff (Post-M13 Closure)
+# Project Celestia — Current Handoff (Post-M14 Beta-Ready State)
 
-- **Date:** 2026-12-09
-- **Active Branch:** `master`
-- **Active Game Version Baseline:** `7.2` (`src/data/game-version.ts`)
-- **Completed Milestones:** M0 – M13 (`M13.0 – M13.11`)
-- **Next Milestone:** **M14 — Product Polish and Controlled Beta**
-
----
-
-## 1. What M13 Completed (Keeping M9, M10, M11 & M12 Guarantees Intact)
-
-1. **Architecture & Build Resolution (`M13.1`, `M13.2`)**:
-   - Authored [ADR-012](../decisions/0012-m13-team-optimizer-architecture.md) and [src/types/team-optimizer.ts](../../src/types/team-optimizer.ts) plus `SavedTeamPreset` ([src/types/genshin.ts](../../src/types/genshin.ts)).
-   - Implemented Lv.1–90 character & weapon stat curves ([src/data/stat-curves.ts](../../src/data/stat-curves.ts)), deterministic FNV-1a + occurrence artifact indexing (`instanceId`, $O(1)$ set key normalization, validator quarantine) ([src/engines/artifact-inventory.ts](../../src/engines/artifact-inventory.ts)), and 4-character build snapshot resolver ([src/engines/character-build-resolver.ts](../../src/engines/character-build-resolver.ts)).
-2. **Mechanical Effects, Combat Formulas, Energy & GCSim Adapter (`M13.3`, `M13.4`)**:
-   - Built structured `MECHANICAL_EFFECTS_REGISTRY` and `MECHANICAL_COVERAGE_MATRIX` ([src/data/mechanical-effects.ts](../../src/data/mechanical-effects.ts)), lazy talent multiplier extractor ([src/data/talent-action-map.ts](../../src/data/talent-action-map.ts)), and deduplicating effect resolver ([src/engines/mechanical-effects-resolver.ts](../../src/engines/mechanical-effects-resolver.ts)) enforcing Chevreuse exclusivity, Nightsoul/Moonsign gates, constellations, and honest reporting of unmodeled kits.
-   - Built exact DEF/RES/CRIT/EM/reaction math ([src/data/combat-formulas.ts](../../src/data/combat-formulas.ts)), particle-flow ER evaluator ([src/engines/team-energy-evaluator.ts](../../src/engines/team-energy-evaluator.ts)), fast compiled combat evaluator ([src/engines/team-combat-evaluator.ts](../../src/engines/team-combat-evaluator.ts)), and GCSim export adapter ([src/services/gcsim-adapter.ts](../../src/services/gcsim-adapter.ts)).
-3. **Dynamic Stat Targets, Joint Search, Multi-Objective Scoring & Resin ROI (`M13.5`–`M13.8`)**:
-   - Implemented dynamic team stat targets distinguishing sheet vs. combat-buffed states (`Minimum`, `Optimal`, `Diminishing Return`) ([src/engines/team-stat-targets.ts](../../src/engines/team-stat-targets.ts)).
-   - Implemented multi-objective Pareto slot pruning ([src/engines/artifact-candidate-generator.ts](../../src/engines/artifact-candidate-generator.ts)), **Balanced** default scoring ($S_B = 0.55D + 0.25R + 0.15B + 0.05A$) + 3 additional modes with hard ER/uniqueness gates ([src/engines/optimization-objectives.ts](../../src/engines/optimization-objectives.ts)), and async joint search (`exhaustive` / `beam_coordinate`) ([src/engines/joint-artifact-optimizer.ts](../../src/engines/joint-artifact-optimizer.ts)) offloaded dynamically in [src/workers/solver-worker.ts](../../src/workers/solver-worker.ts) & [src/services/solver-dispatcher.ts](../../src/services/solver-dispatcher.ts).
-   - Implemented team-wide Resin ROI, shared domain synergies, Strongbox/Elixir/Dust guidance, and stop-farming thresholds ([src/engines/team-resin-roi.ts](../../src/engines/team-resin-roi.ts)).
-4. **Persistence, Lazy UI, Verification & Independent Review (`M13.9`–`M13.11`)**:
-   - Added saved teams storage (`celestia_v2_saved_teams`, `celestia_v2_demo_saved_teams`, `celestia_backup_pre_optimizer_apply`) across `storage-schemas.ts`, `storage.ts`, `storage-migration.ts`, and `backup.ts`; created atomic apply/rollback client ([src/services/team-optimizer-client.ts](../../src/services/team-optimizer-client.ts)); mounted lazy `TeamOptimizerView` inside `ArtifactStopView.tsx` preserving hook order and M11 bundle budgets.
-   - Published [m13-accuracy-and-sim-report.md](../reports/m13-accuracy-and-sim-report.md), [m13-performance-report.md](../reports/m13-performance-report.md), [m13-mechanical-coverage.md](../reports/m13-mechanical-coverage.md), [m13-defect-register.md](../reports/m13-defect-register.md), [m13-test-evidence.md](../reports/m13-test-evidence.md), and [m13-completion-report.md](../reports/m13-completion-report.md).
+- **Date:** 2026-12-14
+- **Active Branch:** `m14-product-polish` (branched from `master` @ `7ff565b`)
+- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.2` (`src/data/game-version.ts`)
+- **Completed Scope:** M0 – M13 (`M13.0 – M13.11`) + **M14 Product Polish & Beta Readiness (`M14.0 – M14.9, M14.12`)**
+- **Human-Gated Operations:** **M14.10 Live Preview/Beta Deployment & M14.11 External 5–10 Tester Cohort Iteration**
 
 ---
 
-## 2. Next Up: M14 — Product Polish and Controlled Beta
+## 1. What M14 Delivered (Preserving M9, M10, M11, M12 & M13 Guarantees)
 
-Proceed to **M14 — Product Polish and Controlled Beta** in [ROADMAP.md](../ROADMAP.md) while keeping `pnpm run verify:all` (`lint`, `typecheck`, `test`, `audit:data`, `verify:ssot`, `build`, `check:budget`, `test:e2e`) green.
+1. **UX, Terminology & Design System (`M14.1`, `M14.2`)**:
+   - Authored [m14-ux-specification.md](../ux/m14-ux-specification.md), [m14-terminology-glossary.md](../ux/m14-terminology-glossary.md), and [celestia-design-system.md](../design-system/celestia-design-system.md).
+   - Centralized semantic CSS tokens in [src/index.css](../../src/index.css), built reusable primitives under `src/components/ui/` (`PageHeader`, `SectionCard`, `EmptyState`, `StatusBadge`, `DetailLevelTabs`), standardized `PullAdvisorView` header, and fixed `OBS-M13-02` mobile `Navbar` badge accessible naming.
+2. **Information Architecture, Hash Routing & Onboarding (`M14.3`, `M14.4`)**:
+   - Built allowlisted URL-hash routing (`#teams`, `#pull`, `#endgame`, `#artifacts`, `#team-optimizer?team=...`, `#roster`, `#account`) in [src/services/navigation.ts](../../src/services/navigation.ts) plus direct `"Optimize Team Artifacts →"` handoff from [TeamGeneratorView.tsx](../../src/components/TeamGeneratorView.tsx) and [navigation-and-ia.md](../architecture/navigation-and-ia.md).
+   - Added non-blocking lazy [OnboardingGuideCard.tsx](../../src/components/OnboardingGuideCard.tsx) + persistent state `celestia_v2_onboarding_v1` in [src/services/onboarding.ts](../../src/services/onboarding.ts), registered across `storage-schemas.ts` (21 keys), `storage-migration.ts`, and `storage.ts`.
+3. **Optimizer Polish, Explanations & Recommendation Transparency (`M14.5`, `M14.6`)**:
+   - Clarified single-character `Single-Character Stat Heuristic (uRV)` vs 4-character Team Optimization in [ArtifactStopView.tsx](../../src/components/ArtifactStopView.tsx) (keeping `Build Score: XX/100` compatibility).
+   - Added explicit status differentiation (`Simulated Proposal — Not Yet Applied to Inventory`, `Matches Currently Equipped Gear`, and `Applied to Saved Inventory` with live baseline refresh & preserved rollback) in [TeamOptimizerView.tsx](../../src/components/TeamOptimizerView.tsx) and [TeamOptimizerResultsPanel.tsx](../../src/components/optimizer/TeamOptimizerResultsPanel.tsx).
+   - Added `Basic` / `Detailed` / `Advanced` progressive disclosure (`DetailLevelTabs`), [TeamOptimizerExplanationCard.tsx](../../src/components/optimizer/TeamOptimizerExplanationCard.tsx), inline glossary terms ([src/data/glossary-terms.ts](../../src/data/glossary-terms.ts), [TermTooltip.tsx](../../src/components/TermTooltip.tsx)), and lazy [HelpGuideModal.tsx](../../src/components/HelpGuideModal.tsx) with all M9 reliability contracts preserved verbatim.
+4. **Responsive/WCAG Polish, Privacy Controls & Sanitized Beta Feedback (`M14.7`–`M14.9`)**:
+   - Converted narrow-mobile grids (`grid-cols-2 sm:grid-cols-5`, `grid-cols-1 sm:grid-cols-3`), enabled full-page Axe WCAG 2.2 AA scans, added `Data & Privacy` tab and automatic `celestia_backup_pre_restore` snapshots before destructive scoped resets in [AccountBackupModal.tsx](../../src/components/AccountBackupModal.tsx), and documented data flows in [privacy-and-data-policy.md](../architecture/privacy-and-data-policy.md).
+   - Added PII/token/PAT/JWT/cookie/path scrubbing (`buildSafeFeedbackReport`, `APP_BETA_VERSION = '2.0.0-beta.1'`) in [src/services/diagnostics.ts](../../src/services/diagnostics.ts), lazy [FeedbackModal.tsx](../../src/components/FeedbackModal.tsx), and Journey 29 (`e2e/journeys/29-m14-onboarding-feedback-privacy.spec.ts`).
+5. **Verification, Beta Docs & Closure (`M14.10` Prep, `M14.12`)**:
+   - Authored [beta-guide.md](../beta/beta-guide.md), [release-and-rollback-runbook.md](../beta/release-and-rollback-runbook.md), [pre-launch-checklist.md](../beta/pre-launch-checklist.md), [tester-cohort-and-monitoring.md](../beta/tester-cohort-and-monitoring.md), [m14-accessibility-and-responsive-report.md](../reports/m14-accessibility-and-responsive-report.md), [m14-final-regression-report.md](../reports/m14-final-regression-report.md), and [m14-completion-report.md](../reports/m14-completion-report.md).
+
+---
+
+## 2. Next User-Gated Steps
+1. Re-verify `pnpm exec playwright test e2e/performance.spec.ts --project="Desktop Chromium"` on an idle host (prior contended run hit `warmLongTasks=3`–`4` under foreground `Cyberpunk2077` load vs `1` when uncontended).
+2. Review/merge `m14-product-polish` into `master` and authorize controlled beta deployment + 5–10 tester cohort onboarding (`M14.10`–`M14.11`) per [pre-launch-checklist.md](../beta/pre-launch-checklist.md) and [release-and-rollback-runbook.md](../beta/release-and-rollback-runbook.md).

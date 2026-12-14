@@ -249,3 +249,21 @@
 - [x] Task 13.11: Final Integration, Independent Review & Closure (`M13.11`)
   - Acceptance: All Critical/High defects resolved, independent `code-reviewer` + `test-engineer` sign-off, SSOT docs synced, and M13 Closure Report (`docs/reports/m13-completion-report.md`) published.
   - Verify: `pnpm run verify:all`
+
+
+# Task List: M14 — Product Polish and Controlled Beta (M14.0 – M14.9, M14.12)
+
+- [x] Task 14.0 – 14.1: Readiness Audit, UX Specification & Terminology Glossary (`M14.0`, `M14.1`)
+  - Acceptance: Audited post-M13 baseline (`7ff565b`) and published `docs/ux/m14-ux-specification.md` & `docs/ux/m14-terminology-glossary.md` covering Beginner/Intermediate/Advanced personas and 12 core journeys.
+
+- [x] Task 14.2 – 14.3: Design System, UI Primitives, `OBS-M13-02` Nav Fix & URL-Hash Routing (`M14.2`, `M14.3`)
+  - Acceptance: Standardized tokens in `src/index.css`, built `src/components/ui/*`, fixed `Navbar` mobile badge DOM order, implemented `src/services/navigation.ts` with `CANONICAL_CHARACTER_IDS` checks + `Best Teams → Optimize Team Artifacts →` CTA, and published `docs/design-system/celestia-design-system.md` & `docs/architecture/navigation-and-ia.md`.
+
+- [x] Task 14.4 – 14.6: Onboarding, Optimizer Polish, Explanations & Glossary Help (`M14.4`, `M14.5`, `M14.6`)
+  - Acceptance: Built lazy `OnboardingGuideCard` + `celestia_v2_onboarding_v1` schema registration, reframed single-char `uRV`, added proposed/equipped/applied status states in `TeamOptimizerResultsPanel.tsx`, added `DetailLevelTabs` (`Basic`/`Detailed`/`Advanced`) + `TeamOptimizerExplanationCard` + lazy `HelpGuideModal` while preserving M9 contracts verbatim.
+
+- [x] Task 14.7 – 14.9: Responsive/WCAG Polish, Privacy Controls & Sanitized Beta Feedback (`M14.7`, `M14.8`, `M14.9`)
+  - Acceptance: Verified full-page WCAG 2.2 AA & 320px/390px grids, added `Data & Privacy` tab + auto pre-clear snapshot undo in `AccountBackupModal`, built lazy `FeedbackModal` with PII/token/PAT/JWT/path scrubber (`APP_BETA_VERSION = '2.0.0-beta.1'`), published beta & privacy docs, and verified Journey 29 across 4 browsers.
+
+- [x] Task 14.10 Prep & M14.12 Final Review, Regression Verification & Closure (`M14.10`, `M14.12`)
+  - Acceptance: Resolved all independent `security-auditor` & `code-reviewer` findings (`4895a28`, `845361b`), verified `92/92` Vitest (`939/939`), `audit:data`, `verify:ssot`, `check:budget`, `73/73` Desktop Chromium functional E2Es, `54/54` mobile cross-browser E2Es, `25/27` + `2/2` Firefox E2Es, and published `docs/reports/m14-final-regression-report.md` & `docs/reports/m14-completion-report.md`. (*External preview deployment & live 5–10 tester cohort execution remain gated on user authorization.*)

@@ -14,5 +14,8 @@
 ---
 
 ## 2. Observed Verification Evidence
-- `pnpm exec playwright test e2e/journeys/10-mobile-viewport.spec.ts e2e/journeys/11-accessibility-wcag.spec.ts e2e/journeys/28-team-artifact-optimizer.spec.ts --project="Desktop Chromium" --project="Mobile Chromium (Pixel 5)" --reporter=list`: **28 passed (58.2s)** (`0` critical/serious Axe violations; `0` horizontal overflow at `320px` and `390x844`).
-- Full 4-browser matrix (including `Desktop Firefox` and `Mobile WebKit (iPhone 13)`) runs in Checkpoint 3 / Final Regression Gate.
+- **M14.7 Targeted Chromium Check (`d1b5` era / `1d1998b`):** `pnpm exec playwright test e2e/journeys/10-mobile-viewport.spec.ts e2e/journeys/11-accessibility-wcag.spec.ts e2e/journeys/28-team-artifact-optimizer.spec.ts --project="Desktop Chromium" --project="Mobile Chromium (Pixel 5)"`: **28 passed (58.2s)** (`0` critical/serious Axe violations; `0` horizontal overflow at `320px` and `390x844`).
+- **M14.12 Final Cross-Browser Verification (`845361b`):**
+  - `Desktop Chromium` (`10-mobile-viewport`, `11-accessibility-wcag`, `28-team-artifact-optimizer`, `29-m14-onboarding-feedback-privacy`): **all passed** (`task-827`) with `0` critical/serious Axe violations and `0` horizontal overflow across `320px`, `393px`, and `390x844` (`task-868` `performance.spec.ts:254` confirmed zero overflow at `320px` & `393px` across all 5 primary views).
+  - `Mobile Chromium (Pixel 5)` + `Mobile WebKit (iPhone 13)` (`01, 10, 11, 21, 24, 26, 28, 29`): **54/54 passed (`6.7m`, `task-868`)**, covering every Axe WCAG 2.1/2.2 AA scan across views and modals.
+  - `Desktop Firefox` (`10, 11, 28, 29` within `task-868`, `--timeout=90000`): **all passed** with zero critical/serious Axe violations or overflow.

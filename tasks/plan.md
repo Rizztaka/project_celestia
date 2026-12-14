@@ -26,6 +26,7 @@ Build Project Celestia's modular, provenance-aware **Team-Aware Artifact Optimiz
 - [x] M13.9: Saved Team Presets, Stage Cache, Safe Review/Apply Modal & Accessible Optimizer UI
 - [x] M13.10: Golden Scenarios, Simulation Comparison, Large-Inventory Benchmarks & E2E Journey `28`
 - [x] M13.11: Defect Closure, Independent Review, `verify:all` Gate & M13 Closure Report
+- [x] M14.0 – M14.9, M14.12: Product Polish, Design System, Onboarding, Progressive Explanations, Privacy/Feedback & Controlled Beta Readiness (`docs/reports/m14-completion-report.md`) — *Live M14.10 deployment & M14.11 external tester cohort pending user authorization.*
 
 ## Risks & Mitigations
 See [docs/reports/m13-readiness-report.md](../docs/reports/m13-readiness-report.md) Section 8 (`R-01`–`R-10`) and [docs/superpowers/plans/2026-12-05-m13-team-aware-artifact-optimizer.md](../docs/superpowers/plans/2026-12-05-m13-team-aware-artifact-optimizer.md) `Review Focus`.

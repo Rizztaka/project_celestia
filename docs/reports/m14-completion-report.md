@@ -86,9 +86,10 @@
 9. **`good-import-commit.test.ts` unmocked third `fetch` hitting live Enka proxy** → Isolated `fetch` mock across retries + proxy (`b96f4a0`).
 
 ## 16. Remaining Limitations
-- **Host Contention Perf Sensitivity:** `e2e/performance.spec.ts:84` (`warmLongTasks <= 2`) exceeded threshold (`3`–`4`) on `845361b` while the Windows host ran heavy foreground GPU/CPU load (`Cyberpunk2077` ~726% CPU), whereas idle-host tests passed `warmLongTasks=1` earlier on `dcee66a`. Must be re-verified on an idle machine prior to opening beta invites.
 - **Landing Graph Margin:** Default `/` Landing Graph sits at `856.40 KB raw / 199.97 KB gzip` against the `860 KB raw` M11 cap (`3.60 KB` raw margin remaining). Keep future additions lazy-loaded.
-- **Firefox SWGL Continuous-Run Slowness (`OBS-M13-03`):** `Desktop Firefox` passed `25/27` continuously and `2/2` standalone on retried `21`/`26`.
+- **Firefox SWGL Continuous-Run Slowness (`OBS-M13-03`):** `Desktop Firefox` passed `25/27` continuously on Windows SWGL and `2/2` standalone on retried `21`/`26`.
+- **Windows Multi-Fork Vitest Startup Contention:** Unconstrained `pnpm test` (`vitest run`) spawns 92 isolated workers concurrently on Windows (`~13.5s` module import per fork), saturating solver wall-clock timeouts; `--maxWorkers=2` passes `92/92` files (`939/939` tests) deterministically in `144.88s`, and `quality-gate.yml` runs clean Ubuntu Linux CI verification.
+- **Idle-Host Performance Gate Verified (`task-944`):** `e2e/performance.spec.ts` passed **8/8** on an idle host (`coldLongTasks=0 | warmLongTasks=0`, `LCP=1132ms`, `CLS=0.0205`, `Heap 14.5MB -> 14.5MB`), clearing the contended run anomaly from foreground `Cyberpunk2077` load.
 - **Pre-existing ESLint Warnings:** `22` pre-existing warnings remain in M4–M8 files (`0` errors, `0` warnings in M14 files).
 - **Inherited M9/M13 Data Limits:** M13 mechanical modeling covers supported curated teams and explicitly flags unsupported mechanics and `Single-Character Stat Heuristic (uRV)` non-actionability via M9 reliability contracts.
 
@@ -96,8 +97,8 @@
 - Both `security-auditor` and `code-reviewer` subagents audited the complete post-M13 diff (`d627658` vs `7ff565b`). Every Critical/High/Important/Medium finding was fixed (`4895a28`, `845361b`) and re-verified by automated unit and E2E regression runs (`docs/reports/m14-final-regression-report.md`).
 
 ## 18. Deployment Status
-- Production bundle (`dist/`) built and verified locally on `845361b` with passing M11 lazy-isolation and bundle budgets. No remote deployment or live beta invite distribution has been executed yet (awaiting user approval per M14 governance).
+- Production bundle (`dist/`) built and verified locally on `845361b` with passing M11 lazy-isolation budgets and `8/8` idle-host `performance.spec.ts` (`task-944`). Advancing PR/CI (`quality-gate.yml`), Vercel Preview/Production deployment (`projectcelestia.vercel.app`), and internal live verification under explicit user authorization (`dpl_2Y47ajWX6hFKtoDVqQ6wcFRw4tYK` retained as M13 rollback target).
 
 ## 19. Recommended Next Product Direction
-1. Re-run `pnpm exec playwright test e2e/performance.spec.ts --project="Desktop Chromium"` on an idle host cleanly, merge `m14-product-polish` into `master` upon user approval, and deploy the preview/beta build using `docs/beta/release-and-rollback-runbook.md`.
-2. Execute the gated **M14.10** small-group beta (5–10 testers) and **M14.11** defect triage loop using `FeedbackModal` reports before deciding any M15+ scope (e.g., expanded mechanical coverage or landing-bundle splitting below `830 KB`).
+1. Validate GitHub Actions `quality-gate.yml` on `m14-product-polish`, promote via PR to `master` -> Vercel Production (`projectcelestia.vercel.app`), and run internal live beta smoke verification (`M14.10`).
+2. Invite 5–10 beta testers with `docs/beta/beta-guide.md` and run **M14.11** defect triage using `FeedbackModal` sanitized reports before planning any M15+ scope (e.g., expanded mechanical coverage or landing-bundle splitting below `830 KB`).

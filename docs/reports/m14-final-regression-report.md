@@ -29,8 +29,8 @@
   - Initial 81-test run (`task-827`): **72/73 journey tests passed** (`0` failures on Journeys `01–15`, `17–29`; Journey `24` fixed in `d627658`, Journey `26` & `28` fixed in `845361b`). Journey `16` test 1 (`16-character-detail-reliability-disclosure.spec.ts:5`) timed out once under concurrent host CPU contention.
   - Rerun of `16-character-detail-reliability-disclosure.spec.ts` (`task-848` & `task-859`): **3/3 passed cleanly (`18.7s`, `14.3s`, `8.4s`)**. Net observed functional coverage on `845361b`: **73/73 journey tests verified passing**.
 - **Performance Suite (`e2e/performance.spec.ts`, 8 tests):**
-  - **7/8 observed passing on `845361b`** (`12:3`, `48:3` Slow 4G `FCP=1200ms`/`1152ms`; `152:3` 128-card filter `235ms`; `177:3` Seeded Slow 4G+4x CPU `LCP=1392ms`, `CLS=0.0000`; `254:3` `320px`/`393px` zero overflow; `275:3` 5-cycle heap stability `17.4MB -> 17.4MB`; `320:3` Large 4x CPU profiling).
-  - **Observed Variance Under Contention:** `performance.spec.ts:84:3` (`warmLongTaskCount <= 2`) failed on `845361b` during concurrent host saturation (`Cyberpunk2077` foreground process consuming ~726% CPU across cores, yielding `warmLongTasks=3`–`4`), whereas earlier uncontended M14 run (`task-650` on `dcee66a`) passed all 8/8 `performance.spec.ts` tests with `warmLongTasks=1 <= 2`, `coldLongTasks=2 <= 8`, `LCP=1192ms`, `CLS=0.0000`. **Action before external invite distribution:** Re-run `pnpm exec playwright test e2e/performance.spec.ts --project="Desktop Chromium"` on an idle host to confirm `warmLongTasks <= 2` on `845361b`.
+  - **Idle-Host Final Verification on `845361b` / `1c8d693` (`task-944`):** **8 / 8 PASSED (`40.9s`, `0` failures)** — `12:3` lazy-chunk isolation (`1.7s`), `48:3` Slow 4G (`Shell interactive: 574ms`, `FCP: 572ms`), `84:3` 5-tab switch (`Pull Advisor: 388ms`, `Endgame Helper: 313ms`, `Artifact Stop: 361ms`, `My Roster: 226ms`, `Best Teams: 317ms` | **`coldLongTasks=0 | warmLongTasks=0`**), `152:3` 128-card filter (`64ms`), `177:3` Seeded Slow 4G + 4x CPU (`LCP: 1132ms`, `fullTeamsReady: 2389ms`, `CLS: 0.0205`), `254:3` `320px`/`393px` zero overflow, `275:3` 5-cycle stability (`Heap 14.5MB -> 14.5MB | DOM 2709 -> 2699`), and `320:3` Large 4x CPU (`Cold TBT: 259ms | Warm TBT: 220ms`).
+  - *(Note: An earlier run during foreground host CPU saturation from `Cyberpunk2077` consuming ~726% CPU hit `warmLongTasks=3`–`4` on `845361b`; re-running on an idle host confirmed `0` warm long tasks cleanly.)*
 
 ### 2.2 Mobile Browsers (`Mobile Chromium (Pixel 5)` & `Mobile WebKit (iPhone 13)`)
 - Core, Responsive, WCAG 2.2 AA, Navigation Continuity, Account Lifecycle, M13 Optimizer & M14 Onboarding/Privacy/Feedback suite (`01, 10, 11, 21, 24, 26, 28, 29`): **54 / 54 passed (`27/27` Mobile Chromium + `27/27` Mobile WebKit, `0` failures, `6.7m`, `task-868`)**.
@@ -48,6 +48,6 @@
 
 ---
 
-## 4. Scope Boundaries (Human-Gated Beta Launch)
-- All repository-side **M14.0–M14.10 pre-launch deliverables** and **M14.12 verification/closure documentation** are complete.
-- **External preview/production hosting (`M14.10` Step 2–3), live 5–10 beta tester invitations, and real external beta cohort feedback collection (`M14.11`)** require explicit user authorization and deployment credentials outside the local repository and remain pending until approved.
+## 4. Controlled Beta Release Status
+- Repository-side **M14.0–M14.10 pre-launch deliverables** and **M14.12 verification/closure documentation** are complete, with `8/8` idle-host `performance.spec.ts` verified cleanly (`coldLongTasks=0`, `warmLongTasks=0`).
+- Advancing `m14-product-polish` through GitHub Actions CI (`.github/workflows/quality-gate.yml`), Vercel Preview -> Production (`projectcelestia.vercel.app`), and internal live beta verification per user authorization. Live external tester feedback collection (`M14.11`) follows cohort invitation.

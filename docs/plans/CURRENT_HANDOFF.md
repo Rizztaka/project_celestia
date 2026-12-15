@@ -28,6 +28,6 @@
 
 ---
 
-## 2. Next User-Gated Steps
-1. Re-verify `pnpm exec playwright test e2e/performance.spec.ts --project="Desktop Chromium"` on an idle host (prior contended run hit `warmLongTasks=3`–`4` under foreground `Cyberpunk2077` load vs `1` when uncontended).
-2. Review/merge `m14-product-polish` into `master` and authorize controlled beta deployment + 5–10 tester cohort onboarding (`M14.10`–`M14.11`) per [pre-launch-checklist.md](../beta/pre-launch-checklist.md) and [release-and-rollback-runbook.md](../beta/release-and-rollback-runbook.md).
+## 2. Next Operations (M14.10 Controlled Beta Release)
+1. Verified `e2e/performance.spec.ts` `8/8` on an idle host (`coldLongTasks=0 | warmLongTasks=0`, `LCP=1132ms`, `CLS=0.0205`, `Heap 14.5MB -> 14.5MB`).
+2. Run GitHub Actions `quality-gate.yml` on PR `m14-product-polish -> master`, verify Vercel Preview, merge to `master`, verify live `projectcelestia.vercel.app` beta build (`dpl_2Y47ajWX6hFKtoDVqQ6wcFRw4tYK` preserved as M13 rollback target), and distribute `beta-guide.md` + release notes to the initial 5–10 tester cohort per [pre-launch-checklist.md](../beta/pre-launch-checklist.md) and [release-and-rollback-runbook.md](../beta/release-and-rollback-runbook.md).

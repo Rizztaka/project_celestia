@@ -44,6 +44,19 @@ const CHAR_ID_TO_GCSIM: Record<string, string> = {
   Mavuika: 'mavuika',
   Xilonen: 'xilonen',
   Citlali: 'citlali',
+  Navia: 'navia',
+  Kinich: 'kinich',
+  Mualani: 'mualani',
+  Chasca: 'chasca',
+  Wriothesley: 'wriothesley',
+  Xiao: 'xiao',
+  Wanderer: 'wanderer',
+  AratakiItto: 'itto',
+  Ganyu: 'ganyu',
+  Lyney: 'lyney',
+  Varesa: 'varesa',
+  Nilou: 'nilou',
+  Thoma: 'thoma',
 };
 
 const STAT_TO_GCSIM: Partial<Record<StatKey | string, string>> = {

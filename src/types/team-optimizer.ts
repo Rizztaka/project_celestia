@@ -286,6 +286,15 @@ export interface CombatScenarioConfig {
     quickenUptime: number;
     hyperbloomSeedsPerRotation: number;
     swirlEnabled: boolean;
+    /** Optional transformative reaction proc overrides; derived from party elements when omitted. */
+    overloadProcsPerRotation?: number;
+    electroChargedProcsPerRotation?: number;
+    bloomSeedsPerRotation?: number;
+    burgeonSeedsPerRotation?: number;
+    superconductProcsPerRotation?: number;
+    swirlProcsPerElement?: number;
+    /** Defaults to true when Nilou is in a pure Hydro/Dendro party. */
+    bountifulCoreEnabled?: boolean;
   };
 }
 
@@ -357,6 +366,8 @@ export interface TeamEnergyEvaluation {
 export interface BuffUptimeEntry {
   effectId: string;
   sourceName: string;
+  /** Party member ID (or `resonance:<Element>`) providing this effect; enables data-driven support ROI leverage. */
+  sourceCharacterId?: string;
   effectType: MechanicalEffectType;
   magnitude: number;
   uptimeRatio: number;
@@ -393,6 +404,8 @@ export interface TeamCombatEvaluation {
   comfortScore: number;
   confidence: EffectConfidence;
   unsupportedMechanics: string[];
+  /** Transparent notes describing active reaction, Swirl, shred, and AoE scaling assumptions. */
+  reactionModelNotes?: string[];
 }
 
 export interface StatTargetBand {

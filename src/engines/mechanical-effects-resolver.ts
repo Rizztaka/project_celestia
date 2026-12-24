@@ -116,6 +116,27 @@ function computeEffectValue(
     if (effect.id === 'char_hutao_e_atk') {
       dynamicBonus = Math.min(dynamicBonus, sourceMember.staticStats.baseAtk * 4);
     }
+    // Refinement-scaled dynamic weapons (avoid hardcoding R1 ratios).
+    if (sourceMember.weapon) {
+      const rIdx = Math.max(0, Math.min(4, (sourceMember.weapon.refinement || 1) - 1));
+      if (effect.id === 'wep_engulfing_atk') {
+        const ratios = [0.28, 0.35, 0.42, 0.49, 0.56];
+        const caps = [80, 90, 100, 110, 120];
+        dynamicBonus = Math.min(aboveThreshold * ratios[rIdx], caps[rIdx]);
+        return Math.round((baseValue + dynamicBonus) * 100) / 100;
+      }
+      if (effect.id === 'wep_light_foliar_flat') {
+        const ratios = [1.2, 1.5, 1.8, 2.1, 2.4];
+        dynamicBonus = aboveThreshold * ratios[rIdx];
+        return Math.round((baseValue + dynamicBonus) * 100) / 100;
+      }
+      if (effect.id === 'wep_peak_patrol_team_dmg') {
+        const ratios = [0.008, 0.01, 0.012, 0.014, 0.016];
+        const caps = [25.6, 32, 38.4, 44.8, 51.2];
+        dynamicBonus = Math.min(aboveThreshold * ratios[rIdx], caps[rIdx]);
+        return Math.round((baseValue + dynamicBonus) * 100) / 100;
+      }
+    }
     if (effect.dynamicScaling.maxValue !== undefined) {
       dynamicBonus = Math.min(dynamicBonus, effect.dynamicScaling.maxValue);
     }
@@ -213,6 +234,23 @@ function evaluateEffectCondition(
     if (!flags.hasCryo) {
       return { met: false, reason: 'Blizzard Strayer 4pc requires Cryo aura on enemy.' };
     }
+  }
+
+  if (effect.id === 'set_unfinished_reverie_4pc' && !(flags.hasPyro && flags.hasDendro)) {
+    return { met: false, reason: 'Unfinished Reverie 4pc requires Burning aura (Pyro + Dendro).' };
+  }
+
+  if (
+    effect.id === 'set_fopl_4pc_base' ||
+    effect.id === 'set_fopl_4pc_stacks'
+  ) {
+    if (!(flags.hasDendro && flags.hasHydro)) {
+      return { met: false, reason: 'Flower of Paradise Lost 4pc requires Bloom/Hyperbloom/Burgeon (Dendro + Hydro).' };
+    }
+  }
+
+  if (effect.id === 'set_archaic_petra_4pc' && !flags.hasGeo) {
+    return { met: false, reason: 'Archaic Petra 4pc requires Crystallize shard creation (Geo).' };
   }
 
   return { met: true };

@@ -28,3 +28,15 @@
 - **Concurrency & Stale-Response Protection (`src/App.tsx` `handleSyncShowcase`)**:
   - Mints a monotonic `operationId` and dedicated `AbortController` per sync attempt; aborts active requests on Demo Mode toggle, account reset, unmount, or newer sync start.
   - Preserves concurrent manual roster/profile edits performed while an Enka request is in flight rather than blind-overwriting newer local state, and commits verified data synchronously before displaying the completion toast.
+
+## 4. Opt-In Enka Showcase Gear Enrichment (`src/services/enka-showcase-parser.ts`, `src/components/EnkaEnrichModal.tsx`)
+- **Backwards-Compatible Opt-In Boundary**: Default UID sync remains strictly roster-ID-only. When Enka returns detailed `avatarInfoList` entries, `App.tsx` surfaces a non-blocking **Review & Enrich Gear** prompt; neither the parser nor `EnkaEnrichModal` is loaded into the default `/` landing bundle or worker graph.
+- **Deterministic Matching (Zero English-Name Guessing)**:
+  - Weapons match strictly by `UI_EquipIcon_*` stem against `WEAPONS_DATA` (`256/256` coverage).
+  - Artifact sets match strictly by numeric `UI_RelicIcon_<setId>_<n>` ID against `ARTIFACTS_MASTER` (`64/64` coverage, `0` mismatches).
+  - Exact Enka → Celestia/GOOD conversions: `equipType` slot mapping, 1-indexed artifact level (`level - 1`, clamped by rarity max), weapon refinement (`affixMap + 1`), verified Traveler `skillDepotId` mapping (`502/702` Pyro, `503/703` Hydro, `504/704` Anemo, `506/706` Geo, `507/707` Electro, `508/708` Dendro), and base talents strictly from `skillLevelMap` (excluding C3/C5 `proudSkillExtraLevelMap` bonuses).
+- **GOOD-Precedence Protection, Deduplication & Atomic Rollback**:
+  - Defaults to non-destructive fill-missing mode (`overwriteProfiles = overwriteWeapons = overwriteArtifacts = false`). Opt-in overwrite checkboxes unassign replaced gear back to the bag rather than deleting it.
+  - Re-syncs deduplicate weapons (`enka_<charId>_<weaponKey>` / `(location, key, level, refinement)`) and artifacts (canonical content fingerprint matching `artifact-inventory.ts`).
+  - Commits reuse `applyGOODImportTransaction()` with dedicated snapshot key `celestia_backup_pre_enka_enrich` and expose an immediate **Undo Last Enka Sync** rollback control.
+  - **Showcase Limitation**: Enka only exposes the up to 8–12 characters placed on the player's public in-game Character Showcase (not the full bag).

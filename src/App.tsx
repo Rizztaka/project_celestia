@@ -19,6 +19,7 @@ import {
   resetAccountData,
   isStorageAvailable,
   getInitialMigrationResult,
+  rollbackToBackup,
 } from './services/storage';
 import { mapStorageErrorToAppError } from './services/error-service';
 import { fetchShowcaseFromEnka } from './services/enka';
@@ -71,6 +72,9 @@ const LazyHelpGuideModal = React.lazy(() =>
 );
 const LazyFeedbackModal = React.lazy(() =>
   import('./components/FeedbackModal').then((m) => ({ default: m.FeedbackModal }))
+);
+const LazyEnkaEnrichModal = React.lazy(() =>
+  import('./components/EnkaEnrichModal').then((m) => ({ default: m.EnkaEnrichModal }))
 );
 
 const TAB_PREFETCHERS: Record<string, () => Promise<unknown>> = {
@@ -140,6 +144,12 @@ export const App: React.FC = () => {
   const [forceShowOnboarding, setForceShowOnboarding] = useState<boolean>(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState<boolean>(false);
+  const [pendingEnkaShowcase, setPendingEnkaShowcase] = useState<{
+    nickname: string;
+    rawAvatarInfoList: unknown[];
+  } | null>(null);
+  const [isEnkaEnrichOpen, setIsEnkaEnrichOpen] = useState<boolean>(false);
+  const [canUndoEnkaEnrich, setCanUndoEnkaEnrich] = useState<boolean>(false);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeEnabled);
   const [namespaceVersion, setNamespaceVersion] = useState<number>(0);
   const [uid, setUidState] = useState<string>(getSavedUid);
@@ -437,6 +447,9 @@ export const App: React.FC = () => {
       isDemoModeRef.current = enable;
       setIsDemoMode(enable);
       setNamespaceVersion((v) => v + 1);
+      setPendingEnkaShowcase(null);
+      setIsEnkaEnrichOpen(false);
+      setCanUndoEnkaEnrich(false);
       const nextProfs = getSavedProfiles();
       const nextWeps = getSavedWeapons();
       const nextUid = getSavedUid();
@@ -478,6 +491,9 @@ export const App: React.FC = () => {
     setWeapons([]);
     setUidState('');
     setNamespaceVersion((v) => v + 1);
+    setPendingEnkaShowcase(null);
+    setIsEnkaEnrichOpen(false);
+    setCanUndoEnkaEnrich(false);
     setStorageWarning(null);
     setOnboardingState(loadOnboardingState());
     setForceShowOnboarding(false);
@@ -665,6 +681,15 @@ export const App: React.FC = () => {
       if (!persistedOk) return;
       saveUid(startUid);
 
+      if (Array.isArray(result.rawAvatarInfoList) && result.rawAvatarInfoList.length > 0) {
+        setPendingEnkaShowcase({
+          nickname: result.nickname ?? 'Traveler',
+          rawAvatarInfoList: result.rawAvatarInfoList,
+        });
+      } else {
+        setPendingEnkaShowcase(null);
+      }
+
       const unknownNotice =
         result.unrecognizedIds && result.unrecognizedIds.length > 0
           ? ` (${result.unrecognizedIds.length} unknown character ID[s] skipped)`
@@ -765,6 +790,84 @@ export const App: React.FC = () => {
                   Open Backup &amp; Export
                 </button>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* Opt-In Enka Showcase Gear Enrichment Prompt (non-blocking) */}
+        {pendingEnkaShowcase && (
+          <div
+            role="region"
+            aria-label="Enka Showcase Gear Available"
+            className="bg-sky-950/65 border-b border-sky-400/35 text-sky-100"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 text-[#f3cf58] shrink-0" aria-hidden="true" />
+                <span className="leading-snug">
+                  Detailed gear found for{' '}
+                  <strong className="text-white">{pendingEnkaShowcase.rawAvatarInfoList.length}</strong>{' '}
+                  showcase character(s) from <strong className="text-white">{pendingEnkaShowcase.nickname}</strong>. Existing GOOD builds stay protected by default.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsEnkaEnrichOpen(true)}
+                  className="px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg bg-[#d4af37] hover:bg-[#e5c14d] text-[#0a0b0e] font-bold transition-colors cursor-pointer"
+                >
+                  Review &amp; Enrich Gear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingEnkaShowcase(null)}
+                  className="px-2.5 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-zinc-100 font-semibold transition-colors cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Undo Last Enka Showcase Enrichment Banner */}
+        {canUndoEnkaEnrich && !pendingEnkaShowcase && (
+          <div
+            role="region"
+            aria-label="Enka Enrichment Rollback"
+            className="bg-emerald-950/60 border-b border-emerald-400/35 text-emerald-100"
+          >
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+                <span>Showcase gear applied. A rollback snapshot is saved if you want to revert.</span>
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ok = rollbackToBackup('celestia_backup_pre_enka_enrich');
+                    if (ok) {
+                      handleRestoreAccount();
+                      setCanUndoEnkaEnrich(false);
+                      showNotification('success', 'Reverted last Enka showcase gear enrichment cleanly.');
+                    } else {
+                      showNotification('error', 'No Enka enrichment rollback snapshot was available.');
+                    }
+                  }}
+                  className="px-3 py-1.5 min-h-[36px] sm:min-h-0 rounded-lg bg-emerald-200 hover:bg-emerald-100 text-emerald-950 font-bold transition-colors cursor-pointer"
+                >
+                  Undo Last Enka Sync
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCanUndoEnkaEnrich(false)}
+                  aria-label="Dismiss Enka rollback notice"
+                  className="min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-emerald-200 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -1005,6 +1108,32 @@ export const App: React.FC = () => {
             <LazyFeedbackModal
               isOpen={isFeedbackModalOpen}
               onClose={() => setIsFeedbackModalOpen(false)}
+            />
+          </Suspense>
+        </FeatureErrorBoundary>
+      )}
+
+      {/* Opt-In Enka Showcase Gear Enrichment Modal (lazy-loaded on click only) */}
+      {isEnkaEnrichOpen && pendingEnkaShowcase && (
+        <FeatureErrorBoundary
+          feature="enka-enrich-modal"
+          variant="modal"
+          fallbackTitle="Unable to Open Enka Gear Preview"
+          onClose={() => setIsEnkaEnrichOpen(false)}
+        >
+          <Suspense fallback={<ModalLoadingFallback label="Loading Enka Showcase Preview…" />}>
+            <LazyEnkaEnrichModal
+              isOpen={isEnkaEnrichOpen}
+              nickname={pendingEnkaShowcase.nickname}
+              rawAvatarInfoList={pendingEnkaShowcase.rawAvatarInfoList}
+              onClose={() => setIsEnkaEnrichOpen(false)}
+              onApplied={(message) => {
+                setIsEnkaEnrichOpen(false);
+                setPendingEnkaShowcase(null);
+                handleRestoreAccount();
+                setCanUndoEnkaEnrich(true);
+                showNotification('success', message, 6000);
+              }}
             />
           </Suspense>
         </FeatureErrorBoundary>

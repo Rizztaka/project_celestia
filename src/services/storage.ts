@@ -467,6 +467,7 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
         localStorage.removeItem('celestia_backup_pre_restore');
         localStorage.removeItem('celestia_backup_v1');
         localStorage.removeItem('celestia_backup_pre_good_import');
+        localStorage.removeItem('celestia_backup_pre_enka_enrich');
         localStorage.removeItem('celestia_backup_pre_optimizer_apply');
         finalizeReset([
           ROSTER_KEY,
@@ -509,6 +510,7 @@ export function resetAccountData(scope: ResetScope = 'all_namespaces'): boolean 
     localStorage.removeItem('celestia_backup_pre_restore');
     localStorage.removeItem('celestia_backup_v1');
     localStorage.removeItem('celestia_backup_pre_good_import');
+    localStorage.removeItem('celestia_backup_pre_enka_enrich');
     localStorage.removeItem('celestia_backup_pre_optimizer_apply');
     localStorage.removeItem('celestia_v2_onboarding_v1');
     rawStringReadCache.clear();

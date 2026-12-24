@@ -5,6 +5,8 @@ export interface EnkaFetchResult {
   nickname?: string;
   avatarIds: string[];
   unrecognizedIds?: number[];
+  /** Preserved raw Enka `avatarInfoList` entries for opt-in lazy gear enrichment (never persisted automatically). */
+  rawAvatarInfoList?: unknown[];
   error?: string;
   fetchedAt?: string;
   source?: 'enka.network' | 'allorigins_proxy';
@@ -188,6 +190,11 @@ export function parseEnkaPayload(
     }
   }
 
+  const rawAvatarInfoList =
+    Array.isArray(data?.avatarInfoList) && data.avatarInfoList.length > 0
+      ? data.avatarInfoList
+      : undefined;
+
   return {
     success: true,
     nickname:
@@ -196,6 +203,7 @@ export function parseEnkaPayload(
         : 'Traveler',
     avatarIds: matchedKeys,
     unrecognizedIds,
+    ...(rawAvatarInfoList ? { rawAvatarInfoList } : {}),
     fetchedAt: meta.fetchedAt ?? new Date().toISOString(),
     source: meta.source ?? 'enka.network',
   };

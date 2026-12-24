@@ -51,4 +51,30 @@ describe('M13.4 Exact Genshin Combat Formulas', () => {
     expect(dmg).toBeGreaterThan(28000);
     expect(dmg).toBeLessThan(35000);
   });
+
+  it('preserves exact verified LEVEL_MULTIPLIERS anchors and uses monotonic exponential interpolation', () => {
+    expect(LEVEL_MULTIPLIERS[1]).toBeCloseTo(17.1656, 4);
+    expect(LEVEL_MULTIPLIERS[20]).toBeCloseTo(80.5847, 4);
+    expect(LEVEL_MULTIPLIERS[40]).toBeCloseTo(207.382, 3);
+    expect(LEVEL_MULTIPLIERS[50]).toBeCloseTo(323.597, 3);
+    expect(LEVEL_MULTIPLIERS[60]).toBeCloseTo(492.885, 3);
+    expect(LEVEL_MULTIPLIERS[70]).toBeCloseTo(765.640231, 6);
+    expect(LEVEL_MULTIPLIERS[75]).toBeCloseTo(914.229, 3);
+    expect(LEVEL_MULTIPLIERS[80]).toBeCloseTo(1077.443668, 6);
+    expect(LEVEL_MULTIPLIERS[85]).toBeCloseTo(1253.8357, 4);
+    expect(LEVEL_MULTIPLIERS[90]).toBeCloseTo(1446.853458, 6);
+
+    for (let lv = 2; lv <= 90; lv++) {
+      expect(LEVEL_MULTIPLIERS[lv]).toBeGreaterThan(LEVEL_MULTIPLIERS[lv - 1]);
+    }
+
+    // Midpoints between anchors follow geometric mean (exponential fit), strictly below arithmetic mean
+    const geoMid45 = Math.sqrt(LEVEL_MULTIPLIERS[40] * LEVEL_MULTIPLIERS[50]);
+    const arithMid45 = (LEVEL_MULTIPLIERS[40] + LEVEL_MULTIPLIERS[50]) / 2;
+    expect(LEVEL_MULTIPLIERS[45]).toBeCloseTo(geoMid45, 6);
+    expect(LEVEL_MULTIPLIERS[45]).toBeLessThan(arithMid45);
+
+    const geoMid65 = Math.sqrt(LEVEL_MULTIPLIERS[60] * LEVEL_MULTIPLIERS[70]);
+    expect(LEVEL_MULTIPLIERS[65]).toBeCloseTo(geoMid65, 6);
+  });
 });

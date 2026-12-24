@@ -253,7 +253,7 @@ describe('Rich Character Database Verification', () => {
     const catchVariants = [
       'The Catch',
       '"The Catch"',
-      '\"The Catch\"',
+      '\\"The Catch\\"',
       '“The Catch”',
       'the catch',
       'TheCatch',

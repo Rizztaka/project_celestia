@@ -1,10 +1,21 @@
-import type { ArtifactSlot, StatKey } from '../types/genshin';
-import type { CombatScenarioConfig, ResolvedCharacterBuild, TeamBuildSnapshot } from '../types/team-optimizer';
+import type { ArtifactSlot, Element, StatKey } from '../types/genshin';
+import type {
+  CombatScenarioConfig,
+  ResolvedCharacterBuild,
+  TeamBuildSnapshot,
+  TeamCombatEvaluation,
+} from '../types/team-optimizer';
+import { getArtifactMainStatValue } from '../data/artifact-main-stats';
 
 export interface GCSimExportResult {
   script: string;
   mappedCharacterCount: number;
   unmappableEntities: string[];
+}
+
+export interface GCSimExportOptions {
+  dominantElement?: Element | 'Physical';
+  combatEval?: TeamCombatEvaluation;
 }
 
 const CHAR_ID_TO_GCSIM: Record<string, string> = {
@@ -65,6 +76,76 @@ function toGCSimWeaponSlug(nameOrKey: string): string {
   return nameOrKey.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+const GOBLET_STAT_TO_ELEMENT: Partial<Record<StatKey, Element | 'Physical'>> = {
+  pyro_dmg_: 'Pyro',
+  hydro_dmg_: 'Hydro',
+  electro_dmg_: 'Electro',
+  anemo_dmg_: 'Anemo',
+  dendro_dmg_: 'Dendro',
+  cryo_dmg_: 'Cryo',
+  geo_dmg_: 'Geo',
+  physical_dmg_: 'Physical',
+};
+
+const ALL_RES_ELEMENTS: readonly (Element | 'Physical')[] = [
+  'Pyro',
+  'Hydro',
+  'Anemo',
+  'Electro',
+  'Dendro',
+  'Cryo',
+  'Geo',
+  'Physical',
+];
+
+function isGCSimPercentStat(statSlug: string): boolean {
+  return (
+    statSlug.endsWith('%') ||
+    statSlug === 'cr' ||
+    statSlug === 'cd' ||
+    statSlug === 'er' ||
+    statSlug === 'heal'
+  );
+}
+
+function resolveDominantElement(
+  snapshot: TeamBuildSnapshot,
+  options?: GCSimExportOptions,
+): Element | 'Physical' {
+  if (options?.dominantElement) {
+    return options.dominantElement;
+  }
+  if (options?.combatEval) {
+    const entries = Object.values(options.combatEval.byCharacter);
+    if (entries.length > 0) {
+      entries.sort((a, b) => b.totalDamage - a.totalDamage);
+      const topMember = snapshot.members.find((m) => m.characterId === entries[0].characterId);
+      if (topMember) return topMember.element;
+    }
+  }
+  // Prefer elemental/physical DMG goblet counts as a signal for carry damage type
+  const dmgCounts = new Map<Element | 'Physical', number>();
+  for (const m of snapshot.members) {
+    const gob = m.artifacts.goblet;
+    const gobEl = gob ? GOBLET_STAT_TO_ELEMENT[gob.mainStatKey] : undefined;
+    if (gobEl) {
+      dmgCounts.set(gobEl, (dmgCounts.get(gobEl) ?? 0) + 1);
+    }
+  }
+  if (dmgCounts.size > 0) {
+    return Array.from(dmgCounts.entries()).sort((a, b) => b[1] - a[1])[0][0];
+  }
+  // Fallback to most common member element (first member wins ties)
+  const memberCounts = new Map<Element, number>();
+  for (const m of snapshot.members) {
+    memberCounts.set(m.element, (memberCounts.get(m.element) ?? 0) + 1);
+  }
+  if (memberCounts.size > 0) {
+    return Array.from(memberCounts.entries()).sort((a, b) => b[1] - a[1])[0][0];
+  }
+  return 'Pyro';
+}
+
 function formatCharacterBlock(
   member: ResolvedCharacterBuild,
   unmappableEntities: string[],
@@ -101,14 +182,13 @@ function formatCharacterBlock(
     if (!p) continue;
     const msKey = STAT_TO_GCSIM[p.mainStatKey];
     if (msKey) {
-      // Main stat numeric fallback approximated linearly for script readability
-      statTotals[msKey] = (statTotals[msKey] ?? 0) + (msKey.endsWith('%') ? 0.466 : msKey === 'em' ? 186.5 : 311);
+      const mainVal = getArtifactMainStatValue(p.mainStatKey, p.rarity, p.level);
+      statTotals[msKey] = (statTotals[msKey] ?? 0) + (isGCSimPercentStat(msKey) ? mainVal / 100 : mainVal);
     }
     for (const sub of p.substats) {
       const sk = STAT_TO_GCSIM[sub.key];
       if (!sk) continue;
-      const isPct = sk.endsWith('%') || sk === 'cr' || sk === 'cd' || sk === 'er';
-      statTotals[sk] = (statTotals[sk] ?? 0) + (isPct ? sub.value / 100 : sub.value);
+      statTotals[sk] = (statTotals[sk] ?? 0) + (isGCSimPercentStat(sk) ? sub.value / 100 : sub.value);
     }
   }
 
@@ -128,14 +208,32 @@ function formatCharacterBlock(
 export function exportTeamToGCSimConfig(
   snapshot: TeamBuildSnapshot,
   scenario: CombatScenarioConfig,
+  options?: GCSimExportOptions,
 ): GCSimExportResult {
   const unmappableEntities: string[] = [];
+  const dominantElement = resolveDominantElement(snapshot, options);
+  const dominantRes = scenario.baseResistances[dominantElement] ?? 10;
+  const distinctResValues = new Set(
+    ALL_RES_ELEMENTS.map((el) => scenario.baseResistances[el] ?? 10),
+  );
   const lines: string[] = [
     '# Exported from Project Celestia M13 Team-Aware Artifact Optimizer',
     `options swap_delay=12 iteration=1000 duration=${Math.round(scenario.rotationDurationOverrideSec ?? 20)};`,
-    `target lvl=${scenario.enemyLevel} resist=${(scenario.baseResistances.Pyro / 100).toFixed(2)} hp=10000000;`,
-    '',
   ];
+
+  if (distinctResValues.size > 1) {
+    const resList = ALL_RES_ELEMENTS.map(
+      (el) => `${el}:${(scenario.baseResistances[el] ?? 10).toFixed(0)}%`,
+    ).join(', ');
+    lines.push(
+      `# Note: Enemy base RES differs by element (${resList}); gcsim uses one scalar resist — using dominant element ${dominantElement}.`,
+    );
+  }
+
+  lines.push(
+    `target lvl=${scenario.enemyLevel} resist=${(dominantRes / 100).toFixed(2)} hp=10000000;`,
+    '',
+  );
 
   let mappedCharacterCount = 0;
   for (const member of snapshot.members) {

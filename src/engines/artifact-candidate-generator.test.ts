@@ -3,7 +3,9 @@ import { DEFAULT_COMBAT_SCENARIO, DEFAULT_OPTIMIZATION_CONFIG } from '../types/t
 import { indexArtifactInventory } from './artifact-inventory';
 import { resolveTeamBuilds } from './character-build-resolver';
 import { computeTeamStatTargets } from './team-stat-targets';
-import { generateTeamCandidatePools } from './artifact-candidate-generator';
+import { getArtifactMainStatValue } from '../data/artifact-main-stats';
+import { getPieceSubValue, generateTeamCandidatePools } from './artifact-candidate-generator';
+import type { IndexedArtifactPiece } from '../types/team-optimizer';
 
 function makeLegalPiece(
   id: string,
@@ -83,5 +85,60 @@ describe('M13.6 Multi-Objective Candidate Generator & Pruning', () => {
     expect(allXlIds.has('ht_f')).toBe(false);
     // Xiangling sees both ER sands and ATK% sands options
     expect(poolsLocked.Xiangling.builds.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('uses canonical main-stat values across cr, cd, def_, heal_, er, em, hp, and atk (no 46.6 fallback)', () => {
+    const mk = (overrides: Partial<IndexedArtifactPiece>): IndexedArtifactPiece => ({
+      instanceId: overrides.instanceId ?? 'p1',
+      slotKey: overrides.slotKey ?? 'circlet',
+      setKey: overrides.setKey ?? 'Emblem of Severed Fate',
+      normalizedSetKey: overrides.normalizedSetKey ?? 'Emblem of Severed Fate',
+      rarity: overrides.rarity ?? 5,
+      level: overrides.level ?? 20,
+      mainStatKey: overrides.mainStatKey ?? 'critRate_',
+      substats: overrides.substats ?? [],
+      isValid: true,
+      validationErrors: [],
+    });
+
+    expect(getPieceSubValue(mk({ mainStatKey: 'critRate_', rarity: 5, level: 20 }), 'critRate_')).toBeCloseTo(31.1, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'critDMG_', rarity: 5, level: 20 }), 'critDMG_')).toBeCloseTo(62.2, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'def_', rarity: 5, level: 20 }), 'def_')).toBeCloseTo(58.3, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'heal_', rarity: 5, level: 20 }), 'heal_')).toBeCloseTo(35.9, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'enerRech_', rarity: 5, level: 20 }), 'enerRech_')).toBeCloseTo(51.8, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'eleMas', rarity: 5, level: 20 }), 'eleMas')).toBeCloseTo(186.5, 4);
+    expect(getPieceSubValue(mk({ slotKey: 'flower', mainStatKey: 'hp', rarity: 5, level: 20 }), 'hp')).toBe(4780);
+    expect(getPieceSubValue(mk({ slotKey: 'plume', mainStatKey: 'atk', rarity: 5, level: 20 }), 'atk')).toBe(311);
+
+    // Non-max levels and lower rarities follow canonical curves
+    expect(getPieceSubValue(mk({ mainStatKey: 'critRate_', rarity: 5, level: 0 }), 'critRate_')).toBeCloseTo(4.7, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'critDMG_', rarity: 4, level: 16 }), 'critDMG_')).toBeCloseTo(46.4, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'def_', rarity: 4, level: 16 }), 'def_')).toBeCloseTo(43.5, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'heal_', rarity: 4, level: 16 }), 'heal_')).toBeCloseTo(26.8, 4);
+    expect(getPieceSubValue(mk({ mainStatKey: 'enerRech_', rarity: 3, level: 12 }), 'enerRech_')).toBeCloseTo(25.7, 4);
+
+    // Combines substat + main stat accurately
+    expect(
+      getPieceSubValue(
+        mk({
+          mainStatKey: 'enerRech_',
+          rarity: 5,
+          level: 20,
+          substats: [{ key: 'enerRech_', value: 11.0 }],
+        }),
+        'enerRech_',
+      ),
+    ).toBeCloseTo(62.8, 4);
+
+    // Verified Flower HP checkpoints across all 5 rarities
+    expect(getArtifactMainStatValue('hp', 5, 4)).toBe(1530);
+    expect(getArtifactMainStatValue('hp', 5, 8)).toBe(2342);
+    expect(getArtifactMainStatValue('hp', 5, 12)).toBe(3155);
+    expect(getArtifactMainStatValue('hp', 5, 16)).toBe(3967);
+    expect(getArtifactMainStatValue('hp', 5, 20)).toBe(4780);
+    expect(getArtifactMainStatValue('hp', 4, 16)).toBe(3571);
+    expect(getArtifactMainStatValue('hp', 3, 12)).toBe(1893);
+    expect(getArtifactMainStatValue('hp', 2, 4)).toBe(551);
+    expect(getArtifactMainStatValue('hp', 1, 4)).toBe(324);
   });
 });

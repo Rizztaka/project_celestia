@@ -8,6 +8,7 @@ import type {
   TeamBuildSnapshot,
 } from '../types/team-optimizer';
 import { getCharacterCoreById } from '../data/characters-core';
+import { getArtifactMainStatValue } from '../data/artifact-main-stats';
 import { getCharacterStatWeights } from '../data/artifact-weights';
 import { computeStaticStatsFromPieces } from './character-build-resolver';
 
@@ -38,13 +39,13 @@ export interface CharacterCandidatePool {
   prunedCount: number;
 }
 
-function getPieceSubValue(piece: IndexedArtifactPiece, key: StatKey): number {
+export function getPieceSubValue(piece: IndexedArtifactPiece, key: StatKey): number {
   let sum = 0;
   for (const s of piece.substats) {
     if (s.key === key) sum += s.value;
   }
   if (piece.mainStatKey === key) {
-    sum += key === 'eleMas' ? 186.5 : key === 'enerRech_' ? 51.8 : 46.6;
+    sum += getArtifactMainStatValue(piece.mainStatKey, piece.rarity, piece.level);
   }
   return sum;
 }
@@ -101,7 +102,8 @@ function scorePieceForMember(
     }
   }
   if (hasCritRelevance && (piece.mainStatKey === 'critRate_' || piece.mainStatKey === 'critDMG_')) {
-    crit += piece.mainStatKey === 'critRate_' ? 62 : 62.2;
+    const msVal = getArtifactMainStatValue(piece.mainStatKey, piece.rarity, piece.level);
+    crit += piece.mainStatKey === 'critRate_' ? msVal * 2 : msVal;
   }
 
   return {

@@ -34,12 +34,85 @@ import { RotationBadgeList } from './RotationBadgeList';
 import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
-import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
+import type { ReliabilityDetailsPanelProps } from './ReliabilityDetailsPanel';
 import { getSavedWeapons, getSavedProfiles, isDemoModeEnabled } from '../services/storage';
-import { equipWeaponToCharacter } from '../services/armory-operations';
 import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
 import { CURRENT_GAME_VERSION } from '../data/game-version';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
+
+type ReliabilityDetailsPanelComponent = React.FC<ReliabilityDetailsPanelProps>;
+let reliabilityDetailsPanelCache: ReliabilityDetailsPanelComponent | null = null;
+let reliabilityDetailsPanelPromise: Promise<ReliabilityDetailsPanelComponent> | null = null;
+
+function loadReliabilityDetailsPanel(): Promise<ReliabilityDetailsPanelComponent> {
+  if (reliabilityDetailsPanelCache) {
+    return Promise.resolve(reliabilityDetailsPanelCache);
+  }
+  if (!reliabilityDetailsPanelPromise) {
+    reliabilityDetailsPanelPromise = import('./ReliabilityDetailsPanel')
+      .then((mod) => {
+        reliabilityDetailsPanelCache = mod.ReliabilityDetailsPanel;
+        return mod.ReliabilityDetailsPanel;
+      })
+      .catch((err) => {
+        reliabilityDetailsPanelPromise = null;
+        throw err;
+      });
+  }
+  return reliabilityDetailsPanelPromise;
+}
+
+const LazyReliabilityDetailsPanel: React.FC<
+  ReliabilityDetailsPanelProps & {
+    panelComponent?: ReliabilityDetailsPanelComponent | null;
+    loadError?: boolean;
+  }
+> = ({ id, reliability, isOpen, onClose, contextLabel, className, panelComponent, loadError }) => {
+  if (!reliability) {
+    return null;
+  }
+
+  if (!isOpen) {
+    return <div id={id} hidden aria-hidden={true} className="hidden" />;
+  }
+
+  const ResolvedPanel = panelComponent ?? reliabilityDetailsPanelCache;
+  if (ResolvedPanel) {
+    return (
+      <ResolvedPanel
+        id={id}
+        reliability={reliability}
+        isOpen={isOpen}
+        onClose={onClose}
+        contextLabel={contextLabel}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <div
+      id={id}
+      role="status"
+      className={`w-full max-w-full min-w-0 p-4 rounded-xl bg-[#0f121d] border border-[#2b3353] text-xs text-zinc-200 flex items-center justify-between gap-3 ${className ?? ''}`}
+    >
+      <span>
+        {loadError
+          ? 'Unable to load reliability details panel.'
+          : 'Loading reliability details…'}
+      </span>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#181d30] text-zinc-100 border border-[#323a5c] hover:border-[#f3cf58] cursor-pointer shrink-0"
+        >
+          Close
+        </button>
+      )}
+    </div>
+  );
+};
 
 type TeamSwapHelperModule = typeof import('../engines/team-swap-helper');
 let teamSwapHelperCache: TeamSwapHelperModule | null = null;
@@ -356,6 +429,8 @@ export interface TeamGeneratorReliabilitySectionProps {
   onCloseDetails: () => void;
   solverError?: string | null;
   onRetry?: () => void;
+  detailsPanelComponent?: ReliabilityDetailsPanelComponent | null;
+  detailsPanelLoadError?: boolean;
 }
 
 /** Reliability banner, details panel, and split worker-error alert for Main Best Teams. */
@@ -367,6 +442,8 @@ export const TeamGeneratorReliabilitySection: React.FC<TeamGeneratorReliabilityS
   onCloseDetails,
   solverError,
   onRetry,
+  detailsPanelComponent,
+  detailsPanelLoadError,
 }) => {
   if (!reliability && !solverError) {
     return null;
@@ -411,12 +488,14 @@ export const TeamGeneratorReliabilitySection: React.FC<TeamGeneratorReliabilityS
             isDetailsOpen={isDetailsOpen}
             onToggleDetails={onToggleDetails}
           />
-          <ReliabilityDetailsPanel
+          <LazyReliabilityDetailsPanel
             id={detailsControlsId}
             reliability={reliability}
             isOpen={isDetailsOpen}
             onClose={onCloseDetails}
             contextLabel="Team Synergy Solver"
+            panelComponent={detailsPanelComponent}
+            loadError={detailsPanelLoadError}
           />
         </>
       )}
@@ -430,6 +509,8 @@ export interface QuickSwapReliabilitySectionProps {
   isDetailsOpen: boolean;
   onToggleDetails: () => void;
   onCloseDetails: () => void;
+  detailsPanelComponent?: ReliabilityDetailsPanelComponent | null;
+  detailsPanelLoadError?: boolean;
 }
 
 /** Reliability badge, banner, and details panel for the Quick Swap Weapon Modal. */
@@ -439,6 +520,8 @@ export const QuickSwapReliabilitySection: React.FC<QuickSwapReliabilitySectionPr
   isDetailsOpen,
   onToggleDetails,
   onCloseDetails,
+  detailsPanelComponent,
+  detailsPanelLoadError,
 }) => {
   if (!reliability) {
     return null;
@@ -462,12 +545,14 @@ export const QuickSwapReliabilitySection: React.FC<QuickSwapReliabilitySectionPr
         isDetailsOpen={isDetailsOpen}
         onToggleDetails={onToggleDetails}
       />
-      <ReliabilityDetailsPanel
+      <LazyReliabilityDetailsPanel
         id={detailsControlsId}
         reliability={reliability}
         isOpen={isDetailsOpen}
         onClose={onCloseDetails}
         contextLabel="Quick Swap Weapon Ranking"
+        panelComponent={detailsPanelComponent}
+        loadError={detailsPanelLoadError}
       />
     </div>
   );
@@ -499,8 +584,12 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
     Record<string, Record<string, TeamWeaponAssignment>>
   >({});
   const [isTeamDetailsOpen, setIsTeamDetailsOpen] = useState<boolean>(false);
+  const [reliabilityPanelComp, setReliabilityPanelComp] =
+    useState<ReliabilityDetailsPanelComponent | null>(() => reliabilityDetailsPanelCache);
+  const [reliabilityPanelError, setReliabilityPanelError] = useState<boolean>(false);
   const teamDetailsId = useId();
   const swapDetailsId = useId();
+  const anyDetailsOpen = isTeamDetailsOpen || quickSwapState.isDetailsOpen;
 
   const swapModalRef = useRef<HTMLDivElement>(null);
   const swapCloseBtnRef = useRef<HTMLButtonElement>(null);
@@ -520,6 +609,32 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
       isMountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!anyDetailsOpen) return;
+    if (reliabilityDetailsPanelCache) {
+      setReliabilityPanelComp(() => reliabilityDetailsPanelCache);
+      setReliabilityPanelError(false);
+      return;
+    }
+    let active = true;
+    setReliabilityPanelError(false);
+    loadReliabilityDetailsPanel()
+      .then((comp) => {
+        if (active && isMountedRef.current) {
+          setReliabilityPanelComp(() => comp);
+          setReliabilityPanelError(false);
+        }
+      })
+      .catch(() => {
+        if (active && isMountedRef.current) {
+          setReliabilityPanelError(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [anyDetailsOpen]);
 
   useModalAccessibility({
     isOpen: Boolean(quickSwapTarget),
@@ -768,6 +883,8 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
         onCloseDetails={() => setIsTeamDetailsOpen(false)}
         solverError={solverError}
         onRetry={handleRetrySolve}
+        detailsPanelComponent={reliabilityPanelComp}
+        detailsPanelLoadError={reliabilityPanelError}
       />
 
       {/* Insufficient Roster Banner */}
@@ -1726,6 +1843,8 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
                 isDetailsOpen={quickSwapState.isDetailsOpen}
                 onToggleDetails={() => dispatchQuickSwap({ type: 'TOGGLE_DETAILS' })}
                 onCloseDetails={() => dispatchQuickSwap({ type: 'CLOSE_DETAILS' })}
+                detailsPanelComponent={reliabilityPanelComp}
+                detailsPanelLoadError={reliabilityPanelError}
               />
 
               {swapHelperError ? (
@@ -1798,43 +1917,52 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => {
-                        const updatedTeamCustoms = swapHelper.buildQuickSwapCustomAssignments({
-                          teamId: quickSwapTarget.teamId,
-                          character: quickSwapTarget.character,
-                          teamMembers: quickSwapTarget.teamMembers,
-                          currentAssignment: quickSwapTarget.currentAssignment,
-                          selectedWeapon: w,
-                          scoreRes,
-                          customAssignments,
-                          teams,
-                          weaponBag,
-                        });
+                      onClick={async () => {
+                        try {
+                          const { equipWeaponToCharacter } = await import('../services/armory-operations');
+                          if (!isMountedRef.current) return;
 
-                        setCustomAssignments((prev) => ({
-                          ...prev,
-                          [quickSwapTarget.teamId]: updatedTeamCustoms,
-                        }));
+                          const updatedTeamCustoms = swapHelper.buildQuickSwapCustomAssignments({
+                            teamId: quickSwapTarget.teamId,
+                            character: quickSwapTarget.character,
+                            teamMembers: quickSwapTarget.teamMembers,
+                            currentAssignment: quickSwapTarget.currentAssignment,
+                            selectedWeapon: w,
+                            scoreRes,
+                            customAssignments,
+                            teams,
+                            weaponBag,
+                          });
 
-                        const currentProfiles = profiles || getSavedProfiles();
-                        const { updatedWeapons, updatedProfiles } = equipWeaponToCharacter(
-                          w.id,
-                          quickSwapTarget.character.id,
-                          weaponBag,
-                          currentProfiles,
-                        );
+                          setCustomAssignments((prev) => ({
+                            ...prev,
+                            [quickSwapTarget.teamId]: updatedTeamCustoms,
+                          }));
 
-                        if (onUpdateProfiles) {
-                          onUpdateProfiles(updatedProfiles);
-                        } else if (onUpdateProfile && updatedProfiles[quickSwapTarget.character.id]) {
-                          onUpdateProfile(updatedProfiles[quickSwapTarget.character.id]);
+                          const currentProfiles = profiles || getSavedProfiles();
+                          const { updatedWeapons, updatedProfiles } = equipWeaponToCharacter(
+                            w.id,
+                            quickSwapTarget.character.id,
+                            weaponBag,
+                            currentProfiles,
+                          );
+
+                          if (onUpdateProfiles) {
+                            onUpdateProfiles(updatedProfiles);
+                          } else if (onUpdateProfile && updatedProfiles[quickSwapTarget.character.id]) {
+                            onUpdateProfile(updatedProfiles[quickSwapTarget.character.id]);
+                          }
+
+                          if (onUpdateWeapons) {
+                            onUpdateWeapons(updatedWeapons);
+                          }
+
+                          dispatchQuickSwap({ type: 'CLOSE' });
+                        } catch {
+                          if (isMountedRef.current) {
+                            setSwapHelperError('Unable to load armory operations module.');
+                          }
                         }
-
-                        if (onUpdateWeapons) {
-                          onUpdateWeapons(updatedWeapons);
-                        }
-
-                        dispatchQuickSwap({ type: 'CLOSE' });
                       }}
                       className={`min-h-[40px] sm:min-h-[36px] px-4 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                         isCurrent

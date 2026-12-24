@@ -1279,7 +1279,7 @@ export function evaluatePullRecommendations(ownedIds: string[]): PullAdvice[] {
       continue;
     }
 
-    let score = 50;
+    let score: number;
     const unlocked: string[] = [];
     const benefits: string[] = [];
     let caution: string | undefined;
@@ -1539,8 +1539,8 @@ export function evaluateComprehensivePullROI(
   );
   const hasNefer = ownedSet.has('Nefer');
 
-  let candidateCharIds: readonly string[] = [];
-  let candidateWeaponKeys: readonly string[] = [];
+  let candidateCharIds: readonly string[];
+  let candidateWeaponKeys: readonly string[];
 
   if (selectedBanner) {
     candidateCharIds = [
@@ -1617,8 +1617,8 @@ export function evaluateComprehensivePullROI(
 
     if (!ownedSet.has(charId)) {
       // Unowned -> Evaluate C0
-      let score = 70;
-      let uplift = 20;
+      let score: number;
+      let uplift: number;
       const unlocked: string[] = [];
       const benefits: string[] = [];
       let caution: string | undefined;

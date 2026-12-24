@@ -1,14 +1,14 @@
-# Project Celestia — Current Handoff (Post-M14 Beta-Ready State)
+# Project Celestia — Current Handoff (Phase 1: Truth & Headroom)
 
-- **Date:** 2026-12-14
-- **Active Branch:** `m14-product-polish` (branched from `master` @ `7ff565b`)
-- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.2` (`src/data/game-version.ts`)
-- **Completed Scope:** M0 – M13 (`M13.0 – M13.11`) + **M14 Product Polish & Beta Readiness (`M14.0 – M14.9, M14.12`)**
-- **Human-Gated Operations:** **M14.10 Live Preview/Beta Deployment & M14.11 External 5–10 Tester Cohort Iteration**
+- **Date:** 2026-12-23
+- **Active Branch:** `phase1-truth-and-headroom` (branched from `master` @ `05fd8a4`, which already contains `m14-product-polish`)
+- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.2` (`src/data/game-version.ts`; **Version 7.3 went live 2026-12-16 — rollover paused pending verified schedules/stats below**)
+- **Completed Scope:** M0 – M13 (`M13.0 – M13.11`) + M14 Product Polish (`m14-product-polish` @ `05fd8a4` merged into `master`) + **Phase 1 ("Truth & Headroom")**
+- **Human-Gated Operations:** M14.10 Live Preview/Beta Deployment, M14.11 External 5–10 Tester Cohort Iteration, **Version 7.3 data confirmation** (before rollover commit), and **Phase 2 (Opt-in Enka Showcase Gear Enrichment)**
 
 ---
 
-## 1. What M14 Delivered (Preserving M9, M10, M11, M12 & M13 Guarantees)
+## 1. What M14 Delivered (Already on `master` @ `05fd8a4`)
 
 1. **UX, Terminology & Design System (`M14.1`, `M14.2`)**:
    - Authored [m14-ux-specification.md](../ux/m14-ux-specification.md), [m14-terminology-glossary.md](../ux/m14-terminology-glossary.md), and [celestia-design-system.md](../design-system/celestia-design-system.md).
@@ -28,6 +28,15 @@
 
 ---
 
-## 2. Next Operations (M14.10 Controlled Beta Release)
-1. Verified `e2e/performance.spec.ts` `8/8` on an idle host (`coldLongTasks=0 | warmLongTasks=0`, `LCP=1132ms`, `CLS=0.0205`, `Heap 14.5MB -> 14.5MB`).
-2. Run GitHub Actions `quality-gate.yml` on PR `m14-product-polish -> master`, verify Vercel Preview, merge to `master`, verify live `projectcelestia.vercel.app` beta build (`dpl_2Y47ajWX6hFKtoDVqQ6wcFRw4tYK` preserved as M13 rollback target), and distribute `beta-guide.md` + release notes to the initial 5–10 tester cohort per [pre-launch-checklist.md](../beta/pre-launch-checklist.md) and [release-and-rollback-runbook.md](../beta/release-and-rollback-runbook.md).
+## 2. Windows Vitest Guidance
+- To avoid worker-pool contention on Windows hosts, run `pnpm run test:win` (`vitest run --maxWorkers=2`).
+
+## 3. Version 7.3 Freshness Status (2026-12-23)
+- **Live Status:** Genshin Impact Version 7.3 (*"The World She Loves"*) launched **2026-12-16** (ending v7.2 on 2026-12-15/16).
+- **Rollover Deferred (M9 No-Fabrication Policy):** Phase 1/2 banner windows & Imaginarium Theater cast/elements are publicly listed, **but** exact Spiral Abyss Floor 12 enemy HP & 8-element `baseRes` tables, Theater Acts 3/6/8/10 bosses (launches 2027-01-01), Danica verified Lv.90 stats, Lv.1–15 talent scaling parameter arrays, C1–C6 kits, Enka icon filenames, and verified official HoYoverse article URLs require canonical confirmation before committing a v7.3 rollover per [version-update-playbook.md](../checklists/version-update-playbook.md).
+
+## 4. Next Operations
+1. Review and merge `phase1-truth-and-headroom -> master` once all verification gates pass.
+2. Confirm canonical Version 7.3 data sources for the dedicated v7.3 rollover commit.
+3. Proceed to **Phase 2: Opt-in Enka Showcase Gear Enrichment**.
+4. Keep M14.10 beta deployment & `dpl_2Y47ajWX6hFKtoDVqQ6wcFRw4tYK` rollback target ready.

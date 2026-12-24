@@ -967,8 +967,8 @@ export function evaluateWholeBuildEr(
   const diff = Number((totalEr - safeTarget).toFixed(1));
 
   let status: 'Deficit' | 'Target' | 'Overcap';
-  let penaltyFactor = 1.0;
-  let message = '';
+  let penaltyFactor: number;
+  let message: string;
 
   if (totalEr < safeTarget - 15) {
     status = 'Deficit';
@@ -1254,7 +1254,7 @@ export function compareSetConfigurations(
     },
   ];
 
-  let verdict = '';
+  let verdict: string;
   if (active.active4pc.includes(targetSetName)) {
     verdict = `4pc ${targetSetName} BiS active (+${theoretical4pc.totalEsr} ESR). Focus on upgrading your weakest piece rather than switching sets.`;
   } else if (active.active4pc.length > 0) {
@@ -1338,7 +1338,7 @@ export function evaluateRoiAgainstGuaranteedUpgrades(
   ];
 
   let decision: 'Stop Farming' | 'Continue Farming' | 'Switch to Guaranteed Upgrades';
-  let summaryBanner = '';
+  let summaryBanner: string;
 
   if (resinPerOnePctArtifactDps >= 1200) {
     decision = 'Stop Farming';
@@ -1429,8 +1429,8 @@ export function evaluateDomainRoute(
   let recommendedAction:
     | 'Farm Domain'
     | 'Use Strongbox / Farm Marechaussee or Deepwood'
-    | 'Neutral' = 'Farm Domain';
-  let guidance = '';
+    | 'Neutral';
+  let guidance: string;
 
   if (isStrongboxEligible && companionValue === 'Low') {
     recommendedAction = 'Use Strongbox / Farm Marechaussee or Deepwood';
@@ -1976,7 +1976,7 @@ function computeArtifactBuildAnalysis(
 
   // 8. Universal 5-Way Stop-Farming Decision Engine
   const reasons: string[] = [];
-  let action: UniversalStopAction = 'STOP';
+  let action: UniversalStopAction;
 
   const bestDustSlot = [...ALL_SLOTS].sort(
     (a, b) =>
@@ -2095,8 +2095,8 @@ function computeArtifactBuildAnalysis(
     .map((slot) => {
       const m = slotMetrics[slot];
       const br = slotBreakdown[slot];
-      let priority: SlotUpgradePriorityItem['priority'] = 'Moderate';
-      let reason = '';
+      let priority: SlotUpgradePriorityItem['priority'];
+      let reason: string;
 
       if (!m.hasValidMainStat || !slots[slot]) {
         priority = 'Immediate';

@@ -6,10 +6,8 @@ import type {
   UniversalSlotMetrics,
 } from '../types/genshin';
 import { InfoTooltip } from './InfoTooltip';
-import {
-  MAIN_STAT_MAX_VALUES,
-  MAX_SUBSTAT_VALUES,
-} from '../data/artifact-weights';
+import { getArtifactMainStatValue } from '../data/artifact-main-stats';
+import { MAX_SUBSTAT_VALUES } from '../data/artifact-weights';
 import {
   decomposeSubstatRolls,
   validateArtifactPiece,
@@ -111,10 +109,11 @@ export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = React.memo(({
       if (slotKey === 'plume') return 'ATK +311';
       return 'Target Main Stat';
     }
-    const maxVal =
-      MAIN_STAT_MAX_VALUES[slotKey]?.[currentPiece.mainStatKey] ??
-      (currentPiece.mainStatKey.endsWith('_') ? 46.6 : 311);
-    const val = currentPiece.level === 20 ? maxVal : Math.round(maxVal * 0.7);
+    const val = getArtifactMainStatValue(
+      currentPiece.mainStatKey,
+      currentPiece.rarity,
+      currentPiece.level,
+    );
     return formatStatLabel(currentPiece.mainStatKey, val);
   };
 

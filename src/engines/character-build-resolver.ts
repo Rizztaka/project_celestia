@@ -21,7 +21,7 @@ import type {
 import { getCharacterCoreById } from '../data/characters-core';
 import { getWeaponCoreByKey } from '../data/weapons-core';
 import { ARTIFACT_SET_EFFECTS, parseActiveSetBonuses } from '../data/artifact-set-effects';
-import { MAIN_STAT_MAX_VALUES } from '../data/artifact-weights';
+import { getArtifactMainStatValue } from '../data/artifact-main-stats';
 import { resolveCharacterStatsAtLevel, resolveWeaponStatsAtLevel } from '../data/stat-curves';
 import { normalizeCharacterLocation } from './artifact-inventory';
 
@@ -38,13 +38,7 @@ const ELEMENT_DMG_KEY_BY_ELEMENT: Record<Element, StatKey> = {
 };
 
 function getScaledMainStatValue(piece: IndexedArtifactPiece): number {
-  const maxVal = MAIN_STAT_MAX_VALUES[piece.slotKey]?.[piece.mainStatKey] ?? 0;
-  if (maxVal <= 0) return 0;
-  const lvl = Math.max(0, Math.min(20, piece.level || 0));
-  const rarityFactor = piece.rarity >= 5 ? 1 : piece.rarity === 4 ? 0.78 : 0.6;
-  // Standard Genshin 5★ +0 starts around ~15% of +20 value and scales linearly to 100% at +20
-  const levelScale = (0.15 + 0.85 * (lvl / 20)) * rarityFactor;
-  return maxVal * levelScale;
+  return getArtifactMainStatValue(piece.mainStatKey, piece.rarity, piece.level);
 }
 
 export function computeStaticStatsFromPieces(params: {

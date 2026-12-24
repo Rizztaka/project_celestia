@@ -129,6 +129,35 @@ function matchesElementFilter(eff: MechanicalEffect, element: Element): boolean 
   return true;
 }
 
+/**
+ * Effects that in Genshin Impact cannot be snapshotted onto off-field summons/bursts:
+ * dynamic DMG% auras/ramps, enemy-aura conditional buffs, active-char-only buffs,
+ * and Xiangling's C6 (Pyronado does not snapshot its own +15% Pyro DMG bonus).
+ */
+const NON_SNAPSHOTTING_EFFECT_IDS = new Set<string>([
+  'char_furina_q_fanfare',
+  'char_furina_c1_fanfare',
+  'char_yelan_a4_dmg',
+  'char_mavuika_q_dmg',
+  'char_raiden_e_burst_dmg',
+  'char_xiangling_c6_pyro',
+  'set_golden_troupe_4pc_skill',
+  'set_blizzard_4pc_cr',
+  'res_cryo_cr',
+  'res_dendro_em',
+  'res_geo_dmg',
+]);
+
+function isNonSnapshottableEffect(eff: MechanicalEffect): boolean {
+  return (
+    NON_SNAPSHOTTING_EFFECT_IDS.has(eff.id) ||
+    eff.effectType === 'defIgnore_' ||
+    eff.effectType === 'flatDamageAdd' ||
+    eff.effectType === 'resShred_' ||
+    eff.effectType === 'defReduction_'
+  );
+}
+
 function applyEffectsToMember(
   member: ResolvedCharacterBuild,
   effects: ResolvedMechanicalEffect[],
@@ -151,15 +180,23 @@ function applyEffectsToMember(
     }
 
     const eff = resolved.effect;
-    if (options.snapshotOnly && eff.snapshotBehavior === 'dynamic' && eff.condition.trigger !== 'always') {
-      // Dynamic field/off-field buffs only partial on snapshot if not persistent
-    }
-
     const sourceUptime =
       eff.condition.trigger === 'burst_cast' && options.burstUptimesBySource
         ? (options.burstUptimesBySource[resolved.sourceCharacterId] ?? 1)
         : 1;
-    const weight = Math.max(0, Math.min(1, resolved.uptimeRatio * sourceUptime));
+    // Snapshotting abilities lock in active cast-time stat-sheet buffs at full magnitude
+    // for their entire duration; non-snapshottable/dynamic-only buffs continue to scale by uptime.
+    let effectiveUptime = resolved.uptimeRatio;
+    if (
+      options.snapshotOnly &&
+      resolved.uptimeRatio > 0 &&
+      eff.snapshotBehavior === 'dynamic' &&
+      eff.condition.trigger !== 'always' &&
+      !isNonSnapshottableEffect(eff)
+    ) {
+      effectiveUptime = 1;
+    }
+    const weight = Math.max(0, Math.min(1, effectiveUptime * sourceUptime));
     const v = resolved.resolvedValue * weight;
     activeBuffIds.push(eff.id);
 
@@ -404,17 +441,32 @@ export async function compileTeamCombatModel(
         evalConfidence = worseConfidence(evalConfidence, 'approximation');
       }
 
+      const hasSnapshottingHits = hits.some((h) => h.snapshots);
       const modTheory = applyEffectsToMember(m, resolvedEffects.activeEffects, {});
+      const modTheorySnapshot = hasSnapshottingHits
+        ? applyEffectsToMember(m, resolvedEffects.activeEffects, { snapshotOnly: true })
+        : modTheory;
       const modPractical = applyEffectsToMember(m, resolvedEffects.activeEffects, {
         burstUptimesBySource,
       });
+      const modPracticalSnapshot = hasSnapshottingHits
+        ? applyEffectsToMember(m, resolvedEffects.activeEffects, {
+            snapshotOnly: true,
+            burstUptimesBySource,
+          })
+        : modPractical;
 
-      const evalHits = (mod: CharacterCombatModifiers, isPractical: boolean) => {
+      const evalHits = (
+        dynamicMod: CharacterCombatModifiers,
+        snapshotMod: CharacterCombatModifiers,
+        isPractical: boolean,
+      ) => {
         let dir = 0;
         let rxn = 0;
         const burstFactor = isPractical ? (burstUptimesBySource[m.characterId] ?? 1) : 1;
 
         for (const hit of hits) {
+          const mod = hit.snapshots ? snapshotMod : dynamicMod;
           const statVal = getScalingStatFromBreakdown(mod.buffedStats, hit.scalingStat);
           const baseDmg = hit.multiplier * statVal + mod.flatDamageAdd;
 
@@ -523,8 +575,8 @@ export async function compileTeamCombatModel(
         return { dir, rxn, total: dir + rxn };
       };
 
-      const theory = evalHits(modTheory, false);
-      const practical = evalHits(modPractical, true);
+      const theory = evalHits(modTheory, modTheorySnapshot, false);
+      const practical = evalHits(modPractical, modPracticalSnapshot, true);
       const charDirectTheory = theory.dir;
       const charRxnTheory = theory.rxn;
       const charTheoryTotal = theory.total;

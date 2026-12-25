@@ -425,3 +425,51 @@ export async function dispatchOptimizeTeamArtifacts(
     { timeoutMs: 45000, ...options },
   );
 }
+
+export async function dispatchCoOptimizeWeapons(
+  request: import('../engines/weapon-co-optimizer').WeaponCoOptimizationRequest,
+  options?: SolverDispatchOptions<import('../engines/weapon-co-optimizer').WeaponCoOptimizationProgress>,
+): Promise<import('../engines/weapon-co-optimizer').WeaponCoOptimizationResponse> {
+  const resolvedContext = withResolvedExecutionContext(request.executionContext);
+  const fullReq = { ...request, executionContext: resolvedContext };
+  return runWithWorkerAndFallback<
+    import('../engines/weapon-co-optimizer').WeaponCoOptimizationResponse,
+    import('../engines/weapon-co-optimizer').WeaponCoOptimizationProgress
+  >(
+    'CO_OPTIMIZE_WEAPONS',
+    fullReq as unknown as Record<string, unknown>,
+    async () => {
+      const { coOptimizeWeaponsForMember } = await import('../engines/weapon-co-optimizer');
+      return coOptimizeWeaponsForMember(fullReq, {
+        signal: options?.signal,
+        onProgress: options?.onProgress,
+      });
+    },
+    { timeoutMs: 45000, ...options },
+  );
+}
+
+export async function dispatchEvaluateProgressionRoi(
+  request: import('../types/team-optimizer').TeamOptimizationRequest,
+  roiOptions?: {
+    dailyResin?: number;
+    includeStrongboxRecycling?: boolean;
+    stygianOutbreakActive?: boolean;
+    includePullWhatIfs?: boolean;
+  },
+  options?: SolverDispatchOptions,
+): Promise<import('../engines/unified-progression-roi').UnifiedProgressionRoiResponse> {
+  const resolvedContext = withResolvedExecutionContext(request.executionContext);
+  const fullReq = { ...request, executionContext: resolvedContext };
+  return runWithWorkerAndFallback<
+    import('../engines/unified-progression-roi').UnifiedProgressionRoiResponse
+  >(
+    'EVALUATE_PROGRESSION_ROI',
+    { request: fullReq, options: roiOptions } as unknown as Record<string, unknown>,
+    async () => {
+      const { evaluateUnifiedProgressionRoi } = await import('../engines/unified-progression-roi');
+      return evaluateUnifiedProgressionRoi(fullReq, roiOptions);
+    },
+    { timeoutMs: 35000, ...options },
+  );
+}

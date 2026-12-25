@@ -6,12 +6,20 @@ import type {
   TeamOptimizationResponse,
 } from '../types/team-optimizer';
 import type { JointOptimizationProgress } from '../engines/joint-artifact-optimizer';
+import type {
+  WeaponCoOptimizationProgress,
+  WeaponCoOptimizationRequest,
+  WeaponCoOptimizationResponse,
+} from '../engines/weapon-co-optimizer';
+import type { UnifiedProgressionRoiResponse } from '../engines/unified-progression-roi';
 import {
   computeInventoryInstanceIds,
   normalizeArtifactSetKey,
   normalizeCharacterLocation,
 } from '../engines/artifact-inventory';
 import {
+  dispatchCoOptimizeWeapons,
+  dispatchEvaluateProgressionRoi,
   dispatchEvaluateTeamBuild,
   dispatchOptimizeTeamArtifacts,
   type SolverDispatchOptions,
@@ -74,6 +82,26 @@ export async function runTeamOptimizationClient(
   options?: SolverDispatchOptions<JointOptimizationProgress>,
 ): Promise<TeamOptimizationResponse> {
   return dispatchOptimizeTeamArtifacts(request, options);
+}
+
+export async function runWeaponCoOptimizationClient(
+  request: WeaponCoOptimizationRequest,
+  options?: SolverDispatchOptions<WeaponCoOptimizationProgress>,
+): Promise<WeaponCoOptimizationResponse> {
+  return dispatchCoOptimizeWeapons(request, options);
+}
+
+export async function runUnifiedProgressionRoiClient(
+  request: TeamOptimizationRequest,
+  roiOptions?: {
+    dailyResin?: number;
+    includeStrongboxRecycling?: boolean;
+    stygianOutbreakActive?: boolean;
+    includePullWhatIfs?: boolean;
+  },
+  options?: SolverDispatchOptions,
+): Promise<UnifiedProgressionRoiResponse> {
+  return dispatchEvaluateProgressionRoi(request, roiOptions, options);
 }
 
 export function findDuplicateAllocationInstanceIds(

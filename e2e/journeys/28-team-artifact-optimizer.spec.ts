@@ -77,6 +77,7 @@ test.describe('Journey 28: Team-Aware 4-Character Artifact Optimizer (M13)', () 
     if (await detailsBtn.isVisible()) {
       await detailsBtn.click();
     }
+    await page.evaluate(() => window.scrollTo(0, 0));
     const scan = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

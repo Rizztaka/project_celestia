@@ -218,7 +218,7 @@ export const TeamOptimizerSetupPanel: React.FC<TeamOptimizerSetupPanelProps> = (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-[#94a3b8]">Saved Presets:</span>
           {savedPresets.length === 0 ? (
-            <span className="text-xs text-[#64748b]">None saved yet</span>
+            <span className="text-xs text-[#94a3b8]">None saved yet</span>
           ) : (
             savedPresets.map((p) => (
               <div

@@ -67,8 +67,8 @@ test.describe('Journey 31: Weapon + Artifact Co-Optimization & Unified Progressi
 
     // 3. Changing target character clears stale comparison cleanly
     const targetSelect = page.getByLabel('Target Character');
-    const options = await targetSelect.locator('option').allInnerTexts();
-    if (options.length > 1) {
+    const optionCount = await targetSelect.evaluate((el) => (el as HTMLSelectElement).options.length);
+    if (optionCount > 1) {
       await targetSelect.selectOption({ index: 1 });
       await expect(page.getByText(/Read-only co-optimization simulation/i)).toBeHidden();
     }

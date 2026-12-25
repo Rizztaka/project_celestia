@@ -18,6 +18,7 @@
     "lint:fix": "eslint . --fix",
     "audit:data": "node scripts/audit-game-data.mjs",
     "check:budget": "node scripts/check-bundle-size.mjs",
+    "check:freshness": "node scripts/check-freshness.mjs",
     "verify:ssot": "node scripts/generate-reference.cjs",
     "verify:all": "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run audit:data && pnpm run verify:ssot && pnpm run build && pnpm run check:budget && pnpm run test:e2e"
   },

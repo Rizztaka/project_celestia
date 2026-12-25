@@ -50,7 +50,7 @@ export function getPieceSubValue(piece: IndexedArtifactPiece, key: StatKey): num
   return sum;
 }
 
-function scorePieceForMember(
+export function scorePieceForMember(
   piece: IndexedArtifactPiece,
   member: ResolvedCharacterBuild,
   statTargets?: CharacterStatTargetReport,
@@ -171,7 +171,7 @@ function paretoPruneSlotPieces(
   };
 }
 
-function assembleSlotCombo(
+export function assembleSlotCombo(
   member: ResolvedCharacterBuild,
   slots: Partial<Record<ArtifactSlot, IndexedArtifactPiece | null>>,
   label: string,

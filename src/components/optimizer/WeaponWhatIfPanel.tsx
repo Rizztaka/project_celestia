@@ -148,7 +148,7 @@ export const WeaponWhatIfPanel: React.FC<WeaponWhatIfPanelProps> = ({
               checked={includeWhatIfWeapons}
               onChange={(e) => onChangeIncludeWhatIfWeapons(e.target.checked)}
               aria-label="Include unowned What-If weapons"
-              className="rounded border-[#2d354f] accent-amber-400"
+              className="w-6 h-6 shrink-0 rounded border-[#2d354f] accent-amber-400 cursor-pointer"
             />
             <span>Include What-If (Not Owned)</span>
           </label>

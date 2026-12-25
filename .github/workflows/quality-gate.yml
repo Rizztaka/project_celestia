@@ -55,8 +55,11 @@ jobs:
       - name: Verify Bundle Size & Performance Budget
         run: pnpm run check:budget
 
-      - name: 5-Axis Game Data Integrity Audit
+      - name: 7-Axis Game Data Integrity Audit
         run: pnpm run audit:data
+
+      - name: Check schedule freshness (informational)
+        run: pnpm run check:freshness
 
       - name: Verify SSOT reference synchronization
         run: pnpm run verify:ssot

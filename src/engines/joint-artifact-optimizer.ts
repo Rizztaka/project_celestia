@@ -19,7 +19,9 @@ import {
 } from '../types/team-optimizer';
 import { evaluateEngineBoundaryReliability } from '../services/engine-reliability';
 import {
+  assembleSlotCombo,
   generateTeamCandidatePools,
+  scorePieceForMember,
   type CandidateBuildOption,
 } from './artifact-candidate-generator';
 import { indexArtifactInventory } from './artifact-inventory';
@@ -125,6 +127,142 @@ function selectionSignature(
       ALL_SLOTS.map((s) => selection[m.characterId]?.slots[s]?.instanceId ?? '_').join('.'),
     )
     .join('|');
+}
+
+function buildDisjointFallbackOption(
+  member: ResolvedCharacterBuild,
+  inventory: IndexedArtifactInventory,
+  claimedIds: Set<string>,
+  config: OptimizationConfig,
+  lockedIds: Set<string>,
+  statTargets?: TeamOptimizationResponse['statTargets'][string],
+): CandidateBuildOption {
+  const slots: Partial<Record<ArtifactSlot, IndexedArtifactPiece | null>> = {};
+  for (const slot of ALL_SLOTS) {
+    const eligible = inventory.bySlot[slot].filter((piece) => {
+      if (!piece.isValid || claimedIds.has(piece.instanceId)) return false;
+      const owner = piece.normalizedLocation;
+      if (config.includeInventoryOnly && owner && owner !== member.characterId) {
+        return false;
+      }
+      if (!config.allowStealingEquipped && owner && owner !== member.characterId) {
+        return false;
+      }
+      if (owner && owner !== member.characterId && lockedIds.has(owner)) {
+        return false;
+      }
+      return true;
+    });
+    if (eligible.length > 0) {
+      const sorted = [...eligible].sort((a, b) => {
+        const sA = scorePieceForMember(a, member, statTargets).balanced;
+        const sB = scorePieceForMember(b, member, statTargets).balanced;
+        if (sB !== sA) return sB - sA;
+        if (b.rarity !== a.rarity) return b.rarity - a.rarity;
+        if (b.level !== a.level) return b.level - a.level;
+        return a.instanceId.localeCompare(b.instanceId);
+      });
+      slots[slot] = sorted[0];
+    } else {
+      slots[slot] = null;
+    }
+  }
+  return assembleSlotCombo(member, slots, 'Conflict-Free Fallback');
+}
+
+function optionUsesClaimed(opt: CandidateBuildOption, claimedIds: Set<string>): boolean {
+  for (const slot of ALL_SLOTS) {
+    const piece = opt.slots[slot];
+    if (piece && claimedIds.has(piece.instanceId)) return true;
+  }
+  return false;
+}
+
+/**
+ * Deterministic carry-first allocation seed: reserves locked members first, then
+ * iterates remaining members by descending baseline damage share so supports cannot
+ * starve the primary carry of contested ER/Emblem/Crit pieces during beam search.
+ */
+function buildCarryFirstSeedSelection(params: {
+  snapshot: TeamBuildSnapshot;
+  pools: Record<string, { builds: CandidateBuildOption[] }>;
+  inventory: IndexedArtifactInventory;
+  statTargets: TeamOptimizationResponse['statTargets'];
+  compiled: Awaited<ReturnType<typeof compileTeamCombatModel>>;
+  baselineEval: TeamCombatEvaluation;
+  config: OptimizationConfig;
+  signal?: AbortSignal;
+}): Record<string, CandidateBuildOption> | null {
+  const { snapshot, pools, inventory, statTargets, compiled, baselineEval, config, signal } = params;
+  const members = snapshot.members;
+  const lockedIds = new Set(config.lockEquippedCharacters ?? []);
+
+  const ordered = [...members].sort((a, b) => {
+    const aLocked = lockedIds.has(a.characterId) ? 1 : 0;
+    const bLocked = lockedIds.has(b.characterId) ? 1 : 0;
+    if (aLocked !== bLocked) return bLocked - aLocked;
+    const shareA = baselineEval.byCharacter[a.characterId]?.damageSharePct ?? 0;
+    const shareB = baselineEval.byCharacter[b.characterId]?.damageSharePct ?? 0;
+    if (shareB !== shareA) return shareB - shareA;
+    const dpsA = baselineEval.byCharacter[a.characterId]?.dps ?? 0;
+    const dpsB = baselineEval.byCharacter[b.characterId]?.dps ?? 0;
+    if (dpsB !== dpsA) return dpsB - dpsA;
+    return a.characterId.localeCompare(b.characterId);
+  });
+
+  const claimedIds = new Set<string>();
+  const carryFirstSel: Record<string, CandidateBuildOption> = {};
+
+  for (const member of ordered) {
+    throwIfAborted(signal);
+    const poolBuilds = pools[member.characterId]?.builds ?? [];
+    const disjointBuilds = poolBuilds.filter((opt) => !optionUsesClaimed(opt, claimedIds));
+    const hasFullDisjointBuild = disjointBuilds.some(
+      (opt) => ALL_SLOTS.filter((slot) => Boolean(opt.slots[slot])).length === ALL_SLOTS.length,
+    );
+    const candidates = [...disjointBuilds];
+    if (!lockedIds.has(member.characterId) && (!hasFullDisjointBuild || candidates.length === 0)) {
+      candidates.push(
+        buildDisjointFallbackOption(
+          member,
+          inventory,
+          claimedIds,
+          config,
+          lockedIds,
+          statTargets[member.characterId],
+        ),
+      );
+    }
+
+    let bestOpt = candidates[0];
+    if (candidates.length > 1) {
+      let bestScore = -Infinity;
+      for (const opt of candidates) {
+        const trialSel = { ...carryFirstSel, [member.characterId]: opt };
+        const ev = compiled.evaluate(selectionToOverrides(trialSel), config.erSafetyMarginPct);
+        const allocs = buildAllocationsFromSelection(snapshot, trialSel);
+        const score = scoreTeamEvaluation({
+          objective: config.objective,
+          evaluation: ev,
+          baselineEvaluation: baselineEval,
+          allocations: allocs,
+          team: snapshot,
+        }).totalScore;
+        if (score > bestScore) {
+          bestScore = score;
+          bestOpt = opt;
+        }
+      }
+    }
+
+    carryFirstSel[member.characterId] = bestOpt;
+    for (const slot of ALL_SLOTS) {
+      const piece = bestOpt.slots[slot];
+      if (piece) claimedIds.add(piece.instanceId);
+    }
+  }
+
+  return selectionHasDuplicateInstances(members, carryFirstSel) ? null : carryFirstSel;
 }
 
 function summarizeCandidate(
@@ -540,8 +678,26 @@ export async function optimizeTeamArtifacts(
     };
     await enumerate(0);
   } else {
-    // Deterministic Beam + Coordinate Refinement (3 passes over the 4 characters)
-    let beamSelections: Record<string, CandidateBuildOption>[] = [{ ...baselineSelection }];
+    // Deterministic Beam + Coordinate Refinement (seeded with baseline + carry-first allocation)
+    const beamSelections: Record<string, CandidateBuildOption>[] = [{ ...baselineSelection }];
+    const carryFirstSeed = buildCarryFirstSeedSelection({
+      snapshot,
+      pools,
+      inventory,
+      statTargets,
+      compiled,
+      baselineEval,
+      config,
+      signal: options?.signal,
+    });
+    if (carryFirstSeed) {
+      evalAndRecord(carryFirstSeed, `Recommended (${config.objective})`);
+      const carryFirstSig = selectionSignature(members, carryFirstSeed);
+      if (carryFirstSig !== baselineSig) {
+        beamSelections.push(carryFirstSeed);
+      }
+    }
+    let activeBeam = beamSelections;
     const BEAM_WIDTH = 6;
 
     for (let pass = 0; pass < 2; pass++) {
@@ -554,7 +710,7 @@ export async function optimizeTeamArtifacts(
         const candidatesForMember = pools[m.characterId].builds;
         const expandedBySig = new Map<string, { sel: Record<string, CandidateBuildOption>; score: number }>();
 
-        for (const baseSel of beamSelections) {
+        for (const baseSel of activeBeam) {
           for (const opt of candidatesForMember) {
             const nextSel = { ...baseSel, [m.characterId]: opt };
             const cand = evalAndRecord(nextSel, `Recommended (${config.objective})`);
@@ -570,7 +726,7 @@ export async function optimizeTeamArtifacts(
         }
         const expanded = Array.from(expandedBySig.values()).sort((a, b) => b.score - a.score);
         if (expanded.length > 0) {
-          beamSelections = expanded.slice(0, BEAM_WIDTH).map((e) => e.sel);
+          activeBeam = expanded.slice(0, BEAM_WIDTH).map((e) => e.sel);
         }
         options?.onProgress?.({
           phase: 'searching',

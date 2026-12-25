@@ -306,7 +306,7 @@ export const TeamOptimizerSetupPanel: React.FC<TeamOptimizerSetupPanelProps> = (
                   onChange={(e) =>
                     onChangeConfig({ ...config, allowStealingEquipped: e.target.checked })
                   }
-                  className="rounded border-[#3d4766] text-amber-400 focus:ring-amber-400"
+                  className="h-6 w-6 shrink-0 rounded border-[#3d4766] text-amber-400 focus:ring-amber-400 cursor-pointer"
                 />
               Allow borrowing equipped artifacts from unlocked characters
             </label>

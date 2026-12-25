@@ -295,6 +295,10 @@ export interface ArtifactStopViewProps {
   evaluatedAt?: string;
   initialSubTab?: 'optimizer' | 'encyclopedia' | 'team_optimizer';
   preloadedTeamIds?: [string, string, string, string];
+  preloadedAbyssHalves?: {
+    half1: [string, string, string, string];
+    half2: [string, string, string, string];
+  };
   onSubTabChange?: (tab: 'optimizer' | 'encyclopedia' | 'team_optimizer') => void;
 }
 
@@ -302,6 +306,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
   evaluatedAt,
   initialSubTab,
   preloadedTeamIds,
+  preloadedAbyssHalves,
   onSubTabChange,
 }) => {
   const [selectedCharId, setSelectedCharId] = useState<string>('Nefer');
@@ -1752,6 +1757,7 @@ export const ArtifactStopView: React.FC<ArtifactStopViewProps> = ({
           >
             <LazyTeamOptimizerView
               initialTeamIds={preloadedTeamIds}
+              initialAbyssHalves={preloadedAbyssHalves}
               evaluatedAt={evaluatedAt}
               onArtifactsApplied={() => {
                 clearArtifactAnalysisCache();

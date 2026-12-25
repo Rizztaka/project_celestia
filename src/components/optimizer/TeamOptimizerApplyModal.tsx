@@ -8,6 +8,8 @@ export interface TeamOptimizerApplyModalProps {
   isOpen: boolean;
   solution: CandidateSolutionSummary | null;
   diffs: OptimizerApplyDiffItem[];
+  titleOverride?: string;
+  subtitleOverride?: string;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -16,6 +18,8 @@ export const TeamOptimizerApplyModal: React.FC<TeamOptimizerApplyModalProps> = (
   isOpen,
   solution,
   diffs,
+  titleOverride,
+  subtitleOverride,
   onConfirm,
   onClose,
 }) => {
@@ -29,7 +33,7 @@ export const TeamOptimizerApplyModal: React.FC<TeamOptimizerApplyModalProps> = (
     initialFocusRef: confirmRef,
   });
 
-  if (!isOpen || !solution) {
+  if (!isOpen || (!solution && !titleOverride)) {
     return null;
   }
 
@@ -53,11 +57,12 @@ export const TeamOptimizerApplyModal: React.FC<TeamOptimizerApplyModalProps> = (
         <div className="px-5 py-4 border-b border-[#24293d] flex items-center justify-between">
           <div>
             <h2 id="team-apply-modal-title" className="text-base font-bold text-[#e2e8f0] flex items-center gap-2">
-              <Layers className="w-5 h-5 text-emerald-400" aria-hidden="true" />
-              Confirm Artifact Reassignment ({solution.label})
+              <Layers className="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>{titleOverride ?? `Confirm Artifact Reassignment (${solution?.label ?? ''})`}</span>
             </h2>
             <p className="text-xs text-[#94a3b8] mt-0.5">
-              A safety backup snapshot is saved before updating your account inventory.
+              {subtitleOverride ??
+                'A safety backup snapshot is saved before updating your account inventory.'}
             </p>
           </div>
           <button

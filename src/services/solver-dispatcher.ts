@@ -473,3 +473,26 @@ export async function dispatchEvaluateProgressionRoi(
     { timeoutMs: 35000, ...options },
   );
 }
+
+export async function dispatchOptimizeAbyssDualArtifacts(
+  request: import('../engines/abyss-joint-optimizer').AbyssDualOptimizerRequest,
+  options?: SolverDispatchOptions<import('../engines/abyss-joint-optimizer').AbyssJointOptimizationProgress>,
+): Promise<import('../engines/abyss-joint-optimizer').AbyssJointOptimizationResponse> {
+  const resolvedContext = withResolvedExecutionContext(request.executionContext);
+  const fullReq = { ...request, executionContext: resolvedContext };
+  return runWithWorkerAndFallback<
+    import('../engines/abyss-joint-optimizer').AbyssJointOptimizationResponse,
+    import('../engines/abyss-joint-optimizer').AbyssJointOptimizationProgress
+  >(
+    'OPTIMIZE_ABYSS_DUAL_ARTIFACTS',
+    fullReq as unknown as Record<string, unknown>,
+    async () => {
+      const { optimizeAbyssDualArtifacts } = await import('../engines/abyss-joint-optimizer');
+      return optimizeAbyssDualArtifacts(fullReq, {
+        signal: options?.signal,
+        onProgress: options?.onProgress,
+      });
+    },
+    { timeoutMs: 60000, ...options },
+  );
+}

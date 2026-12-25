@@ -47,4 +47,38 @@ describe('M14.3 Navigation & URL Hash Routing', () => {
     expect(formatNavigationHash({ tab: 'pulls' })).toBe('#pulls');
     expect(formatNavigationHash({ tab: 'artifacts', artifactSubTab: 'encyclopedia' })).toBe('#artifacts?sub=encyclopedia');
   });
+
+  it('parses, round-trips, and validates 8-character #team-optimizer?half1=...&half2=... deep links', () => {
+    const h1: [string, string, string, string] = ['Xiangling', 'Xingqiu', 'Bennett', 'RaidenShogun'];
+    const h2: [string, string, string, string] = ['Neuvillette', 'Furina', 'KaedeharaKazuha', 'Xilonen'];
+    const hash = formatNavigationHash({
+      tab: 'artifacts',
+      artifactSubTab: 'team_optimizer',
+      abyssHalf1Ids: h1,
+      abyssHalf2Ids: h2,
+    });
+    expect(hash).toBe(
+      '#team-optimizer?half1=Xiangling,Xingqiu,Bennett,RaidenShogun&half2=Neuvillette,Furina,KaedeharaKazuha,Xilonen',
+    );
+    expect(parseNavigationHash(hash)).toEqual({
+      tab: 'artifacts',
+      artifactSubTab: 'team_optimizer',
+      abyssHalf1Ids: h1,
+      abyssHalf2Ids: h2,
+    });
+
+    // Cross-half duplicate rejected
+    expect(
+      parseNavigationHash(
+        '#team-optimizer?half1=Xiangling,Xingqiu,Bennett,RaidenShogun&half2=Xiangling,Furina,KaedeharaKazuha,Xilonen',
+      ),
+    ).toEqual({ tab: 'artifacts', artifactSubTab: 'team_optimizer' });
+
+    // Dual Traveler elements across halves rejected
+    expect(
+      parseNavigationHash(
+        '#team-optimizer?half1=TravelerDendro,Nahida,Xingqiu,KukiShinobu&half2=TravelerPyro,Bennett,Xiangling,Mavuika',
+      ),
+    ).toEqual({ tab: 'artifacts', artifactSubTab: 'team_optimizer' });
+  });
 });

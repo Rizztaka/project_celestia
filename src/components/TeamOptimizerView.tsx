@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import type { SavedTeamPreset } from '../types/genshin';
 import type {
   CandidateSolutionSummary,
+  CharacterArtifactAllocation,
   CombatScenarioConfig,
   OptimizationConfig,
   TeamBuildEvaluationResponse,
@@ -17,6 +18,11 @@ import type {
   WeaponCoOptimizationResponse,
 } from '../engines/weapon-co-optimizer';
 import type { UnifiedProgressionRoiResponse } from '../engines/unified-progression-roi';
+import type {
+  AbyssDualPriority,
+  AbyssJointOptimizationProgress,
+  AbyssJointOptimizationResponse,
+} from '../engines/abyss-joint-optimizer';
 import {
   applyTeamOptimizerAllocationsTransaction,
   buildOptimizerRequestFromAccount,
@@ -25,6 +31,7 @@ import {
   loadSavedTeamPresets,
   OPTIMIZER_APPLY_BACKUP_KEY,
   rollbackLastTeamOptimizerApply,
+  runAbyssDualOptimizationClient,
   runTeamEvaluationClient,
   runTeamOptimizationClient,
   runUnifiedProgressionRoiClient,
@@ -32,19 +39,26 @@ import {
   saveTeamPreset,
   type OptimizerApplyDiffItem,
 } from '../services/team-optimizer-client';
-import { getSavedArtifacts } from '../services/storage';
+import { getSavedArtifacts, getSavedProfiles, getSavedWeapons } from '../services/storage';
 import { TeamOptimizerApplyModal } from './optimizer/TeamOptimizerApplyModal';
 import { TeamOptimizerResultsPanel } from './optimizer/TeamOptimizerResultsPanel';
 import { TeamOptimizerSetupPanel } from './optimizer/TeamOptimizerSetupPanel';
 
 const LazyUpgradePlanPanel = lazy(() => import('./optimizer/TeamUpgradePlanPanel'));
 const LazyWeaponWhatIfPanel = lazy(() => import('./optimizer/WeaponWhatIfPanel'));
+const LazyAbyssDualOptimizerPanel = lazy(() => import('./optimizer/AbyssDualOptimizerPanel'));
 
-type OptimizerSubTab = 'artifacts' | 'upgrade_plan' | 'weapon_what_if';
+type OptimizerSubTab = 'artifacts' | 'upgrade_plan' | 'weapon_what_if' | 'abyss_dual';
+
+export interface AbyssDualTeamIdsProp {
+  half1: [string, string, string, string];
+  half2: [string, string, string, string];
+}
 
 export interface TeamOptimizerViewProps {
   evaluatedAt?: string;
   initialTeamIds?: [string, string, string, string];
+  initialAbyssHalves?: AbyssDualTeamIdsProp;
   onArtifactsApplied?: () => void;
 }
 
@@ -55,9 +69,17 @@ const DEFAULT_TEAM_IDS: [string, string, string, string] = [
   'RaidenShogun',
 ];
 
+const DEFAULT_ABYSS_HALF2_IDS: [string, string, string, string] = [
+  'Neuvillette',
+  'Furina',
+  'KaedeharaKazuha',
+  'Xilonen',
+];
+
 export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   evaluatedAt,
   initialTeamIds,
+  initialAbyssHalves,
   onArtifactsApplied,
 }) => {
   const [teamIds, setTeamIds] = useState<[string, string, string, string]>(
@@ -65,6 +87,10 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   );
   const initialTeamKey = initialTeamIds && new Set(initialTeamIds).size === 4 ? initialTeamIds.join(',') : null;
   const prevInitialTeamKeyRef = useRef<string | null>(initialTeamKey);
+  const initialAbyssKey = initialAbyssHalves
+    ? `${initialAbyssHalves.half1.join(',')}|${initialAbyssHalves.half2.join(',')}`
+    : null;
+  const prevInitialAbyssKeyRef = useRef<string | null>(initialAbyssKey);
   const [config, setConfig] = useState<OptimizationConfig>(DEFAULT_OPTIMIZATION_CONFIG);
   const [scenario, setScenario] = useState<CombatScenarioConfig>(DEFAULT_COMBAT_SCENARIO);
   const [savedPresets, setSavedPresets] = useState<SavedTeamPreset[]>(() => loadSavedTeamPresets());
@@ -73,7 +99,26 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   const [optimizationResponse, setOptimizationResponse] = useState<TeamOptimizationResponse | null>(null);
   const [selectedSolutionId, setSelectedSolutionId] = useState<string>('recommended');
   const [appliedSolutionId, setAppliedSolutionId] = useState<string | null>(null);
-  const [activeSubTab, setActiveSubTab] = useState<OptimizerSubTab>('artifacts');
+  const [activeSubTab, setActiveSubTab] = useState<OptimizerSubTab>(
+    initialAbyssHalves ? 'abyss_dual' : 'artifacts',
+  );
+
+  // Phase 4B: 8-Character Abyss Floor 12 Joint Optimizer state
+  const [abyssHalf1Ids, setAbyssHalf1Ids] = useState<[string, string, string, string]>(
+    initialAbyssHalves ? initialAbyssHalves.half1 : DEFAULT_TEAM_IDS,
+  );
+  const [abyssHalf2Ids, setAbyssHalf2Ids] = useState<[string, string, string, string]>(
+    initialAbyssHalves ? initialAbyssHalves.half2 : DEFAULT_ABYSS_HALF2_IDS,
+  );
+  const [abyssPriority, setAbyssPriority] = useState<AbyssDualPriority>('balanced');
+  const [abyssLockTeammates, setAbyssLockTeammates] = useState<boolean>(false);
+  const [abyssAllowStealNonAbyss, setAbyssAllowStealNonAbyss] = useState<boolean>(true);
+  const [abyssResponse, setAbyssResponse] = useState<AbyssJointOptimizationResponse | null>(null);
+  const [isAbyssRunning, setIsAbyssRunning] = useState(false);
+  const [abyssProgress, setAbyssProgress] = useState<AbyssJointOptimizationProgress | null>(null);
+  const [abyssErrorMsg, setAbyssErrorMsg] = useState<string | null>(null);
+  const [appliedAbyssPlanId, setAppliedAbyssPlanId] = useState<string | null>(null);
+  const abyssAbortRef = useRef<AbortController | null>(null);
 
   // Phase 4A: Upgrade Plan (Unified ROI) state
   const [roiResponse, setRoiResponse] = useState<UnifiedProgressionRoiResponse | null>(null);
@@ -119,12 +164,31 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
     }
   }, [initialTeamIds, initialTeamKey, resetPhase4State]);
 
+  useEffect(() => {
+    if (initialAbyssHalves && initialAbyssKey && initialAbyssKey !== prevInitialAbyssKeyRef.current) {
+      prevInitialAbyssKeyRef.current = initialAbyssKey;
+      abyssAbortRef.current?.abort();
+      setIsAbyssRunning(false);
+      setAbyssHalf1Ids(initialAbyssHalves.half1);
+      setAbyssHalf2Ids(initialAbyssHalves.half2);
+      setAbyssResponse(null);
+      setAbyssErrorMsg(null);
+      setAppliedAbyssPlanId(null);
+      setActiveSubTab('abyss_dual');
+    }
+  }, [initialAbyssHalves, initialAbyssKey]);
+
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState<JointOptimizationProgress | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const [pendingApplySolution, setPendingApplySolution] = useState<CandidateSolutionSummary | null>(null);
+  const [pendingApplyCustom, setPendingApplyCustom] = useState<{
+    allocations: Record<string, CharacterArtifactAllocation>;
+    label: string;
+    planId: string;
+  } | null>(null);
   const [pendingDiffs, setPendingDiffs] = useState<OptimizerApplyDiffItem[]>([]);
   const [canRollback, setCanRollback] = useState<boolean>(() => {
     try {
@@ -176,8 +240,59 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
       baselineAbortRef.current?.abort();
       roiAbortRef.current?.abort();
       weaponAbortRef.current?.abort();
+      abyssAbortRef.current?.abort();
     };
   }, []);
+
+  const handleRunAbyssDual = async () => {
+    abyssAbortRef.current?.abort();
+    const controller = new AbortController();
+    abyssAbortRef.current = controller;
+    setIsAbyssRunning(true);
+    setAbyssErrorMsg(null);
+    setAppliedAbyssPlanId(null);
+    setAbyssProgress({
+      phase: 'validating',
+      step: 0,
+      totalSteps: 5,
+      message: 'Preparing 8-character Abyss solver…',
+    });
+    try {
+      const res = await runAbyssDualOptimizationClient(
+        {
+          half1Ids: abyssHalf1Ids,
+          half2Ids: abyssHalf2Ids,
+          rawArtifacts: getSavedArtifacts(),
+          profiles: getSavedProfiles(),
+          ownedWeapons: getSavedWeapons(),
+          priority: abyssPriority,
+          lockTeammates: abyssLockTeammates,
+          allowStealFromNonAbyss: abyssAllowStealNonAbyss,
+          config,
+          ...(evaluatedAt !== undefined ? { executionContext: { evaluatedAt } } : {}),
+        },
+        {
+          signal: controller.signal,
+          onProgress: (p) => setAbyssProgress(p),
+        },
+      );
+      if (!controller.signal.aborted) {
+        setAbyssResponse(res);
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setStatusNotice('Abyss dual-team optimization cancelled.');
+      } else {
+        setAbyssErrorMsg(
+          err instanceof Error ? err.message : 'Abyss dual-team optimization failed.',
+        );
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsAbyssRunning(false);
+      }
+    }
+  };
 
   const handleRunUpgradePlan = async () => {
     if (new Set(teamIds).size < 4) return;
@@ -293,10 +408,40 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
   const handleOpenApplyModal = (sol: CandidateSolutionSummary) => {
     const diffs = computeApplyAllocationDiff(getSavedArtifacts(), sol.allocations);
     setPendingDiffs(diffs);
+    setPendingApplyCustom(null);
     setPendingApplySolution(sol);
   };
 
+  const handleOpenCustomApplyModal = (
+    allocations: Record<string, CharacterArtifactAllocation>,
+    label: string,
+    planId: string,
+  ) => {
+    const diffs = computeApplyAllocationDiff(getSavedArtifacts(), allocations);
+    setPendingDiffs(diffs);
+    setPendingApplySolution(null);
+    setPendingApplyCustom({ allocations, label, planId });
+  };
+
   const handleConfirmApply = () => {
+    if (pendingApplyCustom) {
+      const { allocations, planId } = pendingApplyCustom;
+      const tx = applyTeamOptimizerAllocationsTransaction(allocations);
+      setPendingApplyCustom(null);
+      if (!tx.ok) {
+        setErrorMsg(tx.error ?? 'Failed to apply 8-character artifact changes.');
+        return;
+      }
+      if (tx.movedCount > 0) {
+        setCanRollback(true);
+      }
+      setAppliedAbyssPlanId(planId);
+      setStatusNotice(`Applied ${tx.movedCount} artifact location change(s) across 8 Abyss characters cleanly.`);
+      onArtifactsApplied?.();
+      void refreshBaseline(teamIds);
+      return;
+    }
+
     if (!pendingApplySolution) return;
     const appliedId = pendingApplySolution.id;
     const tx = applyTeamOptimizerAllocationsTransaction(pendingApplySolution.allocations);
@@ -319,6 +464,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
     if (ok) {
       setCanRollback(false);
       setAppliedSolutionId(null);
+      setAppliedAbyssPlanId(null);
       setStatusNotice('Rolled back to pre-optimizer artifact layout.');
       onArtifactsApplied?.();
       void refreshBaseline(teamIds);
@@ -410,6 +556,7 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
         {(
           [
             { id: 'artifacts', label: 'Artifacts & Team DPS' },
+            { id: 'abyss_dual', label: 'Abyss Dual (8-Char)' },
             { id: 'upgrade_plan', label: 'Upgrade Plan (ROI)' },
             { id: 'weapon_what_if', label: 'Weapon What-If' },
           ] as const
@@ -425,8 +572,10 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
                 if (activeSubTab !== tab.id) {
                   roiAbortRef.current?.abort();
                   weaponAbortRef.current?.abort();
+                  abyssAbortRef.current?.abort();
                   setIsRoiRunning(false);
                   setIsWeaponRunning(false);
+                  setIsAbyssRunning(false);
                   setActiveSubTab(tab.id);
                 }
               }}
@@ -454,6 +603,66 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
           canRollback={canRollback}
           onRollbackLastApply={handleRollback}
         />
+      )}
+
+      {activeSubTab === 'abyss_dual' && (
+        <Suspense
+          fallback={
+            <div className="p-4 rounded-2xl bg-[#121420] border border-[#24293d] text-xs text-[#94a3b8]">
+              Loading 8-Character Abyss Joint Optimizer…
+            </div>
+          }
+        >
+          <LazyAbyssDualOptimizerPanel
+            half1Ids={abyssHalf1Ids}
+            half2Ids={abyssHalf2Ids}
+            onChangeHalf1Ids={(ids) => {
+              abyssAbortRef.current?.abort();
+              setIsAbyssRunning(false);
+              setAbyssHalf1Ids(ids);
+              setAbyssResponse(null);
+              setAppliedAbyssPlanId(null);
+            }}
+            onChangeHalf2Ids={(ids) => {
+              abyssAbortRef.current?.abort();
+              setIsAbyssRunning(false);
+              setAbyssHalf2Ids(ids);
+              setAbyssResponse(null);
+              setAppliedAbyssPlanId(null);
+            }}
+            priority={abyssPriority}
+            onChangePriority={(next) => {
+              setAbyssPriority(next);
+              setAbyssResponse(null);
+              setAppliedAbyssPlanId(null);
+            }}
+            lockTeammates={abyssLockTeammates}
+            onChangeLockTeammates={(next) => {
+              setAbyssLockTeammates(next);
+              setAbyssResponse(null);
+              setAppliedAbyssPlanId(null);
+            }}
+            allowStealFromNonAbyss={abyssAllowStealNonAbyss}
+            onChangeAllowStealFromNonAbyss={(next) => {
+              setAbyssAllowStealNonAbyss(next);
+              setAbyssResponse(null);
+              setAppliedAbyssPlanId(null);
+            }}
+            response={abyssResponse}
+            isRunning={isAbyssRunning}
+            progress={abyssProgress}
+            errorMsg={abyssErrorMsg}
+            canRollback={canRollback}
+            appliedPlanId={appliedAbyssPlanId}
+            onRun={() => void handleRunAbyssDual()}
+            onCancel={() => {
+              abyssAbortRef.current?.abort();
+              setIsAbyssRunning(false);
+            }}
+            onOpenApplyModal={handleOpenCustomApplyModal}
+            onRollbackLastApply={handleRollback}
+          />
+        </Suspense>
       )}
 
       {activeSubTab === 'upgrade_plan' && (
@@ -517,11 +726,22 @@ export const TeamOptimizerView: React.FC<TeamOptimizerViewProps> = ({
       )}
 
       <TeamOptimizerApplyModal
-        isOpen={pendingApplySolution !== null}
+        isOpen={pendingApplySolution !== null || pendingApplyCustom !== null}
         solution={pendingApplySolution}
         diffs={pendingDiffs}
+        titleOverride={
+          pendingApplyCustom ? `Confirm 8-Character Reassignment (${pendingApplyCustom.label})` : undefined
+        }
+        subtitleOverride={
+          pendingApplyCustom
+            ? 'A single pre-apply safety snapshot covers all 40 Abyss artifact slots so 1-click Rollback restores exact prior ownership.'
+            : undefined
+        }
         onConfirm={handleConfirmApply}
-        onClose={() => setPendingApplySolution(null)}
+        onClose={() => {
+          setPendingApplySolution(null);
+          setPendingApplyCustom(null);
+        }}
       />
     </div>
   );

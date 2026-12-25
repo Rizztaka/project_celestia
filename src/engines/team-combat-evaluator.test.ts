@@ -219,4 +219,65 @@ describe('M13.4 Team Combat Evaluator', () => {
       furinaDyn.byCharacter.Xiangling.totalDamage,
     );
   });
+
+  it('scopes Raiden C2 Steelbreaker 60% DEF ignore strictly to Burst hits and never Skill hits', async () => {
+    const inv = indexArtifactInventory([
+      makeValid5StarPiece('rd_f', 'flower', 'Emblem of Severed Fate', 'hp', 'RaidenShogun'),
+      makeValid5StarPiece('rd_p', 'plume', 'Emblem of Severed Fate', 'atk', 'RaidenShogun'),
+      makeValid5StarPiece('rd_s', 'sands', 'Emblem of Severed Fate', 'enerRech_', 'RaidenShogun'),
+      makeValid5StarPiece('rd_g', 'goblet', 'Emblem of Severed Fate', 'electro_dmg_', 'RaidenShogun'),
+      makeValid5StarPiece('rd_c', 'circlet', 'Emblem of Severed Fate', 'critRate_', 'RaidenShogun'),
+    ]);
+    const mkTeam = (cons: number) =>
+      resolveTeamBuilds(
+        [
+          {
+            characterId: 'RaidenShogun',
+            constellationOverride: cons,
+            weaponOverride: { key: 'TheCatch', name: '"The Catch"', level: 90, refinement: 5 },
+          },
+          { characterId: 'Xingqiu' },
+          { characterId: 'Bennett' },
+          { characterId: 'Xiangling' },
+        ],
+        { inventory: inv },
+      );
+
+    // 1. Burst hits: C2 strictly exceeds C1 (60% DEF ignore on Musou Shinsetsu / Musou Isshin)
+    const c1Burst = await evaluateTeamCombat(mkTeam(1), DEFAULT_COMBAT_SCENARIO);
+    const c2Burst = await evaluateTeamCombat(mkTeam(2), DEFAULT_COMBAT_SCENARIO);
+    expect(c2Burst.byCharacter.RaidenShogun.totalDamage).toBeGreaterThan(
+      c1Burst.byCharacter.RaidenShogun.totalDamage * 1.3,
+    );
+
+    // 2. Skill hits (Eye of Stormy Judgment): C2 MUST equal C1 identically (zero DEF ignore leakage)
+    const skillOnlyHit = [
+      {
+        id: 'raiden_eye_of_stormy_judgment',
+        label: 'Eye of Stormy Judgment Co-ordinated Attack',
+        talentSlot: 'skill' as const,
+        paramKey: 'param2',
+        multiplier: 0.75,
+        attackType: 'skill' as const,
+        element: 'Electro' as const,
+        scalingStat: 'atk' as const,
+        hitsPerRotation: 10,
+        canReact: false,
+        reactionShare: 0,
+        snapshots: false,
+        relativeTimeStartRatio: 0,
+        relativeTimeEndRatio: 1,
+        confidence: 'verified_data' as const,
+      },
+    ];
+    const c1Compiled = await compileTeamCombatModel(mkTeam(1), DEFAULT_COMBAT_SCENARIO);
+    const c2Compiled = await compileTeamCombatModel(mkTeam(2), DEFAULT_COMBAT_SCENARIO);
+    c1Compiled.actionHitsByChar.RaidenShogun = skillOnlyHit;
+    c2Compiled.actionHitsByChar.RaidenShogun = skillOnlyHit;
+    const c1Skill = c1Compiled.evaluate({});
+    const c2Skill = c2Compiled.evaluate({});
+    expect(c2Skill.byCharacter.RaidenShogun.directDamage).toBe(
+      c1Skill.byCharacter.RaidenShogun.directDamage,
+    );
+  });
 });

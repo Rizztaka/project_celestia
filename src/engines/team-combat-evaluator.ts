@@ -145,6 +145,14 @@ const FLAT_DMG_ATTACK_TYPE_SCOPES: Record<string, readonly ActionHitSpec['attack
   wep_light_foliar_flat: ['normal', 'skill'],
 };
 
+/**
+ * Restricts certain DEF ignore effects to the exact talent types they affect
+ * (e.g., Raiden C2 Steelbreaker applies only to Burst hits, never Skill hits).
+ */
+const DEF_IGNORE_ATTACK_TYPE_SCOPES: Record<string, readonly ActionHitSpec['attackType'][]> = {
+  char_raiden_c2_def_ignore: ['burst'],
+};
+
 interface CharacterCombatModifiers {
   buffedStats: CharacterStatBreakdown;
   normalDmgPct: number;
@@ -157,6 +165,8 @@ interface CharacterCombatModifiers {
   /** Reaction-specific bonuses keyed by exact reaction tag (prevents cross-leakage like VV into Vape). */
   scopedReactionBonusPct: Partial<Record<ReactionBonusScope, number>>;
   defIgnorePct: number;
+  /** Attack-type-scoped DEF ignore percentages (e.g., Raiden C2 Steelbreaker on Burst hits only). */
+  scopedDefIgnorePct: Partial<Record<ActionHitSpec['attackType'], number>>;
   /** Universal flat DMG added before DMG%/CRIT/DEF/RES. */
   flatDamageAdd: number;
   /** Attack-type-scoped flat DMG additions (e.g. Echoes NA, Arlecchino Masque NA, Foliar Incision NA/E). */
@@ -233,6 +243,7 @@ function applyEffectsToMember(
   let reactionBonusPct = 0;
   const scopedReactionBonusPct: Partial<Record<ReactionBonusScope, number>> = {};
   let defIgnorePct = 0;
+  const scopedDefIgnorePct: Partial<Record<ActionHitSpec['attackType'], number>> = {};
   let flatDamageAdd = 0;
   const scopedFlatDamageAdd: Partial<Record<ActionHitSpec['attackType'], number>> = {};
   const activeBuffIds: string[] = [];
@@ -337,9 +348,17 @@ function applyEffectsToMember(
         }
         break;
       }
-      case 'defIgnore_':
-        defIgnorePct += v;
+      case 'defIgnore_': {
+        const types = DEF_IGNORE_ATTACK_TYPE_SCOPES[eff.id];
+        if (types && types.length > 0) {
+          for (const t of types) {
+            scopedDefIgnorePct[t] = (scopedDefIgnorePct[t] ?? 0) + v;
+          }
+        } else {
+          defIgnorePct += v;
+        }
         break;
+      }
       case 'flatDamageAdd': {
         const types = FLAT_DMG_ATTACK_TYPE_SCOPES[eff.id];
         if (types && types.length > 0) {
@@ -368,6 +387,7 @@ function applyEffectsToMember(
     reactionBonusPct,
     scopedReactionBonusPct,
     defIgnorePct,
+    scopedDefIgnorePct,
     flatDamageAdd,
     scopedFlatDamageAdd,
     activeBuffIds,
@@ -598,7 +618,7 @@ export async function compileTeamCombatModel(
             m.level,
             scenario.enemyLevel,
             defReductionPct,
-            mod.defIgnorePct,
+            mod.defIgnorePct + (mod.scopedDefIgnorePct[hit.attackType] ?? 0),
           );
           const resMult = calculateEffectiveResMultiplier(
             scenario.baseResistances[hit.element] ?? 10,

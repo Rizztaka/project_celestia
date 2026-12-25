@@ -4,7 +4,7 @@ import { indexArtifactInventory } from './artifact-inventory';
 import { resolveTeamBuilds } from './character-build-resolver';
 import { evaluateTeamCombat } from './team-combat-evaluator';
 import { computeTeamStatTargets } from './team-stat-targets';
-import { evaluateTeamResinRoi, computeSupportUtilityLeveragePct } from './team-resin-roi';
+import { evaluateTeamResinRoi, computeSupportUtilityLeveragePct, formatResinDaysRange } from './team-resin-roi';
 
 describe('M13.8 Team Resin ROI & Stop-Farming Advisor', () => {
   it('identifies shared Emblem domain synergy for Xiangling + Xingqiu and prioritizes highest ROI upgrade', async () => {
@@ -101,5 +101,12 @@ describe('M13.8 Team Resin ROI & Stop-Farming Advisor', () => {
       expect(leverage).toBeGreaterThan(personalShare);
       expect(leverage).toBeGreaterThanOrEqual(10);
     }
+  });
+
+  it('formats single-day and equal-bound Resin day ranges cleanly without 1–1 days', () => {
+    expect(formatResinDaysRange(1, 1)).toBe('1 day');
+    expect(formatResinDaysRange(2, 2)).toBe('2 days');
+    expect(formatResinDaysRange(1, 4)).toBe('1–4 days');
+    expect(formatResinDaysRange(0, 0)).toBe('1 day');
   });
 });

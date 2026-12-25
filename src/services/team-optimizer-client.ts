@@ -12,15 +12,24 @@ import type {
   WeaponCoOptimizationResponse,
 } from '../engines/weapon-co-optimizer';
 import type { UnifiedProgressionRoiResponse } from '../engines/unified-progression-roi';
+import type {
+  AbyssDualOptimizerRequest,
+  AbyssJointOptimizationProgress,
+  AbyssJointOptimizationResponse,
+} from '../engines/abyss-joint-optimizer';
 import {
   computeInventoryInstanceIds,
+  findDuplicateAllocationInstanceIds,
   normalizeArtifactSetKey,
   normalizeCharacterLocation,
 } from '../engines/artifact-inventory';
+
+export { findDuplicateAllocationInstanceIds };
 import {
   dispatchCoOptimizeWeapons,
   dispatchEvaluateProgressionRoi,
   dispatchEvaluateTeamBuild,
+  dispatchOptimizeAbyssDualArtifacts,
   dispatchOptimizeTeamArtifacts,
   type SolverDispatchOptions,
 } from './solver-dispatcher';
@@ -104,30 +113,13 @@ export async function runUnifiedProgressionRoiClient(
   return dispatchEvaluateProgressionRoi(request, roiOptions, options);
 }
 
-export function findDuplicateAllocationInstanceIds(
-  allocations: Record<string, CharacterArtifactAllocation>,
-): string[] {
-  const seen = new Set<string>();
-  const duplicates: string[] = [];
-  for (const alloc of Object.values(allocations)) {
-    for (const slot of ['flower', 'plume', 'sands', 'goblet', 'circlet'] as ArtifactSlot[]) {
-      const p = alloc.slots[slot];
-      if (!p) continue;
-      if (seen.has(p.instanceId)) {
-        if (!duplicates.includes(p.instanceId)) {
-          duplicates.push(p.instanceId);
-        }
-      } else {
-        seen.add(p.instanceId);
-      }
-    }
-  }
-  return duplicates;
+export async function runAbyssDualOptimizationClient(
+  request: AbyssDualOptimizerRequest,
+  options?: SolverDispatchOptions<AbyssJointOptimizationProgress>,
+): Promise<AbyssJointOptimizationResponse> {
+  return dispatchOptimizeAbyssDualArtifacts(request, options);
 }
 
-/**
- * Computes exact artifact location changes before committing an optimizer recommendation.
- */
 export function computeApplyAllocationDiff(
   rawArtifacts: readonly ArtifactPiece[],
   allocations: Record<string, CharacterArtifactAllocation>,

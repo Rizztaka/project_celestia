@@ -130,6 +130,13 @@ export const App: React.FC = () => {
   const [optimizerTeamIds, setOptimizerTeamIds] = useState<
     [string, string, string, string] | undefined
   >(initialRoute.teamIds);
+  const [optimizerAbyssHalves, setOptimizerAbyssHalves] = useState<
+    { half1: [string, string, string, string]; half2: [string, string, string, string] } | undefined
+  >(
+    initialRoute.abyssHalf1Ids && initialRoute.abyssHalf2Ids
+      ? { half1: initialRoute.abyssHalf1Ids, half2: initialRoute.abyssHalf2Ids }
+      : undefined,
+  );
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [isTabPending, startTransition] = useTransition();
 
@@ -267,6 +274,7 @@ export const App: React.FC = () => {
     activeTabRef.current = 'artifacts';
     setArtifactSubTab('team_optimizer');
     setOptimizerTeamIds(teamIds);
+    setOptimizerAbyssHalves(undefined);
     setPendingTab('artifacts');
     startTransition(() => {
       setActiveTab('artifacts');
@@ -278,14 +286,43 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const handleOptimizeAbyssDual = useCallback(
+    (
+      half1Ids: [string, string, string, string],
+      half2Ids: [string, string, string, string],
+    ) => {
+      activeTabRef.current = 'artifacts';
+      setArtifactSubTab('team_optimizer');
+      setOptimizerAbyssHalves({ half1: half1Ids, half2: half2Ids });
+      setPendingTab('artifacts');
+      startTransition(() => {
+        setActiveTab('artifacts');
+        setPendingTab(null);
+      });
+      navigateToRoute({
+        tab: 'artifacts',
+        artifactSubTab: 'team_optimizer',
+        abyssHalf1Ids: half1Ids,
+        abyssHalf2Ids: half2Ids,
+      });
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo(0, 0);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onHashChange = () => {
       const route = parseNavigationHash(window.location.hash);
       activeTabRef.current = route.tab;
       setArtifactSubTab(route.artifactSubTab);
-      if (route.teamIds) {
+      if (route.abyssHalf1Ids && route.abyssHalf2Ids) {
+        setOptimizerAbyssHalves({ half1: route.abyssHalf1Ids, half2: route.abyssHalf2Ids });
+      } else if (route.teamIds) {
         setOptimizerTeamIds(route.teamIds);
+        setOptimizerAbyssHalves(undefined);
       }
       if (route.openModal === 'account') {
         setBackupModalTab('backup');
@@ -954,6 +991,7 @@ export const App: React.FC = () => {
                       profiles={profiles}
                       weapons={weapons}
                       evaluatedAt={sessionEvaluatedAt}
+                      onOptimizeBothHalves={handleOptimizeAbyssDual}
                     />
                   )}
                   {activeTab === 'artifacts' && (
@@ -961,12 +999,20 @@ export const App: React.FC = () => {
                       key={`artifacts-${namespaceVersion}-${isDemoMode}`}
                       initialSubTab={artifactSubTab}
                       preloadedTeamIds={optimizerTeamIds}
+                      preloadedAbyssHalves={optimizerAbyssHalves}
                       onSubTabChange={(sub) => {
                         setArtifactSubTab(sub);
                         navigateToRoute({
                           tab: 'artifacts',
                           artifactSubTab: sub,
-                          teamIds: sub === 'team_optimizer' ? optimizerTeamIds : undefined,
+                          ...(sub === 'team_optimizer' && optimizerAbyssHalves
+                            ? {
+                                abyssHalf1Ids: optimizerAbyssHalves.half1,
+                                abyssHalf2Ids: optimizerAbyssHalves.half2,
+                              }
+                            : {
+                                teamIds: sub === 'team_optimizer' ? optimizerTeamIds : undefined,
+                              }),
                         });
                       }}
                       evaluatedAt={sessionEvaluatedAt}

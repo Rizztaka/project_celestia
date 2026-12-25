@@ -143,7 +143,8 @@ export function handleSolverWorkerMessage(
     type === 'EVALUATE_TEAM_BUILD' ||
     type === 'OPTIMIZE_TEAM_ARTIFACTS' ||
     type === 'CO_OPTIMIZE_WEAPONS' ||
-    type === 'EVALUATE_PROGRESSION_ROI'
+    type === 'EVALUATE_PROGRESSION_ROI' ||
+    type === 'OPTIMIZE_ABYSS_DUAL_ARTIFACTS'
   ) {
     const controller = new AbortController();
     activeControllers.set(id, controller);
@@ -175,6 +176,23 @@ export function handleSolverWorkerMessage(
           const request =
             (payload ?? {}) as unknown as import('../engines/weapon-co-optimizer').WeaponCoOptimizationRequest;
           result = await mod.coOptimizeWeaponsForMember(request, {
+            signal: controller.signal,
+            onProgress: (progress) => {
+              if (!controller.signal.aborted) {
+                postResponse({
+                  id,
+                  type: 'PROGRESS',
+                  ...(inputVersion !== undefined ? { inputVersion } : {}),
+                  progress,
+                });
+              }
+            },
+          });
+        } else if (type === 'OPTIMIZE_ABYSS_DUAL_ARTIFACTS') {
+          const mod = await import('../engines/abyss-joint-optimizer');
+          const request =
+            (payload ?? {}) as unknown as import('../engines/abyss-joint-optimizer').AbyssDualOptimizerRequest;
+          result = await mod.optimizeAbyssDualArtifacts(request, {
             signal: controller.signal,
             onProgress: (progress) => {
               if (!controller.signal.aborted) {

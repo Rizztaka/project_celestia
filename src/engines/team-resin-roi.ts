@@ -22,6 +22,18 @@ const STOP_FARMING_ROI_THRESHOLD_PCT_PER_1K_RESIN = 0.85;
 const STOP_FARMING_MEDIAN_RUNS_THRESHOLD = 160;
 
 /**
+ * Formats expected Resin farming days cleanly without redundant ranges (`"1 day"`, `"2 days"`, `"2–5 days"`).
+ */
+export function formatResinDaysRange(lowDays: number, highDays: number): string {
+  const safeLow = Math.max(1, Math.round(lowDays));
+  const safeHigh = Math.max(safeLow, Math.round(highDays));
+  if (safeLow === safeHigh) {
+    return `${safeLow} ${safeLow === 1 ? 'day' : 'days'}`;
+  }
+  return `${safeLow}–${safeHigh} days`;
+}
+
+/**
  * Computes data-driven marginal utility leverage for a party member from the
  * actual active buffs & enemy debuffs they supply to teammates in `evaluation.buffUptimes`,
  * eliminating hardcoded character allowlists.
@@ -276,7 +288,7 @@ export function evaluateTeamResinRoi(params: {
       expectedMedianRuns: bestMedianRuns,
       expectedMeanRuns: bestMeanRuns,
       expectedResinDaysRange:
-        recommendedAction === 'STOP' ? 'Done (Stop Farming)' : `${lowDays}–${highDays} days`,
+        recommendedAction === 'STOP' ? 'Done (Stop Farming)' : formatResinDaysRange(lowDays, highDays),
       reasons,
     };
 

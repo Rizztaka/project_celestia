@@ -1,10 +1,13 @@
-# Project Celestia — Current Handoff (Phase 5: Launch Readiness Complete)
+# Project Celestia — Current Handoff (v2.0.0-beta.1 Live)
 
-- **Date:** 2026-12-25
-- **Active Branch:** `phase5-launch-readiness` (branched from `master` @ `196de65`, built atop `master` @ `05fd8a4`)
+- **Date:** 2026-12-26
+- **Active Branch:** `master` (PR #9 merged via merge commit `ebe5a195d60dcfa3bf3040eb9d2e30c6097cdf7e` at `2026-12-26T14:08:40Z`; `phase5-launch-readiness` branch preserved)
+- **Live Beta URL:** `https://projectcelestia.vercel.app`
+- **Live Code Release Deployment ID:** `dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM` (`READY` at `2026-12-26T14:09:15.262Z`, `https://projectcelestia-hav4rj5ql-crazy-rizz.vercel.app`; this docs-only handoff commit triggers a static rebuild with identical app code)
+- **Rollback Target (Prior Live M14.10 Production):** `dpl_GRK19iCvKquH1xoCKjFLAgnSzjiJ` (`05fd8a4`, 2026-12-15) — `vercel promote dpl_GRK19iCvKquH1xoCKjFLAgnSzjiJ --scope crazy-rizz`
 - **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.2` (`src/data/game-version.ts`; **Version 7.3 live 2026-12-16 — rollover paused per [v7-3-readiness.md](../beta/v7-3-readiness.md)**)
-- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc**
-- **Human-Gated Operations:** **M14.10** (Push PR → CI → Vercel Preview → `projectcelestia.vercel.app`), **M14.11** (5–10 external tester cohort iteration), and **Version 7.3 rollover PR** once missing canonical fields confirm after `2027-01-01`.
+- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **M14.10 Live Beta Launch (`PR #9`)**
+- **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), and **Version 7.3 rollover PR** once missing canonical fields confirm after `2027-01-01`.
 
 ---
 
@@ -42,8 +45,16 @@
 
 ---
 
-## 3. Next Operations (`M14.10` / `M14.11` & `v7.3`)
+## 3. Launch Verification & Next Operations (`M14.10` Complete / `M14.11` & `v7.3`)
 
-1. Commit & open PR for `phase5-launch-readiness` → `master` and verify GitHub Actions `quality-gate.yml` passes green.
-2. Deploy Vercel Preview smoke test (confirm `/manifest.webmanifest`, `/sw.js`, no cross-origin caching, Enka opt-in flow, Abyss 8-char optimizer) → promote to `projectcelestia.vercel.app` (rollback target: `dpl_2Y47ajWX6hFKtoDVqQ6wcFRw4tYK`).
-3. Invite 5–10 beta testers with [beta-guide.md](../beta/beta-guide.md) (`M14.11`) and track [v7-3-readiness.md](../beta/v7-3-readiness.md) for post-`2027-01-01` rollover confirmation.
+- **Pre-merge hardening (`PR #9`):**
+  - `72d0e48` — `public/sw.js` offline SWR branch returns `Response.error()` instead of `undefined` when uncached.
+  - `1262dd0` — Resolved SonarCloud `S2871` (`enka-showcase-parser.ts:548`) and `S9383` (`CharacterDetailModal.tsx:325`) bugs (**Reliability D → A, `0` open bugs**); reused `buildAllocationsFromSelection` across `joint-artifact-optimizer.ts` and `abyss-joint-optimizer.ts`. *(Remaining SonarCloud `6.6%` duplication is declarative data tables `492` lines + tests `224` lines + `66` lines engine boundary setup.)*
+- **CI & Live Beta Verification (`2026-12-26`):**
+  - GitHub Actions `Quality Gate` run `51957778257` passed all 5 jobs (`Static Analysis, Unit Tests & Build` + 4 E2E browser projects), Snyk passed (`4/4`), Semgrep passed.
+  - Vercel Preview smoke check (`dpl_9mGP3vSDTbaL99cL3kBtyu51sRCt` / `dpl_8Ny4FcTEDPpik5brNMS7f7NBznKU`) verified opt-in Enka flow, Team Optimizer (Upgrade Plan + Weapon What-If), and 8-char Abyss Dual Optimizer deep-link with `0` console/page errors.
+  - Live production read-only smoke check (`https://projectcelestia.vercel.app`, `dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM`): `/`, `/manifest.webmanifest`, `/icon.svg`, and `/sw.js` return `200` with valid content types, `sw.js` contains the `Response.error()` patch & same-origin guard, `celestia-static-v1` activated (`3` same-origin entries, `0` cross-origin / `0` `enka.network` / `allorigins` / CDN entries), and `0` page/console errors.
+- **Next Steps:**
+  1. Invite 5–10 beta testers with [beta-guide.md](../beta/beta-guide.md) (`M14.11`) and triage sanitized feedback (`FeedbackModal`).
+  2. Roll back if needed via `vercel promote dpl_GRK19iCvKquH1xoCKjFLAgnSzjiJ --scope crazy-rizz` (`05fd8a4`, M14.10).
+  3. Track [v7-3-readiness.md](../beta/v7-3-readiness.md) for post-`2027-01-01` rollover confirmation.

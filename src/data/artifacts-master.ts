@@ -446,6 +446,80 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "isCombatSet": true
   },
   {
+    "id": "15050",
+    "name": "Empyrean Sojourn",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "effect2Pc": "Energy Recharge +20%.",
+    "effect4Pc": "Increases the equipping character's Elemental Skill and Elemental Burst DMG by 25%.\nThis may gain completely new blessings once the Xiao Lanterns rise high in the sky once more...",
+    "pieces": {
+      "flower": {
+        "name": "Blossom of the Ephemeral Dawn",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15050_4.png",
+        "description": "A delicate flower carved from jade, once gifted by a certain musician to a dear friend as a keepsake."
+      },
+      "plume": {
+        "name": "Plume of the Crystal Rill",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15050_2.png",
+        "description": "A feather embellished with jade, once kept beside the tuning pegs of a certain musician's instrument."
+      },
+      "sands": {
+        "name": "Sundial of the Lingering Hours",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15050_5.png",
+        "description": "A jade sundial, whose shadow can tell no time once the sun has slipped beyond the horizon."
+      },
+      "goblet": {
+        "name": "Goblet of Vernal Splendor",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15050_1.png",
+        "description": "A jade goblet, once placed beside a certain musician's instrument."
+      },
+      "circlet": {
+        "name": "Circlet of the Sunlit Firmament",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15050_3.png",
+        "description": "A finely wrought jade hairpiece, once held dear by a certain musician, who kept it carefully tucked away in a dressing case."
+      }
+    },
+    "icon": "https://enka.network/ui/UI_RelicIcon_15050_4.png",
+    "isCombatSet": true
+  },
+  {
+    "id": "15049",
+    "name": "Epochal Advent",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "effect2Pc": "ATK +18%.",
+    "effect4Pc": "The equipping character gains 1 Starspark when they use an Elemental Skill, Elemental Burst, or perform a Normal Attack. Up to 2 Starsparks can be held at once. The equipping character gains Undying Radiance while holding at least 1 Starspark. This effect increases the CRIT Rate of their Cryo DMG by 20%, with an additional 20% CRIT Rate if that DMG is Stellar Glimmer reaction DMG. The equipping character loses 1 Starspark every 3s while on the field. Undying Radiance ends when all Starsparks are extinguished.",
+    "pieces": {
+      "flower": {
+        "name": "Blossom of Grace",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15049_4.png",
+        "description": "The flower that ever blooms signifies prosperity assured, proof of the unreserved love that the heavens hold for the earth."
+      },
+      "plume": {
+        "name": "Pinion of Ordained Duty",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15049_2.png",
+        "description": "This never-fading feather represents fealty to the heavens — the greatest reward for loyalty is loyalty itself."
+      },
+      "sands": {
+        "name": "Sundial of the Everfaithful",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15049_5.png",
+        "description": "The unceasing timepiece is the emblem of unwavering faith. There is no price too high for \"eternity\" to be preserved."
+      },
+      "goblet": {
+        "name": "Chalice of Steadfastness",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15049_1.png",
+        "description": "A chalice brimming with tears, each a testament to steadfastness, symbolizing undying allegiance. You must love all more than you love any one person."
+      },
+      "circlet": {
+        "name": "Crown of Righteousness",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15049_3.png",
+        "description": "This immortal crown stands for righteousness eternal. Before righteousness, yours is to obey, not to understand."
+      }
+    },
+    "icon": "https://enka.network/ui/UI_RelicIcon_15049_4.png",
+    "isCombatSet": true
+  },
+  {
     "id": "15040",
     "name": "Finale of the Deep Galleries",
     "minRarity": 4,

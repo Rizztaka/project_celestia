@@ -264,18 +264,19 @@ describe('Data-Source Integrity Verification', () => {
       }
     });
 
-    it('verifies active cycle 7.2 covers November 2026', () => {
+    it('verifies active cycle 7.3 covers December 2026 to January 2027', () => {
       const activeCycle = ABYSS_CYCLES.find((c) => c.id === DEFAULT_ACTIVE_ABYSS_CYCLE_ID);
       expect(activeCycle).toBeDefined();
+      expect(activeCycle?.id).toBe('cycle-7-3');
       expect(activeCycle?.version).toBe(CURRENT_GAME_VERSION);
-      expect(activeCycle?.effectiveStartDate).toBe('2026-11-16');
-      expect(activeCycle?.effectiveEndDate).toBe('2026-12-16');
+      expect(activeCycle?.effectiveStartDate).toBe('2026-12-16');
+      expect(activeCycle?.effectiveEndDate).toBe('2027-01-16');
     });
   });
 
   describe('Talent Scaling Referential Integrity', () => {
-    it('verifies all 128 characters have a corresponding talent scaling profile in AVAILABLE_SCALING_KEYS', () => {
-      expect(CHARACTERS.length).toBe(128);
+    it('verifies all 130 characters have a corresponding talent scaling profile in AVAILABLE_SCALING_KEYS', () => {
+      expect(CHARACTERS.length).toBe(130);
 
       for (const char of CHARACTERS) {
         const cleanKey = char.id.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -288,9 +289,9 @@ describe('Data-Source Integrity Verification', () => {
   });
 
   describe('Canonical Character IDs SSOT Alignment', () => {
-    it('guarantees CANONICAL_CHARACTER_IDS strictly contains all 128 playable characters from SSOT', async () => {
+    it('guarantees CANONICAL_CHARACTER_IDS strictly contains all 130 playable characters from SSOT', async () => {
       const { CANONICAL_CHARACTER_IDS } = await import('./character-ids');
-      expect(CHARACTERS.length).toBe(128);
+      expect(CHARACTERS.length).toBe(130);
 
       for (const char of CHARACTERS) {
         expect(
@@ -301,16 +302,16 @@ describe('Data-Source Integrity Verification', () => {
 
       // Plus generic 'Traveler' alias for backward compatibility
       expect(CANONICAL_CHARACTER_IDS.has('Traveler')).toBe(true);
-      expect(CANONICAL_CHARACTER_IDS.size).toBe(129);
+      expect(CANONICAL_CHARACTER_IDS.size).toBe(131);
     });
   });
 
   describe('Game Version SSOT Integrity', () => {
-    it('declares CURRENT_GAME_VERSION as 7.2 baseline and standard 42-day patch cycle', () => {
-      expect(CURRENT_GAME_VERSION).toBe('7.2');
+    it('declares CURRENT_GAME_VERSION as 7.3 baseline and standard 42-day patch cycle', () => {
+      expect(CURRENT_GAME_VERSION).toBe('7.3');
       expect(PATCH_CYCLE_DAYS).toBe(42);
       expect(CURRENT_VERSION_INFO.version).toBe(CURRENT_GAME_VERSION);
-      expect(CURRENT_VERSION_INFO.releaseDate).toBe('2026-11-04');
+      expect(CURRENT_VERSION_INFO.releaseDate).toBe('2026-12-16');
     });
 
     it('guarantees active schedule datasets match CURRENT_GAME_VERSION', () => {
@@ -318,33 +319,33 @@ describe('Data-Source Integrity Verification', () => {
       const activeCycle = ABYSS_CYCLES.find((c) => c.id === DEFAULT_ACTIVE_ABYSS_CYCLE_ID);
       expect(activeCycle?.version).toBe(CURRENT_GAME_VERSION);
 
-      // Theater active schedule (November 2026)
-      const activeTheater = THEATER_SEASONS.find((s) => s.id === 'season-7-2-hydro-electro-geo');
+      // Theater active schedule (December 2026, active through 2027-01-01)
+      const activeTheater = THEATER_SEASONS.find((s) => s.id === 'season-7-2-dec-pyro-hydro-geo');
       expect(activeTheater?.version).toBe(CURRENT_GAME_VERSION);
 
       // Current banner phases
-      const p1Banner = BANNER_PHASES.find((p) => p.id === 'banner_7_2_phase_1');
+      const p1Banner = BANNER_PHASES.find((p) => p.id === 'banner_7_3_phase_1');
       expect(p1Banner?.version).toBe(CURRENT_GAME_VERSION);
     });
 
     it('verifies game version comparison utilities and formatting', () => {
-      expect(compareGameVersions('7.2', '7.1')).toBeGreaterThan(0);
-      expect(compareGameVersions('7.2', '7.2')).toBe(0);
-      expect(compareGameVersions('5.4', '7.2')).toBeLessThan(0);
-      expect(compareGameVersions('7.2.1', '7.2')).toBeGreaterThan(0);
+      expect(compareGameVersions('7.3', '7.2')).toBeGreaterThan(0);
+      expect(compareGameVersions('7.3', '7.3')).toBe(0);
+      expect(compareGameVersions('5.4', '7.3')).toBeLessThan(0);
+      expect(compareGameVersions('7.3.1', '7.3')).toBeGreaterThan(0);
 
-      expect(isVersionAtLeast('7.2')).toBe(true);
       expect(isVersionAtLeast('7.3')).toBe(true);
-      expect(isVersionAtLeast('7.1')).toBe(false);
+      expect(isVersionAtLeast('7.4')).toBe(true);
+      expect(isVersionAtLeast('7.2')).toBe(false);
       expect(isVersionAtLeast('5.4')).toBe(false);
 
-      expect(parseGameVersion('7.2')).toEqual({ major: 7, minor: 2, patch: undefined });
-      expect(parseGameVersion('v7.2.1')).toEqual({ major: 7, minor: 2, patch: 1 });
+      expect(parseGameVersion('7.3')).toEqual({ major: 7, minor: 3, patch: undefined });
+      expect(parseGameVersion('v7.3.1')).toEqual({ major: 7, minor: 3, patch: 1 });
       expect(parseGameVersion('')).toEqual({ major: 0, minor: 0, patch: undefined });
       expect(parseGameVersion(null as any)).toEqual({ major: 0, minor: 0, patch: undefined });
 
-      expect(formatGameVersion('7.2')).toBe('v7.2');
-      expect(formatGameVersion('v7.2')).toBe('v7.2');
+      expect(formatGameVersion('7.3')).toBe('v7.3');
+      expect(formatGameVersion('v7.3')).toBe('v7.3');
       expect(formatGameVersion('')).toBe(`v${CURRENT_GAME_VERSION}`);
       expect(formatGameVersion(null as any)).toBe(`v${CURRENT_GAME_VERSION}`);
     });
@@ -355,12 +356,14 @@ describe('Data-Source Integrity Verification', () => {
 
     it('contains verified provenance records for all active schedules and modern additions', () => {
       const requiredActiveDatasets = [
-        'banner_7_2_phase_1',
-        'banner_7_2_phase_2',
-        'banner_7_2_natlan_chronicled',
-        'cycle-7-2',
-        'season-7-2-hydro-electro-geo',
+        'banner_7_3_phase_1',
+        'banner_7_3_phase_2',
+        'cycle-7-3',
         'season-7-2-dec-pyro-hydro-geo',
+        'characters_v7_3_new',
+        'weapons_v7_3_new',
+        'artifacts_v7_3_new',
+        'enka_id_map_v7_3',
         'characters_v7_2_batch7',
         'weapons_v7_2_signatures',
         'artifacts_v7_2_master',
@@ -691,7 +694,7 @@ describe('Data-Source Integrity Verification', () => {
       expect(GACHA_RULES_VERSION).toBe(CURRENT_GAME_VERSION);
     });
 
-    it('verifies 100% character rotation coverage across all 128 characters', async () => {
+    it('verifies 100% character rotation coverage across all 130 characters', async () => {
       const { CHARACTER_ROTATIONS } = await import('./character-rotations');
       for (const char of CHARACTERS) {
         const rot = CHARACTER_ROTATIONS[char.id.toLowerCase()];

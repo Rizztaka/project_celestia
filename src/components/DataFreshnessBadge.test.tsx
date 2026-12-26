@@ -79,7 +79,7 @@ describe('DataFreshnessBadge Component', () => {
   });
 
   it('retrieves registered dataset by datasetId prop', () => {
-    const html = renderToString(<DataFreshnessBadge datasetId="cycle-7-2" />);
+    const html = renderToString(<DataFreshnessBadge datasetId="banner_7_3_phase_1" />);
 
     expect(html).toContain(`Verified v${CURRENT_GAME_VERSION}`);
   });

@@ -91,7 +91,7 @@ describe('EndgameView Component (M9 Phase 4 — Surface #6 Reliability Disclosur
     const abyssHtml = renderToString(
       <AbyssSubtabSection
         ownedIds={sampleRoster}
-        abyssEvaluatedAt="2026-11-23"
+        abyssEvaluatedAt="2026-12-26"
         onSelectCharacter={() => {}}
       />,
     ).replace(/<!--\s*-->/g, '');
@@ -100,7 +100,7 @@ describe('EndgameView Component (M9 Phase 4 — Surface #6 Reliability Disclosur
     expect(abyssHtml).toContain('aria-controls="abyss-chamber-reference"');
     expect(abyssHtml).toContain('id="abyss-chamber-reference"');
     expect(abyssHtml).toContain('Abyss Chamber Reference — Reliability Details');
-    expect(abyssHtml).toContain('Data State: Verified');
+    expect(abyssHtml).toContain('Data State: Estimated');
     expect(hasNestedButtons(abyssHtml)).toBe(false);
 
     const controlledIds = [...abyssHtml.matchAll(/aria-controls="([^"]+)"/g)]
@@ -120,11 +120,11 @@ describe('EndgameView Component (M9 Phase 4 — Surface #6 Reliability Disclosur
 
   it('evaluates analyzeEndgameReadiness identically for canonical active, historical, and custom sandbox cycles under pinned evaluatedAt', () => {
     const active = analyzeEndgameReadiness(sampleRoster, ABYSS_CYCLES[0], {
-      evaluatedAt: '2026-11-23',
+      evaluatedAt: '2026-12-26',
     });
-    expect(active.reliability.status).toBe('reliable');
-    expect(active.reliability.isActionable).toBe(true);
-    expect(active.reliability.evaluatedAt).toBe('2026-11-23');
+    expect(active.reliability.status).toBe('qualified');
+    expect(active.reliability.isActionable).toBe(false);
+    expect(active.reliability.evaluatedAt).toBe('2026-12-26');
 
     const cycle53 = ABYSS_CYCLES.find((c) => c.id === 'cycle-5-3')!;
     const historical = analyzeEndgameReadiness(sampleRoster, cycle53, {

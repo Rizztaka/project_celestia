@@ -777,8 +777,8 @@ describe('Storage Service - Persistence and Reset Semantics', () => {
   });
 
   describe('Abyss Cycle & Custom Sandbox Persistence', () => {
-    it('returns default active cycle-7-2 when uninitialized', () => {
-      expect(getSavedAbyssCycleId()).toBe('cycle-7-2');
+    it('returns default active cycle-7-3 when uninitialized', () => {
+      expect(getSavedAbyssCycleId()).toBe('cycle-7-3');
     });
 
     it('persists and restores custom cycle selection', () => {
@@ -798,9 +798,9 @@ describe('Storage Service - Persistence and Reset Semantics', () => {
       expect(reloaded.name).toBe('My Custom Test Chamber');
     });
 
-    it('sanitizes invalid or unrecognized abyss cycle IDs to cycle-7-2', () => {
+    it('sanitizes invalid or unrecognized abyss cycle IDs to cycle-7-3', () => {
       localStorage.setItem('celestia_v2_abyss_cycle_id', 'unknown-old-cycle-4-2');
-      expect(getSavedAbyssCycleId()).toBe('cycle-7-2');
+      expect(getSavedAbyssCycleId()).toBe('cycle-7-3');
     });
 
     it('falls back to fresh sandbox if custom abyss in localStorage is corrupted or lacks 3 chambers', () => {
@@ -909,7 +909,7 @@ describe('Storage Service - Persistence and Reset Semantics', () => {
       expect(getSavedWeapons()).toEqual([]);
       expect(getSavedUid()).toBe('');
       expect(getSavedPullBudget()).toEqual(DEFAULT_PULL_BUDGET);
-      expect(getSavedAbyssCycleId()).toBe('cycle-7-2'); // Reset to default active cycle
+      expect(getSavedAbyssCycleId()).toBe('cycle-7-3'); // Reset to default active cycle
       expect(isDemoModeEnabled()).toBe(false);
 
       // Verify raw storage keys are null
@@ -1011,7 +1011,7 @@ describe('Storage Service - Persistence and Reset Semantics', () => {
       // In Demo Mode, uninitialized UID is empty and budget is default
       expect(getSavedUid()).toBe('');
       expect(getSavedPullBudget()).toEqual(DEFAULT_PULL_BUDGET);
-      expect(getSavedAbyssCycleId()).toBe('cycle-7-2');
+      expect(getSavedAbyssCycleId()).toBe('cycle-7-3');
 
       // 3. Mutate Demo Mode settings
       saveUid('900999888');

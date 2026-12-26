@@ -79,17 +79,17 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
     });
 
     it('enforces identical dataset-specific freshness policies across evaluator and data-freshness.ts', () => {
-      // 42 days after 2026-11-16 is 2026-12-28; 43 days is 2026-12-29; 100 days is 2027-02-24
-      const onBoundaryDate = new Date('2026-12-28T12:00:00Z');
-      const pastCadenceDate = new Date('2026-12-29T12:00:00Z');
-      const farFutureDate = new Date('2027-02-24T12:00:00Z');
+      // 42 days after 2026-12-26 is 2027-02-06; 43 days is 2027-02-07; 100 days is 2027-04-05
+      const onBoundaryDate = new Date('2027-02-06T12:00:00Z');
+      const pastCadenceDate = new Date('2027-02-07T12:00:00Z');
+      const farFutureDate = new Date('2027-04-05T12:00:00Z');
 
       // 1. version_bound does NOT go stale after 42 days in either module
       const charEval = evaluateRecommendationReliability({
         mode: 'current',
         datasetIds: ['characters_v7_2_batch7', 'gacha_rules_character_7_2'],
         requiredDatasetIds: ['characters_v7_2_batch7', 'gacha_rules_character_7_2'],
-        evaluatedAt: '2027-02-24',
+        evaluatedAt: '2027-04-05',
       });
       expect(charEval.status).toBe('reliable');
       expect(charEval.verification).toBe('verified');
@@ -103,7 +103,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
         mode: 'current',
         datasetIds: ['rotations_v7_2_catalog'],
         requiredDatasetIds: ['rotations_v7_2_catalog'],
-        evaluatedAt: '2026-12-28',
+        evaluatedAt: '2027-02-06',
       });
       expect(rotOnBoundary.verification).toBe('verified');
       expect(
@@ -114,7 +114,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
         mode: 'current',
         datasetIds: ['rotations_v7_2_catalog'],
         requiredDatasetIds: ['rotations_v7_2_catalog'],
-        evaluatedAt: '2026-12-29',
+        evaluatedAt: '2027-02-07',
       });
       expect(rotPastCadence.status).toBe('qualified');
       expect(rotPastCadence.verification).toBe('stale');
@@ -128,7 +128,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
         mode: 'sandbox_simulation',
         datasetIds: ['custom-sandbox'],
         requiredDatasetIds: ['custom-sandbox'],
-        evaluatedAt: '2027-02-24',
+        evaluatedAt: '2027-04-05',
       });
       expect(sandboxEval.verification).toBe('provisional');
       expect(getFreshnessInfo('custom-sandbox', farFutureDate).status).toBe('provisional');
@@ -137,26 +137,26 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
       // 4. schedule_window uses canonical dates in both modules
       const expiredBanner = evaluateRecommendationReliability({
         mode: 'current',
-        datasetIds: ['banner_7_2_phase_1'],
-        requiredDatasetIds: ['banner_7_2_phase_1'],
-        evaluatedAt: '2026-11-25',
+        datasetIds: ['banner_7_3_phase_1'],
+        requiredDatasetIds: ['banner_7_3_phase_1'],
+        evaluatedAt: '2027-01-06',
       });
       expect(expiredBanner.verification).toBe('stale');
       expect(expiredBanner.dependencies?.[0].reason).toBe('expired_schedule');
-      expect(getFreshnessInfo('banner_7_2_phase_1', new Date('2026-11-25T12:00:00Z')).isExpired).toBe(
+      expect(getFreshnessInfo('banner_7_3_phase_1', new Date('2027-01-06T12:00:00Z')).isExpired).toBe(
         true,
       );
       expect(
         evaluateDatasetFreshness(
-          DATA_PROVENANCE_REGISTRY.banner_7_2_phase_1,
-          parseIsoCalendarDate('2026-11-25'),
+          DATA_PROVENANCE_REGISTRY.banner_7_3_phase_1,
+          parseIsoCalendarDate('2027-01-06'),
         ).staleReason,
       ).toBe('expired_schedule');
     });
 
     it('explicitly classifies every registered dataset ID and detects unclassified datasets', () => {
       const allRegisteredIds = Object.keys(DATA_PROVENANCE_REGISTRY);
-      expect(allRegisteredIds).toHaveLength(36);
+      expect(allRegisteredIds).toHaveLength(43);
 
       const patchCadenceIds: string[] = [];
       for (const id of allRegisteredIds) {
@@ -191,13 +191,13 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
     });
 
     it('does not allow thresholdDaysOverride to override schedule_window or version_bound policies', () => {
-      const activeDate = parseIsoCalendarDate('2026-11-24');
-      const expiredDate = parseIsoCalendarDate('2026-11-25');
+      const activeDate = parseIsoCalendarDate('2027-01-05');
+      const expiredDate = parseIsoCalendarDate('2027-01-06');
       const farFuture = parseIsoCalendarDate('2027-06-01');
 
       expect(evaluateDatasetFreshness(DATA_PROVENANCE_REGISTRY.characters_v7_2_batch7, farFuture, 1).isStale).toBe(false);
-      expect(evaluateDatasetFreshness(DATA_PROVENANCE_REGISTRY.banner_7_2_phase_1, activeDate, 1).isStale).toBe(false);
-      expect(evaluateDatasetFreshness(DATA_PROVENANCE_REGISTRY.banner_7_2_phase_1, expiredDate, 9999).isStale).toBe(true);
+      expect(evaluateDatasetFreshness(DATA_PROVENANCE_REGISTRY.banner_7_3_phase_1, activeDate, 1).isStale).toBe(false);
+      expect(evaluateDatasetFreshness(DATA_PROVENANCE_REGISTRY.banner_7_3_phase_1, expiredDate, 9999).isStale).toBe(true);
     });
 
     it('prevents future-version provenance from becoming verified or actionable in current mode while preserving current-version behavior', () => {
@@ -249,15 +249,15 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
       ).toBe('future_version');
       expect(currentFuture.warnings.some((w) => w.includes('characters_v8_0_future'))).toBe(true);
 
-      // Future patch version (7.2.1 vs active 7.2) is equally blocked in current mode
+      // Future patch version (7.3.1 vs active 7.3) is equally blocked in current mode
       const currentFuturePatch = evaluateRecommendationReliability(
         {
           mode: 'current',
           datasetIds: ['weapons_v7_2_1_future'],
           requiredDatasetIds: ['weapons_v7_2_1_future'],
-          evaluatedAt: '2026-11-23',
+          evaluatedAt: '2026-12-26',
         },
-        { provenanceRegistry: registry },
+        { provenanceRegistry: { ...registry, weapons_v7_2_1_future: { ...registry.weapons_v7_2_1_future, version: '7.3.1' } } },
       );
       expect(currentFuturePatch.status).toBe('unsupported');
       expect(currentFuturePatch.isActionable).toBe(false);
@@ -462,10 +462,10 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
     it('returns reliable and actionable in current mode for verified active schedules, and rejects upcoming or expired schedules as unsupported and non-actionable', () => {
       const active = evaluateRecommendationReliability({
         mode: 'current',
-        datasetIds: ['cycle-7-2', 'characters_v7_2_batch7'],
-        requiredDatasetIds: ['cycle-7-2', 'characters_v7_2_batch7'],
-        schedule: { type: 'abyss', entityId: 'cycle-7-2' },
-        evaluatedAt: '2026-11-23',
+        datasetIds: ['season-7-2-dec-pyro-hydro-geo', 'characters_v7_2_batch7'],
+        requiredDatasetIds: ['season-7-2-dec-pyro-hydro-geo', 'characters_v7_2_batch7'],
+        schedule: { type: 'theater', entityId: 'season-7-2-dec-pyro-hydro-geo' },
+        evaluatedAt: '2026-12-26',
       });
       expect(active.status).toBe('reliable');
       expect(active.isActionable).toBe(true);
@@ -473,10 +473,10 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
 
       const upcomingInCurrent = evaluateRecommendationReliability({
         mode: 'current',
-        datasetIds: ['banner_7_2_phase_2', 'gacha_rules_character_7_2'],
-        requiredDatasetIds: ['banner_7_2_phase_2', 'gacha_rules_character_7_2'],
-        schedule: { type: 'banner', entityId: 'banner_7_2_phase_2' },
-        evaluatedAt: '2026-11-20',
+        datasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        requiredDatasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        schedule: { type: 'banner', entityId: 'banner_7_3_phase_1' },
+        evaluatedAt: '2026-12-10',
       });
       expect(upcomingInCurrent.status).toBe('unsupported');
       expect(upcomingInCurrent.isActionable).toBe(false);
@@ -484,10 +484,10 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
 
       const expiredInCurrent = evaluateRecommendationReliability({
         mode: 'current',
-        datasetIds: ['banner_7_2_phase_1', 'gacha_rules_character_7_2'],
-        requiredDatasetIds: ['banner_7_2_phase_1', 'gacha_rules_character_7_2'],
-        schedule: { type: 'banner', entityId: 'banner_7_2_phase_1' },
-        evaluatedAt: '2026-11-25',
+        datasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        requiredDatasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        schedule: { type: 'banner', entityId: 'banner_7_3_phase_1' },
+        evaluatedAt: '2027-01-06',
       });
       expect(expiredInCurrent.status).toBe('unsupported');
       expect(expiredInCurrent.isActionable).toBe(false);
@@ -497,10 +497,10 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
     it('returns qualified, non-actionable results for upcoming content in planning_preview mode', () => {
       const preview = evaluateRecommendationReliability({
         mode: 'planning_preview',
-        datasetIds: ['banner_7_2_phase_2', 'gacha_rules_character_7_2'],
-        requiredDatasetIds: ['banner_7_2_phase_2', 'gacha_rules_character_7_2'],
-        schedule: { type: 'banner', entityId: 'banner_7_2_phase_2' },
-        evaluatedAt: '2026-11-20',
+        datasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        requiredDatasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        schedule: { type: 'banner', entityId: 'banner_7_3_phase_1' },
+        evaluatedAt: '2026-12-10',
       });
 
       expect(preview.status).toBe('qualified');
@@ -509,23 +509,23 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
       expect(preview.verification).toBe('verified');
       expect(preview.temporalState).toBe('upcoming');
       expect(
-        preview.warnings.some((w) => /upcoming/i.test(w) && w.includes('banner_7_2_phase_2')),
+        preview.warnings.some((w) => /upcoming/i.test(w) && w.includes('banner_7_3_phase_1')),
       ).toBe(true);
     });
 
     it('accepts expired verified schedules and attested historical schedule archives as historical', () => {
-      // Case 1a: Verified schedule that expired naturally (banner_7_2_phase_1 after 2026-11-24)
+      // Case 1a: Verified schedule that expired naturally (banner_7_3_phase_1 after 2027-01-05)
       const expiredVerifiedBanner = evaluateRecommendationReliability({
         mode: 'archive_simulation',
-        datasetIds: ['banner_7_2_phase_1', 'gacha_rules_character_7_2'],
-        requiredDatasetIds: ['banner_7_2_phase_1', 'gacha_rules_character_7_2'],
-        schedule: { type: 'banner', entityId: 'banner_7_2_phase_1' },
-        evaluatedAt: '2026-11-25',
+        datasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        requiredDatasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        schedule: { type: 'banner', entityId: 'banner_7_3_phase_1' },
+        evaluatedAt: '2027-01-06',
       });
       expect(expiredVerifiedBanner.status).toBe('historical');
       expect(expiredVerifiedBanner.isActionable).toBe(false);
       expect(expiredVerifiedBanner.temporalState).toBe('expired');
-      expect(expiredVerifiedBanner.provenanceIds).toContain('banner_7_2_phase_1');
+      expect(expiredVerifiedBanner.provenanceIds).toContain('banner_7_3_phase_1');
 
       // Case 1b: Registered prior-version historical schedule archives (Abyss & Theater)
       const archiveAbyss = evaluateRecommendationReliability({
@@ -806,7 +806,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
         mode: 'sandbox_simulation',
         datasetIds: ['custom-sandbox', 'characters_v7_2_batch7', 'rotations_v7_2_catalog'],
         requiredDatasetIds: ['custom-sandbox', 'characters_v7_2_batch7', 'rotations_v7_2_catalog'],
-        evaluatedAt: '2027-01-05', // rotations_v7_2_catalog is stale (>42d)
+        evaluatedAt: '2027-02-10', // rotations_v7_2_catalog is stale (>42d after 2026-12-26)
       });
 
       expect(sandbox.status).toBe('qualified');
@@ -877,7 +877,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
         mode: 'current',
         datasetIds: ['characters_v7_2_batch7', 'artifact_weights_v7_2'],
         requiredDatasetIds: ['characters_v7_2_batch7', 'artifact_weights_v7_2'],
-        evaluatedAt: '2027-01-10',
+        evaluatedAt: '2027-02-10',
       });
       expect(getDatasetFreshnessPolicy('artifact_weights_v7_2').riskTier).toBe('low');
       expect(lowRiskStale.status).toBe('qualified');
@@ -999,7 +999,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
           'characters_v7_2_batch7',
           'rotations_v7_2_catalog',
         ],
-        evaluatedAt: '2027-01-05',
+        evaluatedAt: '2027-02-10',
       });
 
       const orderB = evaluateRecommendationReliability({
@@ -1016,7 +1016,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
           'rotations_v7_2_catalog',
           'weapons_v7_2_signatures',
         ],
-        evaluatedAt: '2027-01-05',
+        evaluatedAt: '2027-02-10',
       });
 
       expect(orderA).toEqual(orderB);
@@ -1110,10 +1110,10 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
       // Correctly linked active schedule -> reliable & actionable
       const linkedScheduleDep = evaluateRecommendationReliability({
         mode: 'current',
-        datasetIds: ['cycle-7-2', 'characters_v7_2_batch7'],
-        requiredDatasetIds: ['cycle-7-2', 'characters_v7_2_batch7'],
-        schedule: { type: 'abyss', entityId: 'cycle-7-2' },
-        evaluatedAt: '2026-11-23',
+        datasetIds: ['season-7-2-dec-pyro-hydro-geo', 'characters_v7_2_batch7'],
+        requiredDatasetIds: ['season-7-2-dec-pyro-hydro-geo', 'characters_v7_2_batch7'],
+        schedule: { type: 'theater', entityId: 'season-7-2-dec-pyro-hydro-geo' },
+        evaluatedAt: '2026-12-26',
       });
       expect(linkedScheduleDep.status).toBe('reliable');
       expect(linkedScheduleDep.isActionable).toBe(true);
@@ -1122,13 +1122,13 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
       // Upcoming schedule dataset in requiredDatasetIds even without context.schedule -> unsupported
       const unscheduledUpcomingDep = evaluateRecommendationReliability({
         mode: 'current',
-        datasetIds: ['banner_7_2_phase_2', 'gacha_rules_character_7_2'],
-        requiredDatasetIds: ['banner_7_2_phase_2', 'gacha_rules_character_7_2'],
-        evaluatedAt: '2026-11-20',
+        datasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        requiredDatasetIds: ['banner_7_3_phase_1', 'gacha_rules_character_7_2'],
+        evaluatedAt: '2026-12-10',
       });
       expect(unscheduledUpcomingDep.status).toBe('unsupported');
       expect(unscheduledUpcomingDep.isActionable).toBe(false);
-      expect(unscheduledUpcomingDep.warnings.some((w) => w.includes('banner_7_2_phase_2'))).toBe(true);
+      expect(unscheduledUpcomingDep.warnings.some((w) => w.includes('banner_7_3_phase_1'))).toBe(true);
     });
 
     it('rejects invalid contexts when requiredDatasetIds is not a subset of datasetIds or evaluatedAt is invalid', () => {

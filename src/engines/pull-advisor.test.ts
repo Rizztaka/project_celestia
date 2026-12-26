@@ -407,14 +407,14 @@ describe('Pull Advisor v2 - Account-Aware Comprehensive ROI Evaluator', () => {
     expect(vividNotions?.characterId).toBe('Varesa');
   });
 
-  it('evaluates all 122 playable gacha characters in Sandbox mode (excluding story Travelers)', () => {
+  it('evaluates all 124 playable gacha characters in Sandbox mode (excluding story Travelers)', () => {
     const advice = evaluateComprehensivePullROI({}, [], baseBudget, 'sandbox').items;
     const charAdvice = advice.filter((a) => a.targetType === 'C0_Character');
 
-    // Exactly 122 playable gacha characters (128 total canonical units minus 6 free story Travelers)
+    // Exactly 124 playable gacha characters (130 total canonical units minus 6 free story Travelers)
     const expectedGachaChars = CHARACTERS.filter((c) => !c.id.startsWith('Traveler'));
     expect(charAdvice.length).toBe(expectedGachaChars.length);
-    expect(charAdvice.length).toBe(122);
+    expect(charAdvice.length).toBe(124);
 
     // Free story Travelers must never be recommended as gacha pull targets
     expect(charAdvice.some((a) => a.characterId.startsWith('Traveler'))).toBe(false);

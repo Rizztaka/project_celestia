@@ -54,7 +54,7 @@ test.describe('Journey 24: Artifact Stop Calculations, Encyclopedia & Pull Advis
     const quickScoreText = await scoreBadge.textContent();
     expect(quickScoreText).not.toBe(initialScoreText);
 
-    // 4. Master Encyclopedia: inject 1 chunk load failure, recover via Retry, and search 64 sets
+    // 4. Master Encyclopedia: inject 1 chunk load failure, recover via Retry, and search 66 sets
     let failEncyclopedia = true;
     await page.route(/genshin-artifacts-master-.*\.js/, async (route) => {
       if (failEncyclopedia) {
@@ -101,18 +101,18 @@ test.describe('Journey 24: Artifact Stop Calculations, Encyclopedia & Pull Advis
   }) => {
     test.slow();
     const errors = attachRuntimeErrorCollector(page);
-    // Install fixed UTC clock BEFORE page.goto('/') so App.tsx sessionEvaluatedAt is 2026-11-10
-    await page.clock.install({ time: new Date('2026-11-10T12:00:00Z') });
+    // Install fixed UTC clock BEFORE page.goto('/') so App.tsx sessionEvaluatedAt is 2026-12-26
+    await page.clock.install({ time: new Date('2026-12-26T12:00:00Z') });
     await seedAccountSnapshot(page, FIXTURE_ACCOUNT_A as unknown as Record<string, unknown>);
 
     await navigateToTab(page, /Pull Advisor/i);
     await expect(page.getByRole('heading', { name: /Who Should You Pull Next\?/i })).toBeVisible();
 
-    // 1. Active 7.2 P1 (has featured 4★ targets), Upcoming 7.2 P2 (Preview), Chronicled, and All-Target Sandbox
-    const p1Btn = page.getByRole('button', { name: /7\.2 P1/i }).first();
+    // 1. Active 7.3 P1 (has featured 4★ targets), Upcoming 7.3 P2 (Preview), Historical 7.2 Chronicled, and All-Target Sandbox
+    const p1Btn = page.getByRole('button', { name: /7\.3 P1/i }).first();
     await expect(p1Btn).toHaveAttribute('aria-pressed', 'true');
 
-    const p2Btn = page.getByRole('button', { name: /7\.2 P2/i }).first();
+    const p2Btn = page.getByRole('button', { name: /7\.3 P2/i }).first();
     await p2Btn.click();
     await expect(p2Btn).toHaveAttribute('aria-pressed', 'true');
     const badge = page.getByRole('button', { name: /Toggle reliability details\./i }).first();
@@ -120,7 +120,7 @@ test.describe('Journey 24: Artifact Stop Calculations, Encyclopedia & Pull Advis
 
     const chronicledBtn = page.getByRole('button', { name: /7\.2 Natlan Chronicled Wish/i }).first();
     await chronicledBtn.click();
-    await expect(badge).toContainText(/Preview/i);
+    await expect(badge).toContainText(/Historical/i);
 
     const historicalBtn = page.getByRole('button', { name: /5\.3 P1/i }).first();
     await historicalBtn.click();
@@ -130,7 +130,7 @@ test.describe('Journey 24: Artifact Stop Calculations, Encyclopedia & Pull Advis
     await sandboxBtn.click();
     await expect(badge).toContainText(/Sandbox/i);
 
-    // 2. Return to active 7.2 P1 and open PullDistributionModal for 5★ and 4★ separation
+    // 2. Return to active 7.3 P1 and open PullDistributionModal for 5★ and 4★ separation
     await p1Btn.click();
     await expect(badge).toContainText(/Qualified · Advisory Only/i);
 
@@ -150,8 +150,8 @@ test.describe('Journey 24: Artifact Stop Calculations, Encyclopedia & Pull Advis
       await viewAllBtn.click();
     }
 
-    // Check 4★ card curve unconditionally in 7.2 P1
-    const fourStarCard = page.locator('article').filter({ hasText: /Valeriy|Charlotte|Rosaria/i }).first();
+    // Check 4★ card curve unconditionally in 7.3 P1
+    const fourStarCard = page.locator('article').filter({ hasText: /Alyosha|Layla|Sucrose/i }).first();
     await expect(fourStarCard).toBeVisible();
     await fourStarCard.getByRole('button', { name: /View Curve/i }).click();
     const distModal = page.getByRole('dialog').first();
@@ -168,19 +168,19 @@ test.describe('Journey 24: Artifact Stop Calculations, Encyclopedia & Pull Advis
     await page.keyboard.press('Escape');
     await expect(fiveStarModal).toBeHidden();
 
-    // 3. Verify Mitya starts as a C0 New Character candidate, mark Mitya owned in Roster, and verify Pull Advisor removes C0 New Character
+    // 3. Verify Anastasya starts as a C0 New Character candidate, mark Anastasya owned in Roster, and verify Pull Advisor removes C0 New Character
     await expect(
-      page.locator('article').filter({ hasText: /Mitya/i }).filter({ hasText: /C0 New Character/i }).first()
+      page.locator('article').filter({ hasText: /Anastasya/i }).filter({ hasText: /C0 New Character/i }).first()
     ).toBeVisible();
 
     await navigateToTab(page, /Roster/i);
-    await page.getByPlaceholder(/Search by character name/i).first().fill('Mitya');
-    await page.getByRole('button', { name: 'Mark Mitya as owned' }).first().click();
+    await page.getByPlaceholder(/Search by character name/i).first().fill('Anastasya');
+    await page.getByRole('button', { name: 'Mark Anastasya as owned' }).first().click();
 
     await navigateToTab(page, /Pull Advisor/i);
     await expect(page.getByRole('heading', { name: /Who Should You Pull Next\?/i })).toBeVisible();
     await expect(
-      page.locator('article').filter({ hasText: /Mitya/i }).filter({ hasText: /C0 New Character/i })
+      page.locator('article').filter({ hasText: /Anastasya/i }).filter({ hasText: /C0 New Character/i })
     ).toHaveCount(0);
 
     errors.assertClean();

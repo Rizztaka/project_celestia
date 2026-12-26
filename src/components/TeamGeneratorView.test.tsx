@@ -370,7 +370,7 @@ describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
       assertReliabilityAccessibility(sandboxHtml, 2);
 
       const staleCollection = generateBestTeams(sampleRoster, undefined, undefined, sampleWeapons, false, {
-        evaluatedAt: '2027-01-10',
+        evaluatedAt: '2027-02-10',
       });
       const staleHtml = renderToString(
         <div>
@@ -418,7 +418,7 @@ describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
       assertReliabilityAccessibility(healthyHtml, 1);
 
       const staleRanking = rankWeaponsForCharacter(furina, sampleWeapons, [nefer, furina], {
-        evaluatedAt: '2027-01-10',
+        evaluatedAt: '2027-02-10',
       });
       const openStaleHtml = renderToString(
         <QuickSwapReliabilitySection

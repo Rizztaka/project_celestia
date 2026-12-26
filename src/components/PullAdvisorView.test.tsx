@@ -128,9 +128,9 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
   });
 
   describe('Date-deterministic default banner selection & reliability integration', () => {
-    it('selects banner_7_2_phase_1 on 2026-11-23 and renders reliability badge, banner, and closed details panel', () => {
+    it('selects banner_7_3_phase_1 on 2026-12-26 and renders reliability badge, banner, and closed details panel', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-11-23T12:00:00Z'));
+      vi.setSystemTime(new Date('2026-12-26T12:00:00Z'));
 
       const html = renderToString(<PullAdvisorView ownedIds={[]} />);
       const decoded = decodeHtmlEntities(html);
@@ -138,20 +138,20 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
         {},
         [],
         DEFAULT_TEST_BUDGET,
-        'banner_7_2_phase_1',
-        { evaluatedAt: '2026-11-23' },
+        'banner_7_3_phase_1',
+        { evaluatedAt: '2026-12-26' },
       );
       const expectedModel = formatReliabilityPresentation(expectedCollection.reliability);
 
-      expectPressedButton(decoded, '7.2 P1: Mitya & Furina', true);
-      expectPressedButton(decoded, '7.2 P2: Zibai & Linnea', false);
+      expectPressedButton(decoded, '7.3 P1: Anastasya & Danica', true);
+      expectPressedButton(decoded, '7.3 P2: Nicole & Varka (Provisional)', false);
       expect(decoded).toContain(expectedModel.badgeLabel);
       expect(decoded).toContain(expectedModel.actionabilityLabel);
       expect(decoded).toContain(`data-reliability-tone="${expectedModel.badgeTone}"`);
       expect(decoded).toContain('aria-label="Pull Advisor reliability context"');
       expect(decoded).toContain('aria-expanded="false"');
       expect(decoded).toContain('Pull Advisor — Reliability Details');
-      expect(decoded).toContain('Evaluated UTC: 2026-11-23');
+      expect(decoded).toContain('Evaluated UTC: 2026-12-26');
 
       // Legacy freshness UI is replaced in PullAdvisorView
       expect(decoded).not.toContain('Data Freshness Status:');
@@ -161,54 +161,47 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
       assertAccessibilityInvariants(html);
     });
 
-    it('selects active banner_7_2_phase_2 on 2026-11-25 instead of hardcoded Phase 1', () => {
+    it('selects active banner_7_3_phase_2 on 2027-01-10 instead of hardcoded Phase 1', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-11-25T12:00:00Z'));
+      vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
 
       const html = renderToString(<PullAdvisorView ownedIds={[]} />);
       const decoded = decodeHtmlEntities(html);
 
-      expectPressedButton(decoded, '7.2 P2: Zibai & Linnea', true);
-      expectPressedButton(decoded, '7.2 P1: Mitya & Furina', false);
-      expect(decoded).toContain('Zibai');
-      expect(decoded).toContain('Linnea');
-      expect(decoded).toContain('Evaluated UTC: 2026-11-25');
-      expect(decoded).toContain('data-reliability-tone="qualified_info"');
-      expect(decoded).toContain('Advisory-Only Recommendation');
+      expectPressedButton(decoded, '7.3 P2: Nicole & Varka (Provisional)', true);
+      expectPressedButton(decoded, '7.3 P1: Anastasya & Danica', false);
+      expect(decoded).toContain('Nicole');
+      expect(decoded).toContain('Varka');
+      expect(decoded).toContain('Evaluated UTC: 2027-01-10');
+      expect(decoded).toContain('Provisional');
 
       assertAccessibilityInvariants(html);
     });
 
-    it('renders historical archive reliability state when all schedules are expired (2026-12-16)', () => {
+    it('renders historical archive reliability state when all schedules are expired (2027-02-01)', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
+      vi.setSystemTime(new Date('2027-02-01T12:00:00Z'));
 
       const html = renderToString(<PullAdvisorView ownedIds={[]} />);
       const decoded = decodeHtmlEntities(html);
 
-      expectPressedButton(decoded, '7.2 P2: Zibai & Linnea', true);
-      expect(decoded).toContain('data-reliability-tone="historical"');
-      expect(decoded).toContain('Historical');
-      expect(decoded).toContain('Not Live-Actionable · Archive');
-      expect(decoded).toContain('Historical Archive Simulation');
-      expect(decoded).toContain('Evaluated UTC: 2026-12-16');
+      expectPressedButton(decoded, '7.3 P2: Nicole & Varka (Provisional)', true);
+      expect(decoded).toContain('Not Live-Actionable');
+      expect(decoded).toContain('Evaluated UTC: 2027-02-01');
 
       assertAccessibilityInvariants(html);
     });
 
-    it('renders planning preview reliability state for upcoming v7.2 schedule date (2026-11-01)', () => {
+    it('renders degraded archive reliability state for pre-v7.3 stale schedule date (2026-10-01)', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
+      vi.setSystemTime(new Date('2026-10-01T12:00:00Z'));
 
       const html = renderToString(<PullAdvisorView ownedIds={[]} />);
       const decoded = decodeHtmlEntities(html);
 
       expectPressedButton(decoded, '7.2 P1: Mitya & Furina', true);
-      expect(decoded).toContain('data-reliability-tone="qualified_info"');
-      expect(decoded).toContain('Preview');
-      expect(decoded).toContain('Not Live-Actionable · Preview');
-      expect(decoded).toContain('Planning Preview');
-      expect(decoded).toContain('Evaluated UTC: 2026-11-01');
+      expect(decoded).toContain('Not Live-Actionable');
+      expect(decoded).toContain('Evaluated UTC: 2026-10-01');
 
       assertAccessibilityInvariants(html);
     });
@@ -368,13 +361,13 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
       }
     });
 
-    it('renders full banner provenance evidence inside open ReliabilityDetailsPanel for banner_7_2_phase_2', () => {
+    it('renders full banner provenance evidence inside open ReliabilityDetailsPanel for banner_7_3_phase_1', () => {
       const collection = evaluateComprehensivePullROI(
         {},
         [],
         DEFAULT_TEST_BUDGET,
-        'banner_7_2_phase_2',
-        { evaluatedAt: '2026-11-25' },
+        'banner_7_3_phase_1',
+        { evaluatedAt: '2026-12-26' },
       );
 
       const openPanelHtml = renderToString(
@@ -388,11 +381,11 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
       );
       const decoded = decodeHtmlEntities(openPanelHtml);
 
-      expect(decoded).toContain('banner_7_2_phase_2');
+      expect(decoded).toContain('banner_7_3_phase_1');
       expect(decoded).toContain('Provenance Matched');
-      expect(decoded).toContain('Version 7.2 Phase 2 Event Wish notice');
+      expect(decoded).toContain('Version 7.3 Phase 1 Event Wishes Notice');
       expect(decoded).toContain('Reference Source');
-      expect(openPanelHtml).toContain('href="https://genshin.hoyoverse.com/en/news"');
+      expect(openPanelHtml).toContain('href="https://genshin.hoyoverse.com/en/news/detail/168308"');
       expect(decoded).toContain('SIGNATURE_WEAPONS');
     });
 

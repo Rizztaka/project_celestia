@@ -3,7 +3,7 @@ import { clearAllStorage, navigateToTab } from '../fixtures/test-helpers';
 
 test.describe('Journey 14: Pull Advisor Reliability Disclosure', () => {
   test.beforeEach(async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'));
+    await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'));
     await clearAllStorage(page);
     await page.goto('/');
   });
@@ -16,8 +16,8 @@ test.describe('Journey 14: Pull Advisor Reliability Disclosure', () => {
       page.getByRole('heading', { name: /Who Should You Pull Next\?/i }).first(),
     ).toBeVisible();
 
-    // Confirm date-deterministic default banner selection for 2026-11-25
-    const activePhaseButton = page.getByRole('button', { name: '7.2 P2: Zibai & Linnea' });
+    // Confirm date-deterministic default banner selection for 2026-12-26
+    const activePhaseButton = page.getByRole('button', { name: '7.3 P1: Anastasya & Danica' });
     await expect(activePhaseButton).toHaveAttribute('aria-pressed', 'true');
 
     // Locate the reliability badge and banner disclosure control
@@ -54,8 +54,8 @@ test.describe('Journey 14: Pull Advisor Reliability Disclosure', () => {
     await expect(
       detailsPanel.getByRole('heading', { name: /Pull Advisor — Reliability Details/i }),
     ).toBeVisible();
-    await expect(detailsPanel).toContainText('Evaluated UTC: 2026-11-25');
-    await expect(detailsPanel).toContainText('banner_7_2_phase_2');
+    await expect(detailsPanel).toContainText('Evaluated UTC: 2026-12-26');
+    await expect(detailsPanel).toContainText('banner_7_3_phase_1');
 
     // Click the panel's Close button
     const closeButton = detailsPanel.getByRole('button', { name: 'Close' });

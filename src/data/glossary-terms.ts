@@ -79,7 +79,7 @@ export const GLOSSARY_TERMS: Record<GlossaryTermKey, GlossaryEntry> = {
     term: 'Data Freshness',
     shortDefinition: 'Whether banner, Spiral Abyss, or Theater schedules are active, upcoming, or expired.',
     details:
-      'Evaluated strictly against canonical schedule dates and Version 7.2 baseline rules without duplicating expiry dates.',
+      'Evaluated strictly against canonical schedule dates and Version 7.3 baseline rules without duplicating expiry dates.',
   },
   approximation: {
     key: 'approximation',

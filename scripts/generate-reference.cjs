@@ -8,7 +8,7 @@ function readFileNormalized(filePath) {
 // 0. Read canonical game version SSOT from src/data/game-version.ts
 const versionText = readFileNormalized('src/data/game-version.ts');
 const versionMatch = versionText.match(/CURRENT_GAME_VERSION\s*=\s*['"]([^'"]+)['"]/);
-const GAME_VERSION = versionMatch ? versionMatch[1] : '7.2';
+const GAME_VERSION = versionMatch ? versionMatch[1] : '7.3';
 
 // 1. Read and parse characters from src/data/characters.ts
 const charText = readFileNormalized('src/data/characters.ts');
@@ -58,8 +58,10 @@ for (const line of charLines) {
 const manualRegionOverrides = {
   'Aino': 'Nod-Krai',
   'Alyosha': 'Snezhnaya',
+  'Anastasya': 'Snezhnaya',
   'Columbina': 'Nod-Krai / Snezhnaya',
   'Dahlia': 'Mondstadt',
+  'Danica': 'Snezhnaya',
   'Durin': 'Mondstadt',
   'Escoffier': 'Fontaine',
   'Flins': 'Fontaine',

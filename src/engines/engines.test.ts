@@ -3,6 +3,7 @@ import { generateBestTeams, scoreCandidateForSlot } from './team-generator';
 import { evaluatePullRecommendations } from './pull-advisor';
 import { calculateArtifactStopPoint } from './artifact-stop';
 import { analyzeEndgameReadiness } from './endgame-helper';
+import { ABYSS_CYCLES } from '../data/abyss-schedules';
 
 describe('Celestia v2 Core Engines', () => {
   describe('Team Generator (Speed + Accuracy)', () => {
@@ -277,7 +278,8 @@ describe('Celestia v2 Core Engines', () => {
   describe('Endgame Shield Helper', () => {
     it('identifies Hydro counters for Pyro Lector in Floor 12 Chamber 1', () => {
       const owned = ['Furina', 'Neuvillette', 'Bennett', 'Fischl'];
-      const analysis = analyzeEndgameReadiness(owned).items;
+      const cycle72 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-2')!;
+      const analysis = analyzeEndgameReadiness(owned, cycle72).items;
 
       const chamber1Part2 = analysis.find((a) => a.chamber.chamber === 1 && a.chamber.half === 'Second Half');
       expect(chamber1Part2).toBeDefined();

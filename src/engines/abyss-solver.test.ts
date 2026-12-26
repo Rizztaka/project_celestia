@@ -29,6 +29,8 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
     'Zhongli',
   ];
 
+  const cycle72 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-2')!;
+
   it('generates two completely disjoint teams with 0 duplicate characters', () => {
     const plan = solveAbyssDualTeams(comprehensiveRoster);
 
@@ -47,7 +49,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
   });
 
   it('ensures Second Half includes a Bow user for the Aeonblight Drake mechanic', () => {
-    const plan = solveAbyssDualTeams(comprehensiveRoster);
+    const plan = solveAbyssDualTeams(comprehensiveRoster, undefined, cycle72);
 
     const secondHalfHasBow = plan.secondHalfTeam.members.some(
       (m) => m.weapon === 'Bow',
@@ -60,7 +62,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
   });
 
   it('ensures Second Half includes Hydro application for the Pyro Lector in 12-1', () => {
-    const plan = solveAbyssDualTeams(comprehensiveRoster);
+    const plan = solveAbyssDualTeams(comprehensiveRoster, undefined, cycle72);
 
     const secondHalfHasHydro = plan.secondHalfTeam.members.some(
       (m) => m.element === 'Hydro',
@@ -106,7 +108,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
       'KukiShinobu',
     ];
 
-    const plan = solveAbyssDualTeams(noBowRoster);
+    const plan = solveAbyssDualTeams(noBowRoster, undefined, cycle72);
     expect(plan.firstHalfTeam.members).toHaveLength(4);
     expect(plan.secondHalfTeam.members).toHaveLength(4);
 
@@ -257,7 +259,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
     });
 
     it('attaches exact shield break time and RES shred metrics to chamber halves', () => {
-      const plan = solveAbyssDualTeams(comprehensiveRoster);
+      const plan = solveAbyssDualTeams(comprehensiveRoster, undefined, cycle72);
       const chamber1 = plan.chamberCoverage.find((c) => c.chamber === 1);
       expect(chamber1).toBeDefined();
 
@@ -564,6 +566,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
       broken.chambers[0].firstHalf.enemies[0].baseRes.Cryo = 100;
       broken.chambers[0].firstHalf.mechanics.prohibitedElements = [];
       broken.chambers[0].secondHalf.mechanics.shieldUnits = 0;
+      broken.chambers[0].secondHalf.mechanics.shieldType = 'Cryo';
 
       const errors = validateAbyssCycleConfig(broken);
       expect(errors.some((e) => e.includes('effectiveStartDate'))).toBe(true);
@@ -675,7 +678,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
     });
 
     it('attaches structured half explanations, target profiles, movement traits, and positioning notes', () => {
-      const plan = solveAbyssDualTeams(comprehensiveRoster);
+      const plan = solveAbyssDualTeams(comprehensiveRoster, undefined, cycle72);
 
       expect(plan.firstHalfExplanation).toBeDefined();
       expect(plan.secondHalfExplanation).toBeDefined();
@@ -702,7 +705,7 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
         'Xilonen',
         'Amber',
       ];
-      const plan = solveAbyssDualTeams(singleBowRoster);
+      const plan = solveAbyssDualTeams(singleBowRoster, undefined, cycle72);
       const secondHalfHasBow = plan.secondHalfTeam.members.some((m) => m.weapon === 'Bow');
       expect(secondHalfHasBow).toBe(true);
     });
@@ -718,14 +721,14 @@ describe('Spiral Abyss Floor 12 Dual-Team Solver', () => {
         'KaedeharaKazuha',
         'KukiShinobu',
       ];
-      const plan = solveAbyssDualTeams(noBowRoster);
+      const plan = solveAbyssDualTeams(noBowRoster, undefined, cycle72);
       expect(plan.missingCounterFallbacks).toBeDefined();
       expect(plan.missingCounterFallbacks!.some((f) => f.missingRequirement === 'Bow User')).toBe(true);
     });
 
     it('analyzeEndgameReadiness flags missing Bow User Required and excludes prohibited elements from usableCounters', () => {
       const noBowOnlyPyro = ['Arlecchino', 'Bennett', 'Xiangling'];
-      const readiness = analyzeEndgameReadiness(noBowOnlyPyro, ABYSS_CYCLES[0]).items;
+      const readiness = analyzeEndgameReadiness(noBowOnlyPyro, cycle72).items;
 
       const c2Second = readiness.find((r) => r.chamber.chamber === 2 && r.chamber.half === 'Second Half')!;
       expect(c2Second.missingElements).toContain('Bow User Required');

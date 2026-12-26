@@ -314,7 +314,7 @@ describe('CharacterDetailModal Component (M9 Phase 4 — Slice 3.3)', () => {
   describe('4. Stale / degraded reliability presentation', () => {
     it('renders Qualified · Stale Dependency badge, status banner, shared aria-controls, and full provenance rows when artifact_weights_v7_2 exceeds 42 days', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date('2027-01-10T12:00:00Z'));
+      vi.setSystemTime(new Date('2027-02-10T12:00:00Z'));
 
       const html = renderToString(
         <CharacterDetailModal
@@ -342,13 +342,13 @@ describe('CharacterDetailModal Component (M9 Phase 4 — Slice 3.3)', () => {
 
       // Provenance details in the mounted panel reflect the actual weapon-solver envelope
       expect(decoded).toContain('Weapon Suitability — Reliability Details');
-      expect(decoded).toContain('Evaluated UTC: 2027-01-10');
+      expect(decoded).toContain('Evaluated UTC: 2027-02-10');
       expect(decoded).toContain('characters_v7_2_batch7');
       expect(decoded).toContain('weapons_v7_2_signatures');
       expect(decoded).toContain('Provenance Matched');
       expect(decoded).toContain('In-Game Verified');
       expect(decoded).toContain('Theorycraft Consensus');
-      expect(html).toContain('href="https://genshin.hoyoverse.com/en/news"');
+      expect(html).toContain('href="https://genshin.hoyoverse.com/en/news/detail/168359"');
       expect(html).toContain('href="https://keqingmains.com/"');
     });
   });

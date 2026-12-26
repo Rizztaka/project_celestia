@@ -873,10 +873,9 @@ describe('Reliability Presentation Service (M9 Phase 4 — Slice 1)', () => {
       expect(selectDefaultBannerId(new Date('2026-11-25T12:00:00Z'))).toBe('banner_7_2_phase_2');
     });
 
-    it('selects most recent historical banner with deterministic tie-breaking on 2026-12-16', () => {
-      // banner_7_2_phase_2 (index 1) and banner_7_2_natlan_chronicled (index 2) share
-      // startDate 2026-11-24 and endDate 2026-12-15; array index breaks the tie deterministically.
-      expect(selectDefaultBannerId(new Date('2026-12-16T12:00:00Z'))).toBe('banner_7_2_phase_2');
+    it('selects most recent historical banner with deterministic tie-breaking on 2027-01-27', () => {
+      // After all canonical banners expire (latest endDate is 2027-01-26 -> banner_7_3_phase_2)
+      expect(selectDefaultBannerId(new Date('2027-01-27T12:00:00Z'))).toBe('banner_7_3_phase_2');
     });
 
     it('selects earliest upcoming banner for pre-schedule synthetic dates', () => {

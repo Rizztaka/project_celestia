@@ -209,12 +209,12 @@ test.describe('Journey 26: Account Isolation, Conflict Gate, Rollback, Scoped Re
     await expect(page.getByRole('button', { name: /My Roster \(0\)/i }).first()).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // 2. RosterView Select All (128) + Undo Select All + Reset Account (all_namespaces)
+    // 2. RosterView Select All (130) + Undo Select All + Reset Account (all_namespaces)
     await seedAccountSnapshot(page, FIXTURE_ACCOUNT_A as unknown as Record<string, unknown>);
     await navigateToTab(page, /Roster/i);
-    await page.getByRole('button', { name: /Select All \(128\)/i }).click();
+    await page.getByRole('button', { name: /Select All \(130\)/i }).click();
     await page.getByRole('button', { name: /Confirm Select All/i }).click();
-    await expect(page.getByRole('button', { name: /My Roster \(128\)/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /My Roster \(130\)/i }).first()).toBeVisible();
 
     await page.getByRole('button', { name: /Undo Select All/i }).click();
     await expect(page.getByRole('button', { name: /My Roster \(11\)/i }).first()).toBeVisible();

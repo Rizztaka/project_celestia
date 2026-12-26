@@ -122,7 +122,7 @@ export const THEATER_DIFFICULTIES: Record<
   Visionary: { acts: 10, requiredCharacters: 22, bossActs: [3, 6, 8, 10] },
 };
 
-export const DEFAULT_ACTIVE_THEATER_SEASON_ID = 'season-7-2-hydro-electro-geo';
+export const DEFAULT_ACTIVE_THEATER_SEASON_ID = 'season-7-2-dec-pyro-hydro-geo';
 
 export const THEATER_SEASONS: TheaterSeasonConfig[] = [
   {

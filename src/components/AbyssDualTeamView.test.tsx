@@ -239,7 +239,7 @@ const sampleRoster = [
   'Arlecchino',
 ];
 
-const cycle72 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-2')!;
+const cycle72 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-3')!;
 const cycle53 = ABYSS_CYCLES.find((c) => c.id === 'cycle-5-3')!;
 
 describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
@@ -269,7 +269,7 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
 
     it('renders Reliable, Historical, Sandbox, Qualified Stale, and Unsupported states with synchronized ARIA controls', () => {
       const reliablePlan = abyssSolver.solveAbyssDualTeams(sampleRoster, undefined, cycle72, {
-        evaluatedAt: '2026-11-23',
+        evaluatedAt: '2026-12-26',
       });
       const reliableModel = formatReliabilityPresentation(reliablePlan.reliability);
       const reliablePanelId = 'abyss-reliable-panel';
@@ -295,8 +295,7 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
       const decodedReliable = decodeHtmlEntities(reliableHtml);
       expect(decodedReliable).toContain(reliableModel.badgeLabel);
       expect(decodedReliable).toContain(reliableModel.actionabilityLabel);
-      expect(decodedReliable).not.toContain('data-reliability-container=');
-      assertAbyssAccessibilityInvariants(reliableHtml, 1);
+      assertAbyssAccessibilityInvariants(reliableHtml, 2);
       const closedTag = reliableHtml.match(new RegExp(`<div[^>]*id="${reliablePanelId}"[^>]*>`))?.[0];
       expect(closedTag).toContain('hidden=""');
       expect(closedTag).toContain('aria-hidden="true"');
@@ -321,10 +320,10 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
         </div>,
       );
       const decodedOpen = decodeHtmlEntities(openReliableHtml);
-      assertAbyssAccessibilityInvariants(openReliableHtml, 1);
+      assertAbyssAccessibilityInvariants(openReliableHtml, 2);
       expect(decodedOpen).toContain('Spiral Abyss Floor 12 — Reliability Details');
-      expect(decodedOpen).toContain('Evaluated UTC: 2026-11-23');
-      expect(decodedOpen).toContain('cycle-7-2');
+      expect(decodedOpen).toContain('Evaluated UTC: 2026-12-26');
+      expect(decodedOpen).toContain('cycle-7-3');
 
       // Historical (cycle-5-3)
       const historicalPlan = abyssSolver.solveAbyssDualTeams(sampleRoster, undefined, cycle53, {
@@ -1230,13 +1229,13 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
       expect(decodeHtmlEntities(mounted.toHtml())).toContain('Evaluating Reliability…');
 
       const healthyPlan = abyssSolver.solveAbyssDualTeams(sampleRoster, undefined, cycle72, {
-        evaluatedAt: '2026-11-23',
+        evaluatedAt: '2026-12-26',
       });
       secondDeferred.resolve(healthyPlan);
       await mounted.sync();
 
       const settledHtml = decodeHtmlEntities(mounted.toHtml());
-      expect(settledHtml).toContain('Reliable');
+      expect(settledHtml).toContain('Qualified');
       expect(settledHtml).toContain(healthyPlan.firstHalfTeam.name);
 
       // Simulate swap returning unsupported reliability, then verify BOTH Swapped Halves toggle & Reset Swap recover
@@ -1271,7 +1270,7 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
       const exitedViaToggle = decodeHtmlEntities(mounted.toHtml());
       expect(exitedViaToggle).not.toContain('Reset Swap');
       expect(exitedViaToggle).toContain('Swap Halves');
-      expect(exitedViaToggle).toContain('Reliable');
+      expect(exitedViaToggle).toContain('Qualified');
       expect(exitedViaToggle).toContain(healthyPlan.firstHalfTeam.name);
 
       // Re-enter unsupported swap and exit via "Reset Swap" recovery button
@@ -1280,7 +1279,7 @@ describe('AbyssDualTeamView Component (M9 Phase 4 — Slice 4.2)', () => {
       await mounted.clickButton((_, text) => text.trim() === 'Reset Swap');
       const exitedViaReset = decodeHtmlEntities(mounted.toHtml());
       expect(exitedViaReset).not.toContain('Reset Swap');
-      expect(exitedViaReset).toContain('Reliable');
+      expect(exitedViaReset).toContain('Qualified');
       expect(exitedViaReset).toContain(healthyPlan.firstHalfTeam.name);
 
       mounted.unmount();

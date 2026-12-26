@@ -324,7 +324,7 @@ export const FIXTURE_ACCOUNT_A: AccountSnapshotSeed = {
     ...makeUnassignedArtifacts(35, 'acct_a'),
   ]),
   celestia_v2_pull_budget: JSON.stringify(DEFAULT_PULL_BUDGET),
-  celestia_v2_abyss_cycle_id: 'cycle-7-2',
+  celestia_v2_abyss_cycle_id: 'cycle-7-3',
 };
 
 const ACCOUNT_B_ROSTER = ['Arlecchino', 'Yelan', 'KukiShinobu', 'Nahida', 'Sucrose', 'Diona'];
@@ -385,7 +385,7 @@ export const FIXTURE_ACCOUNT_B: AccountSnapshotSeed = {
     weaponPity: 0,
     weaponFatePoints: 0,
   }),
-  celestia_v2_abyss_cycle_id: 'cycle-7-2',
+  celestia_v2_abyss_cycle_id: 'cycle-7-3',
 };
 
 export function createLargeAccountFixture(): AccountSnapshotSeed {
@@ -434,7 +434,7 @@ export function createLargeAccountFixture(): AccountSnapshotSeed {
     celestia_v2_raw_weapons: JSON.stringify(weapons),
     celestia_v2_raw_artifacts: JSON.stringify(artifacts),
     celestia_v2_pull_budget: JSON.stringify(DEFAULT_PULL_BUDGET),
-    celestia_v2_abyss_cycle_id: 'cycle-7-2',
+    celestia_v2_abyss_cycle_id: 'cycle-7-3',
   };
 }
 

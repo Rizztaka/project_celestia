@@ -110,7 +110,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
   test('renders stale dependency banner with synchronized badge/banner disclosure under fixed clock past 42 days', async ({
     page,
   }) => {
-    await page.clock.setFixedTime(new Date('2027-01-10T12:00:00Z'));
+    await page.clock.setFixedTime(new Date('2027-02-10T12:00:00Z'));
     await clearAllStorage(page);
     await enableDemoMode(page);
     await navigateToTab(page, /Roster/i);
@@ -153,7 +153,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
     await expect(badgeTrigger).toHaveAttribute('aria-expanded', 'true');
     await expect(bannerTrigger).toHaveAttribute('aria-expanded', 'true');
     await expect(bannerTrigger).toHaveText('Hide Details');
-    await expect(detailsPanel).toContainText('Evaluated UTC: 2027-01-10');
+    await expect(detailsPanel).toContainText('Evaluated UTC: 2027-02-10');
 
     // Close via panel Close button
     await detailsPanel.getByRole('button', { name: 'Close' }).click();
@@ -173,7 +173,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
   test('renders reliability badge, banner, and open details panel without horizontal overflow on mobile viewport', async ({
     page,
   }) => {
-    await page.clock.setFixedTime(new Date('2027-01-10T12:00:00Z'));
+    await page.clock.setFixedTime(new Date('2027-02-10T12:00:00Z'));
     await page.setViewportSize({ width: 375, height: 812 });
     await clearAllStorage(page);
     await enableDemoMode(page);

@@ -237,6 +237,14 @@ export const CHARACTER_ROTATIONS: Record<string, CharacterRotationProfile> = {
     notes: "Deploy Baron Bunny to taunt opponents, unleash Fiery Rain for rapid 18-wave Pyro application and Noblesse/Elegy buff triggering.",
     tags: ["Pyro-Battery","Shield-Breaker"],
   },
+  anastasya: {
+    primarySequence: parseActionShorthand('hE > Q > 5NA'),
+    alternateSequence: parseActionShorthand('tE > Q'),
+    stage: 'on-field-carry',
+    estimatedFieldTime: 9,
+    notes: "Hold E (Blessing of Honor) > Q (To the New World) for on-field Stellar-Conduct/Stellar-Swirl spear DPS; Tap E > Q for 20s off-field Palestar Crown support.",
+    tags: ["Polestar","Stellar-Conduct","Stellar-Swirl","Cryo"],
+  },
   aratakiitto: {
     primarySequence: parseActionShorthand('Q > E > 4CA > Finisher'),
     stage: 'on-field-carry',
@@ -334,6 +342,14 @@ export const CHARACTER_ROTATIONS: Record<string, CharacterRotationProfile> = {
     estimatedFieldTime: 2,
     notes: "Favonius deacon holy water shield providing continuous healing and Hydro application.",
     tags: ["Shield","Healer"],
+  },
+  danica: {
+    primarySequence: parseActionShorthand('E > Q'),
+    alternateSequence: parseActionShorthand('Q > E'),
+    stage: 'buffer-shred',
+    estimatedFieldTime: 2.5,
+    notes: "Cast Scouring Anchor (Storm Anchor) and Rite to Cleanse the World for Electro/Cryo RES shred, shield, and 20s team ATK buff (target 2,000–4,000 ATK).",
+    tags: ["Polestar","Stellar-Conduct","Shield","RES-Shred"],
   },
   dehya: {
     primarySequence: parseActionShorthand('E > E > Q'),

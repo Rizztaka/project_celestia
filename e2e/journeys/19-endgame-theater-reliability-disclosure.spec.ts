@@ -6,7 +6,7 @@ test.describe('Journey 19: Endgame Chamber Guide & Imaginarium Theater Reliabili
   test('verifies Imaginarium Theater (Schedule & Borrow Advisor) and Endgame Chamber Guide disclosures, season transitions, Axe WCAG, and 320px responsiveness', async ({
     page,
   }) => {
-    await page.clock.setFixedTime(new Date('2026-11-23T12:00:00Z'));
+    await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'));
     await clearAllStorage(page);
     await enableDemoMode(page);
     await navigateToTab(page, /Endgame Helper/i);
@@ -37,11 +37,11 @@ test.describe('Journey 19: Endgame Chamber Guide & Imaginarium Theater Reliabili
     await mainDetails.getByRole('button', { name: 'Close' }).click();
     await expect(mainDetails).toBeHidden();
 
-    // Switch to upcoming December season -> Preview badge
+    // Switch to upcoming/unscheduled provisional Snezhnaya season -> Qualified/Preview badge
     const seasonSelect = theaterPanel.locator('#theater-season-select');
     await seasonSelect.selectOption('season-7-2-dec-pyro-hydro-geo');
-    await expect(mainBadge).toContainText('Preview');
-    await expect(borrowBadge).toContainText('Preview');
+    await expect(mainBadge).toContainText('Qualified');
+    await expect(borrowBadge).toContainText('Qualified');
 
     // Switch to historical season -> Historical badge
     await seasonSelect.selectOption('season-natlan-pyro-hydro-anemo');
@@ -67,7 +67,7 @@ test.describe('Journey 19: Endgame Chamber Guide & Imaginarium Theater Reliabili
     const abyssBadges = abyssPanel.getByRole('button', { name: /Toggle reliability details\./i });
     await expect(abyssBadges).toHaveCount(2);
     const guideBadge = abyssBadges.nth(1);
-    await expect(guideBadge).toContainText('Reliable');
+    await expect(guideBadge).toContainText('Qualified');
 
     const guidePanelId = await guideBadge.getAttribute('aria-controls');
     expect(guidePanelId).toBeTruthy();
@@ -75,7 +75,7 @@ test.describe('Journey 19: Endgame Chamber Guide & Imaginarium Theater Reliabili
     const guideDetails = abyssPanel.locator(`[id="${guidePanelId}"]`);
     await expect(guideDetails).toBeVisible();
     await expect(guideDetails).toContainText('Abyss Chamber Reference — Reliability Details');
-    await expect(guideDetails).toContainText('Data State: Verified');
+    await expect(guideDetails).toContainText('Data State: Estimated');
 
     await chamberToggle.click();
     await expect(abyssPanel.locator('#abyss-chamber-reference')).toBeVisible();

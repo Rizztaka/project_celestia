@@ -81,7 +81,7 @@ describe('Account Backup & Restore Service', () => {
 
     expect(backup.format).toBe('celestia_native');
     expect(backup.version).toBe(2);
-    expect(backup.gameVersion).toBe('7.2');
+    expect(backup.gameVersion).toBe('7.3');
     expect(backup.uid).toBe('800123456');
     expect(backup.roster).toEqual(['Mavuika', 'Furina']);
     expect(backup.profiles.Mavuika.constellation).toBe(2);

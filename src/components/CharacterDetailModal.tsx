@@ -322,7 +322,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
       .then((data) => {
         if (active) {
           if (!data && charName) {
-            getTalentScaling(charName).then((fb) => {
+            return getTalentScaling(charName).then((fb) => {
               if (active) {
                 setScalingData(fb || null);
                 setIsLoadingScaling(false);

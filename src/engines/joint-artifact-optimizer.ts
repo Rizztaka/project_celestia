@@ -52,7 +52,7 @@ function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function buildAllocationsFromSelection(
+export function buildAllocationsFromSelection(
   team: TeamBuildSnapshot,
   selection: Record<string, CandidateBuildOption>,
 ): Record<string, CharacterArtifactAllocation> {

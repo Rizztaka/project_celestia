@@ -37,7 +37,10 @@ import {
   normalizeCharacterLocation,
 } from './artifact-inventory';
 import { resolveTeamBuilds } from './character-build-resolver';
-import { optimizeTeamArtifacts } from './joint-artifact-optimizer';
+import {
+  buildAllocationsFromSelection,
+  optimizeTeamArtifacts,
+} from './joint-artifact-optimizer';
 import { scoreTeamEvaluation } from './optimization-objectives';
 import { compileTeamCombatModel } from './team-combat-evaluator';
 import { evaluateTeamResinRoi } from './team-resin-roi';
@@ -540,45 +543,6 @@ export function detectCrossHalfWeaponConflicts(params: {
   return conflicts.sort((a, b) => a.weaponId.localeCompare(b.weaponId));
 }
 
-function buildAllocationsFromOptions(
-  team: TeamBuildSnapshot,
-  selection: Record<string, CandidateBuildOption>,
-): Record<string, CharacterArtifactAllocation> {
-  const allocations: Record<string, CharacterArtifactAllocation> = {};
-  for (const m of team.members) {
-    const chosen = selection[m.characterId];
-    const slots = chosen?.slots ?? m.artifacts;
-    let swapCountFromCurrent = 0;
-    const borrowedFromTeammates: CharacterArtifactAllocation['borrowedFromTeammates'] = [];
-
-    for (const slot of ALL_SLOTS) {
-      const nextPiece = slots[slot] ?? null;
-      const curPiece = m.artifacts[slot] ?? null;
-      if ((nextPiece?.instanceId ?? null) !== (curPiece?.instanceId ?? null)) {
-        swapCountFromCurrent++;
-        if (nextPiece?.normalizedLocation && nextPiece.normalizedLocation !== m.characterId) {
-          borrowedFromTeammates.push({
-            slotKey: slot,
-            instanceId: nextPiece.instanceId,
-            previousOwner: nextPiece.normalizedLocation,
-          });
-        }
-      }
-    }
-
-    allocations[m.characterId] = {
-      characterId: m.characterId,
-      characterName: m.name,
-      slots,
-      active2pcSets: chosen?.active2pcSets ?? m.active2pcSets,
-      active4pcSets: chosen?.active4pcSets ?? m.active4pcSets,
-      swapCountFromCurrent,
-      borrowedFromTeammates,
-    };
-  }
-  return allocations;
-}
-
 function buildDisjointFallbackOption(
   member: ResolvedCharacterBuild,
   inventory: IndexedArtifactInventory,
@@ -664,7 +628,7 @@ function wrapHalfResponseFromSelection(params: {
     evaluatedCount,
     elapsedMs,
   } = params;
-  const allocations = buildAllocationsFromOptions(snapshot, selection);
+  const allocations = buildAllocationsFromSelection(snapshot, selection);
   const objectiveScore = scoreTeamEvaluation({
     objective,
     evaluation,
@@ -1110,7 +1074,7 @@ export async function optimizeAbyssDualArtifacts(
       const trialSel = { ...selMap, [member.characterId]: cand };
       const ev = compiled.evaluate(toOverrides(trialSel), halfConfig.erSafetyMarginPct);
       orderCEvals++;
-      const allocs = buildAllocationsFromOptions(snapshot, trialSel);
+      const allocs = buildAllocationsFromSelection(snapshot, trialSel);
       const score = scoreTeamEvaluation({
         objective: halfConfig.objective,
         evaluation: ev,

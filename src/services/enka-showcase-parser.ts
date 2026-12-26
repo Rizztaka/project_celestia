@@ -545,7 +545,7 @@ function artifactContentFingerprint(art: Partial<ArtifactPiece>): string {
   const subsSig = Array.isArray(art.substats)
     ? art.substats
         .map((s) => `${s?.key ?? ''}:${Number(s?.value ?? 0).toFixed(2)}`)
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .join(',')
     : '';
   return `${normalizeArtifactSetKey(art.setKey)}|${art.slotKey ?? ''}|${art.rarity ?? 5}|${art.level ?? 20}|${art.mainStatKey ?? ''}|${subsSig}`;

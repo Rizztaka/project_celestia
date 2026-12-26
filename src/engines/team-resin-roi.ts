@@ -22,6 +22,93 @@ const STOP_FARMING_ROI_THRESHOLD_PCT_PER_1K_RESIN = 0.85;
 const STOP_FARMING_MEDIAN_RUNS_THRESHOLD = 160;
 
 /**
+ * Formats expected Resin farming days cleanly without redundant ranges (`"1 day"`, `"2 days"`, `"2–5 days"`).
+ */
+export function formatResinDaysRange(lowDays: number, highDays: number): string {
+  const safeLow = Math.max(1, Math.round(lowDays));
+  const safeHigh = Math.max(safeLow, Math.round(highDays));
+  if (safeLow === safeHigh) {
+    return `${safeLow} ${safeLow === 1 ? 'day' : 'days'}`;
+  }
+  return `${safeLow}–${safeHigh} days`;
+}
+
+/**
+ * Computes data-driven marginal utility leverage for a party member from the
+ * actual active buffs & enemy debuffs they supply to teammates in `evaluation.buffUptimes`,
+ * eliminating hardcoded character allowlists.
+ */
+export function computeSupportUtilityLeveragePct(
+  charId: string,
+  team: TeamBuildSnapshot,
+  evaluation: TeamCombatEvaluation,
+): number {
+  const ownSharePct = evaluation.byCharacter[charId]?.damageSharePct ?? 25;
+  const teammateIds = team.members.map((m) => m.characterId).filter((id) => id !== charId);
+
+  let contributedLeverage = 0;
+  for (const buff of evaluation.buffUptimes) {
+    if (buff.sourceCharacterId !== charId) continue;
+
+    const isEnemyDebuff =
+      buff.effectType === 'resShred_' ||
+      buff.effectType === 'defReduction_';
+    const affectedIds = isEnemyDebuff
+      ? teammateIds
+      : buff.recipients.filter((id) => id !== charId);
+    if (affectedIds.length === 0) continue;
+
+    const affectedSharePct = affectedIds.reduce(
+      (sum, id) => sum + (evaluation.byCharacter[id]?.damageSharePct ?? 0),
+      0,
+    );
+    if (affectedSharePct <= 0) continue;
+
+    const mag = Math.max(0, buff.magnitude);
+    let potencyPerRecipient = 0;
+    switch (buff.effectType) {
+      case 'resShred_':
+      case 'defReduction_':
+        potencyPerRecipient = Math.min(0.45, mag * 0.0055);
+        break;
+      case 'dmgBonus_':
+      case 'normal_dmg_':
+      case 'charged_dmg_':
+      case 'plunge_dmg_':
+      case 'skill_dmg_':
+      case 'burst_dmg_':
+      case 'reaction_dmg_':
+        potencyPerRecipient = Math.min(0.35, mag * 0.004);
+        break;
+      case 'atk_':
+      case 'hp_':
+      case 'def_':
+      case 'critDMG_':
+        potencyPerRecipient = Math.min(0.28, mag * 0.003);
+        break;
+      case 'critRate_':
+        potencyPerRecipient = Math.min(0.32, mag * 0.005);
+        break;
+      case 'atk':
+        potencyPerRecipient = Math.min(0.32, mag * 0.00018);
+        break;
+      case 'eleMas':
+        potencyPerRecipient = Math.min(0.25, mag * 0.0006);
+        break;
+      case 'flatDamageAdd':
+        potencyPerRecipient = Math.min(0.2, mag * 0.0001);
+        break;
+      default:
+        break;
+    }
+
+    contributedLeverage += potencyPerRecipient * buff.uptimeRatio * affectedSharePct;
+  }
+
+  return Math.round(Math.max(ownSharePct, Math.min(40, contributedLeverage)) * 10) / 10;
+}
+
+/**
  * Evaluates expected team-level DPS gain per 1,000 Resin across all 4 party members,
  * surfaces shared-domain multi-character farming synergies, Strongbox / Elixir / Dust
  * recommendations, and objective stopping criteria.
@@ -71,12 +158,9 @@ export function evaluateTeamResinRoi(params: {
       );
     }
 
-    // Marginal team impact weight: DPS share OR buffer utility leverage
+    // Marginal team impact weight: DPS share OR data-driven support/buffer utility leverage
     const sharePct = combat?.damageSharePct ?? 25;
-    const utilityLeverage =
-      charId === 'Bennett' || charId === 'KaedeharaKazuha' || charId === 'Chevreuse' || charId === 'Faruzan'
-        ? Math.max(sharePct, 18)
-        : sharePct;
+    const utilityLeverage = computeSupportUtilityLeveragePct(charId, team, evaluation);
 
     let bestSlot: ArtifactSlot | null = null;
     let bestSlotGainScore = -1;
@@ -204,7 +288,7 @@ export function evaluateTeamResinRoi(params: {
       expectedMedianRuns: bestMedianRuns,
       expectedMeanRuns: bestMeanRuns,
       expectedResinDaysRange:
-        recommendedAction === 'STOP' ? 'Done (Stop Farming)' : `${lowDays}–${highDays} days`,
+        recommendedAction === 'STOP' ? 'Done (Stop Farming)' : formatResinDaysRange(lowDays, highDays),
       reasons,
     };
 

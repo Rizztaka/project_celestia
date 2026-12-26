@@ -6,13 +6,30 @@ import type {
   TeamOptimizationResponse,
 } from '../types/team-optimizer';
 import type { JointOptimizationProgress } from '../engines/joint-artifact-optimizer';
+import type {
+  WeaponCoOptimizationProgress,
+  WeaponCoOptimizationRequest,
+  WeaponCoOptimizationResponse,
+} from '../engines/weapon-co-optimizer';
+import type { UnifiedProgressionRoiResponse } from '../engines/unified-progression-roi';
+import type {
+  AbyssDualOptimizerRequest,
+  AbyssJointOptimizationProgress,
+  AbyssJointOptimizationResponse,
+} from '../engines/abyss-joint-optimizer';
 import {
   computeInventoryInstanceIds,
+  findDuplicateAllocationInstanceIds,
   normalizeArtifactSetKey,
   normalizeCharacterLocation,
 } from '../engines/artifact-inventory';
+
+export { findDuplicateAllocationInstanceIds };
 import {
+  dispatchCoOptimizeWeapons,
+  dispatchEvaluateProgressionRoi,
   dispatchEvaluateTeamBuild,
+  dispatchOptimizeAbyssDualArtifacts,
   dispatchOptimizeTeamArtifacts,
   type SolverDispatchOptions,
 } from './solver-dispatcher';
@@ -76,30 +93,33 @@ export async function runTeamOptimizationClient(
   return dispatchOptimizeTeamArtifacts(request, options);
 }
 
-export function findDuplicateAllocationInstanceIds(
-  allocations: Record<string, CharacterArtifactAllocation>,
-): string[] {
-  const seen = new Set<string>();
-  const duplicates: string[] = [];
-  for (const alloc of Object.values(allocations)) {
-    for (const slot of ['flower', 'plume', 'sands', 'goblet', 'circlet'] as ArtifactSlot[]) {
-      const p = alloc.slots[slot];
-      if (!p) continue;
-      if (seen.has(p.instanceId)) {
-        if (!duplicates.includes(p.instanceId)) {
-          duplicates.push(p.instanceId);
-        }
-      } else {
-        seen.add(p.instanceId);
-      }
-    }
-  }
-  return duplicates;
+export async function runWeaponCoOptimizationClient(
+  request: WeaponCoOptimizationRequest,
+  options?: SolverDispatchOptions<WeaponCoOptimizationProgress>,
+): Promise<WeaponCoOptimizationResponse> {
+  return dispatchCoOptimizeWeapons(request, options);
 }
 
-/**
- * Computes exact artifact location changes before committing an optimizer recommendation.
- */
+export async function runUnifiedProgressionRoiClient(
+  request: TeamOptimizationRequest,
+  roiOptions?: {
+    dailyResin?: number;
+    includeStrongboxRecycling?: boolean;
+    stygianOutbreakActive?: boolean;
+    includePullWhatIfs?: boolean;
+  },
+  options?: SolverDispatchOptions,
+): Promise<UnifiedProgressionRoiResponse> {
+  return dispatchEvaluateProgressionRoi(request, roiOptions, options);
+}
+
+export async function runAbyssDualOptimizationClient(
+  request: AbyssDualOptimizerRequest,
+  options?: SolverDispatchOptions<AbyssJointOptimizationProgress>,
+): Promise<AbyssJointOptimizationResponse> {
+  return dispatchOptimizeAbyssDualArtifacts(request, options);
+}
+
 export function computeApplyAllocationDiff(
   rawArtifacts: readonly ArtifactPiece[],
   allocations: Record<string, CharacterArtifactAllocation>,

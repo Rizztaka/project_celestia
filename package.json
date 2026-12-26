@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:win": "vitest run --maxWorkers=2",
     "typecheck": "tsc -b",
     "pretest:e2e": "pnpm run build",
     "test:e2e": "playwright test",
@@ -17,6 +18,7 @@
     "lint:fix": "eslint . --fix",
     "audit:data": "node scripts/audit-game-data.mjs",
     "check:budget": "node scripts/check-bundle-size.mjs",
+    "check:freshness": "node scripts/check-freshness.mjs",
     "verify:ssot": "node scripts/generate-reference.cjs",
     "verify:all": "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run audit:data && pnpm run verify:ssot && pnpm run build && pnpm run check:budget && pnpm run test:e2e"
   },

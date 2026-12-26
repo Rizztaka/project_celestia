@@ -7,6 +7,8 @@ export interface NavigationRoute {
   tab: AppTabId;
   artifactSubTab?: ArtifactSubTabId;
   teamIds?: [string, string, string, string];
+  abyssHalf1Ids?: [string, string, string, string];
+  abyssHalf2Ids?: [string, string, string, string];
   openModal?: 'account';
 }
 
@@ -17,6 +19,24 @@ const VALID_ARTIFACT_SUBTABS = new Set<ArtifactSubTabId>([
   'encyclopedia',
 ]);
 
+function isTravelerId(id: string): boolean {
+  return id.startsWith('Traveler') || id === 'Aether' || id === 'Lumine';
+}
+
+function hasDuplicateOrDualTraveler(ids: readonly string[]): boolean {
+  let travelerCount = 0;
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) return true;
+    seen.add(id);
+    if (isTravelerId(id)) {
+      travelerCount += 1;
+      if (travelerCount > 1) return true;
+    }
+  }
+  return false;
+}
+
 function parseValidTeamIds(rawTeam: string | null): [string, string, string, string] | undefined {
   if (!rawTeam) return undefined;
   const parts = rawTeam
@@ -24,9 +44,23 @@ function parseValidTeamIds(rawTeam: string | null): [string, string, string, str
     .map((s) => s.trim())
     .filter(Boolean);
   if (parts.length !== 4) return undefined;
-  if (new Set(parts).size !== 4) return undefined;
   if (!parts.every((id) => CANONICAL_CHARACTER_IDS.has(id))) return undefined;
+  if (hasDuplicateOrDualTraveler(parts)) return undefined;
   return [parts[0], parts[1], parts[2], parts[3]];
+}
+
+function parseValidAbyssDualIds(
+  query: URLSearchParams | null,
+): {
+  abyssHalf1Ids: [string, string, string, string];
+  abyssHalf2Ids: [string, string, string, string];
+} | undefined {
+  if (!query) return undefined;
+  const h1 = parseValidTeamIds(query.get('half1'));
+  const h2 = parseValidTeamIds(query.get('half2'));
+  if (!h1 || !h2) return undefined;
+  if (hasDuplicateOrDualTraveler([...h1, ...h2])) return undefined;
+  return { abyssHalf1Ids: h1, abyssHalf2Ids: h2 };
 }
 
 export function parseNavigationHash(hash: string): NavigationRoute {
@@ -46,6 +80,14 @@ export function parseNavigationHash(hash: string): NavigationRoute {
     return { tab: 'roster', openModal: 'account' };
   }
   if (path === 'team-optimizer') {
+    const dual = parseValidAbyssDualIds(query);
+    if (dual) {
+      return {
+        tab: 'artifacts',
+        artifactSubTab: 'team_optimizer',
+        ...dual,
+      };
+    }
     const teamIds = parseValidTeamIds(query?.get('team') ?? null);
     return teamIds
       ? { tab: 'artifacts', artifactSubTab: 'team_optimizer', teamIds }
@@ -54,10 +96,17 @@ export function parseNavigationHash(hash: string): NavigationRoute {
   if (path === 'artifacts') {
     const sub = query?.get('sub') as ArtifactSubTabId | null;
     if (sub && VALID_ARTIFACT_SUBTABS.has(sub)) {
-      const teamIds = sub === 'team_optimizer' ? parseValidTeamIds(query?.get('team') ?? null) : undefined;
-      return teamIds
-        ? { tab: 'artifacts', artifactSubTab: sub, teamIds }
-        : { tab: 'artifacts', artifactSubTab: sub };
+      if (sub === 'team_optimizer') {
+        const dual = parseValidAbyssDualIds(query);
+        if (dual) {
+          return { tab: 'artifacts', artifactSubTab: sub, ...dual };
+        }
+        const teamIds = parseValidTeamIds(query?.get('team') ?? null);
+        return teamIds
+          ? { tab: 'artifacts', artifactSubTab: sub, teamIds }
+          : { tab: 'artifacts', artifactSubTab: sub };
+      }
+      return { tab: 'artifacts', artifactSubTab: sub };
     }
     return { tab: 'artifacts' };
   }
@@ -70,9 +119,24 @@ export function parseNavigationHash(hash: string): NavigationRoute {
 export function formatNavigationHash(route: NavigationRoute): string {
   if (route.tab === 'artifacts' && route.artifactSubTab === 'team_optimizer') {
     if (
+      route.abyssHalf1Ids &&
+      route.abyssHalf2Ids &&
+      route.abyssHalf1Ids.length === 4 &&
+      route.abyssHalf2Ids.length === 4 &&
+      [...route.abyssHalf1Ids, ...route.abyssHalf2Ids].every((id) =>
+        CANONICAL_CHARACTER_IDS.has(id),
+      ) &&
+      !hasDuplicateOrDualTraveler([...route.abyssHalf1Ids, ...route.abyssHalf2Ids])
+    ) {
+      const h1 = route.abyssHalf1Ids.map((id) => encodeURIComponent(id)).join(',');
+      const h2 = route.abyssHalf2Ids.map((id) => encodeURIComponent(id)).join(',');
+      return `#team-optimizer?half1=${h1}&half2=${h2}`;
+    }
+    if (
       route.teamIds &&
-      new Set(route.teamIds).size === 4 &&
-      route.teamIds.every((id) => CANONICAL_CHARACTER_IDS.has(id))
+      route.teamIds.length === 4 &&
+      route.teamIds.every((id) => CANONICAL_CHARACTER_IDS.has(id)) &&
+      !hasDuplicateOrDualTraveler(route.teamIds)
     ) {
       return `#team-optimizer?team=${route.teamIds.map((id) => encodeURIComponent(id)).join(',')}`;
     }

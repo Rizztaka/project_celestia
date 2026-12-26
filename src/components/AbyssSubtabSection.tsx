@@ -25,6 +25,10 @@ export interface AbyssSubtabSectionProps {
   weapons?: OwnedWeapon[];
   abyssEvaluatedAt: string;
   onSelectCharacter: (char: Character) => void;
+  onOptimizeBothHalves?: (
+    half1Ids: [string, string, string, string],
+    half2Ids: [string, string, string, string],
+  ) => void;
 }
 
 export const AbyssSubtabSection: React.FC<AbyssSubtabSectionProps> = ({
@@ -33,6 +37,7 @@ export const AbyssSubtabSection: React.FC<AbyssSubtabSectionProps> = ({
   weapons,
   abyssEvaluatedAt,
   onSelectCharacter,
+  onOptimizeBothHalves,
 }) => {
   const [showDetailedChamberGuide, setShowDetailedChamberGuide] = useState<boolean>(false);
   const [isChamberDetailsOpen, setIsChamberDetailsOpen] = useState<boolean>(false);
@@ -74,6 +79,7 @@ export const AbyssSubtabSection: React.FC<AbyssSubtabSectionProps> = ({
         customCycle={customCycle}
         onCustomCycleChange={setCustomCycle}
         evaluatedAt={abyssEvaluatedAt}
+        onOptimizeBothHalves={onOptimizeBothHalves}
       />
 
       {/* Collapsible Chamber & Enemy Deep Dive */}

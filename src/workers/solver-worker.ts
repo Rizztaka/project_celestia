@@ -139,30 +139,83 @@ export function handleSolverWorkerMessage(
     return;
   }
 
-  if (type === 'EVALUATE_TEAM_BUILD' || type === 'OPTIMIZE_TEAM_ARTIFACTS') {
+  if (
+    type === 'EVALUATE_TEAM_BUILD' ||
+    type === 'OPTIMIZE_TEAM_ARTIFACTS' ||
+    type === 'CO_OPTIMIZE_WEAPONS' ||
+    type === 'EVALUATE_PROGRESSION_ROI' ||
+    type === 'OPTIMIZE_ABYSS_DUAL_ARTIFACTS'
+  ) {
     const controller = new AbortController();
     activeControllers.set(id, controller);
     void (async () => {
       try {
-        const mod = await import('../engines/joint-artifact-optimizer');
-        const request =
-          (payload ?? {}) as unknown as import('../types/team-optimizer').TeamOptimizationRequest;
-        const result =
-          type === 'EVALUATE_TEAM_BUILD'
-            ? await mod.evaluateTeamBuildSnapshot(request)
-            : await mod.optimizeTeamArtifacts(request, {
-                signal: controller.signal,
-                onProgress: (progress) => {
-                  if (!controller.signal.aborted) {
-                    postResponse({
-                      id,
-                      type: 'PROGRESS',
-                      ...(inputVersion !== undefined ? { inputVersion } : {}),
-                      progress,
-                    });
-                  }
-                },
-              });
+        let result: unknown;
+        if (type === 'EVALUATE_TEAM_BUILD' || type === 'OPTIMIZE_TEAM_ARTIFACTS') {
+          const mod = await import('../engines/joint-artifact-optimizer');
+          const request =
+            (payload ?? {}) as unknown as import('../types/team-optimizer').TeamOptimizationRequest;
+          result =
+            type === 'EVALUATE_TEAM_BUILD'
+              ? await mod.evaluateTeamBuildSnapshot(request)
+              : await mod.optimizeTeamArtifacts(request, {
+                  signal: controller.signal,
+                  onProgress: (progress) => {
+                    if (!controller.signal.aborted) {
+                      postResponse({
+                        id,
+                        type: 'PROGRESS',
+                        ...(inputVersion !== undefined ? { inputVersion } : {}),
+                        progress,
+                      });
+                    }
+                  },
+                });
+        } else if (type === 'CO_OPTIMIZE_WEAPONS') {
+          const mod = await import('../engines/weapon-co-optimizer');
+          const request =
+            (payload ?? {}) as unknown as import('../engines/weapon-co-optimizer').WeaponCoOptimizationRequest;
+          result = await mod.coOptimizeWeaponsForMember(request, {
+            signal: controller.signal,
+            onProgress: (progress) => {
+              if (!controller.signal.aborted) {
+                postResponse({
+                  id,
+                  type: 'PROGRESS',
+                  ...(inputVersion !== undefined ? { inputVersion } : {}),
+                  progress,
+                });
+              }
+            },
+          });
+        } else if (type === 'OPTIMIZE_ABYSS_DUAL_ARTIFACTS') {
+          const mod = await import('../engines/abyss-joint-optimizer');
+          const request =
+            (payload ?? {}) as unknown as import('../engines/abyss-joint-optimizer').AbyssDualOptimizerRequest;
+          result = await mod.optimizeAbyssDualArtifacts(request, {
+            signal: controller.signal,
+            onProgress: (progress) => {
+              if (!controller.signal.aborted) {
+                postResponse({
+                  id,
+                  type: 'PROGRESS',
+                  ...(inputVersion !== undefined ? { inputVersion } : {}),
+                  progress,
+                });
+              }
+            },
+          });
+        } else {
+          const mod = await import('../engines/unified-progression-roi');
+          const p = (payload ?? {}) as {
+            request?: import('../types/team-optimizer').TeamOptimizationRequest;
+            options?: Parameters<typeof mod.evaluateUnifiedProgressionRoi>[1];
+          };
+          result = await mod.evaluateUnifiedProgressionRoi(
+            p.request ?? ((payload ?? {}) as unknown as import('../types/team-optimizer').TeamOptimizationRequest),
+            p.options,
+          );
+        }
         if (controller.signal.aborted) {
           postResponse({
             id,

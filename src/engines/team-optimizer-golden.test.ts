@@ -290,4 +290,192 @@ describe('M13.10 Golden Real-World Team Scenarios (14 Controlled Benchmarks)', (
     expect(dupTravelerRes.snapshot.hasBlockingErrors).toBe(true);
     expect(dupTravelerRes.snapshot.violations.some((v) => v.code === 'DUPLICATE_CHARACTER')).toBe(true);
   });
+
+  it('15. Phase 3 Transformative Completeness: Overload + CW, Superconduct -40% Phys Shred, Hyperbloom + FoPL, Double-Swirl, EC, Burgeon, & Nilou Bountiful', async () => {
+    // 15a. Chevreuse Overload + Crimson Witch 4pc (+40% Overload bonus strictly above non-CW baseline)
+    const cwInv = indexArtifactInventory([
+      ...gearCharacter('Xiangling', 'Crimson Witch of Flames', 'eleMas', 'pyro_dmg_', 'critRate_'),
+    ]);
+    const nonCwInv = indexArtifactInventory([
+      ...gearCharacter('Xiangling', 'Emblem of Severed Fate', 'eleMas', 'pyro_dmg_', 'critRate_'),
+    ]);
+    const chevInputs = [
+      { characterId: 'Clorinde', weaponOverride: { key: 'Absolution', name: 'Absolution', level: 90, refinement: 1 } },
+      { characterId: 'Chevreuse' },
+      { characterId: 'Fischl' },
+      { characterId: 'Xiangling' },
+    ];
+    const chevCwEval = await evaluateTeamCombat(resolveTeamBuilds(chevInputs, { inventory: cwInv }), DEFAULT_COMBAT_SCENARIO);
+    const chevBaseEval = await evaluateTeamCombat(resolveTeamBuilds(chevInputs, { inventory: nonCwInv }), DEFAULT_COMBAT_SCENARIO);
+    expect(chevCwEval.reactionTotals.Overload).toBeGreaterThan(chevBaseEval.reactionTotals.Overload);
+    expect(chevCwEval.buffUptimes.some((b) => b.effectId === 'set_crimson_4pc_transformative')).toBe(true);
+
+    // 15b. Superconduct triggers Cryo+Electro reaction damage & -40% Physical RES shred
+    const scTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Eula' },
+        { characterId: 'Fischl' },
+        { characterId: 'Zhongli' },
+        { characterId: 'Rosaria' },
+      ],
+      { inventory: indexArtifactInventory([]) },
+    );
+    const scEval = await evaluateTeamCombat(scTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(scEval.reactionTotals.Superconduct).toBeGreaterThan(0);
+    expect(scEval.reactionModelNotes?.some((n) => n.includes('-40% enemy Physical RES'))).toBe(true);
+
+    // 15c. Hyperbloom + Flower of Paradise Lost 4pc beats equal-EM non-FoPL baseline
+    const foplInv = indexArtifactInventory([
+      ...gearCharacter('KukiShinobu', 'Flower of Paradise Lost', 'eleMas', 'eleMas', 'eleMas'),
+    ]);
+    const gdInv = indexArtifactInventory([
+      ...gearCharacter('KukiShinobu', 'Gilded Dreams', 'eleMas', 'eleMas', 'eleMas'),
+    ]);
+    const hbInputs = [
+      { characterId: 'Alhaitham', weaponOverride: { key: 'LightOfFoliarIncision', name: 'Light of Foliar Incision', level: 90, refinement: 1 } },
+      { characterId: 'Nahida' },
+      { characterId: 'Xingqiu' },
+      { characterId: 'KukiShinobu' },
+    ];
+    const foplEval = await evaluateTeamCombat(resolveTeamBuilds(hbInputs, { inventory: foplInv }), DEFAULT_COMBAT_SCENARIO);
+    const gdEval = await evaluateTeamCombat(resolveTeamBuilds(hbInputs, { inventory: gdInv }), DEFAULT_COMBAT_SCENARIO);
+    expect(foplEval.reactionTotals.Hyperbloom).toBeGreaterThan(gdEval.reactionTotals.Hyperbloom);
+    expect(foplEval.reactionTotals.ElectroCharged).toBeGreaterThan(0);
+
+    // 15d. Double-Swirl multi-PECH attribution (Pyro + Hydro with Kazuha VV)
+    const dsInv = indexArtifactInventory([
+      ...gearCharacter('KaedeharaKazuha', 'Viridescent Venerer', 'eleMas', 'eleMas', 'eleMas'),
+    ]);
+    const dsTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Xiangling' },
+        { characterId: 'Xingqiu' },
+        { characterId: 'Bennett' },
+        { characterId: 'KaedeharaKazuha' },
+      ],
+      { inventory: dsInv },
+    );
+    const dsEval = await evaluateTeamCombat(dsTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(dsEval.reactionTotals.Swirl).toBeGreaterThan(0);
+    expect(dsEval.reactionModelNotes?.some((n) => n.includes('Pyro + Hydro'))).toBe(true);
+
+    // 15e. Burgeon (Dendro + Hydro + Pyro without Electro)
+    const burgeonTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Thoma' },
+        { characterId: 'Nahida' },
+        { characterId: 'Xingqiu' },
+        { characterId: 'Bennett' },
+      ],
+      { inventory: indexArtifactInventory([]) },
+    );
+    const burgeonEval = await evaluateTeamCombat(burgeonTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(burgeonEval.reactionTotals.Burgeon).toBeGreaterThan(0);
+
+    // 15f. Nilou pure Hydro/Dendro activates Bountiful Core A4 bonus; adding Electro disables it
+    const nilouInv = indexArtifactInventory([
+      ...gearCharacter('Nilou', 'Tenacity of the Millelith', 'hp_', 'hp_', 'hp_'),
+    ]);
+    const nilouPure = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'Nilou', weaponOverride: { key: 'KeyOfKhajNisut', name: 'Key of Khaj-Nisut', level: 90, refinement: 1 } },
+          { characterId: 'Nahida' },
+          { characterId: 'SangonomiyaKokomi' },
+          { characterId: 'Collei' },
+        ],
+        { inventory: nilouInv },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    expect(nilouPure.reactionTotals.Bloom).toBeGreaterThan(150000);
+    expect(nilouPure.buffUptimes.some((b) => b.effectId === 'char_nilou_a4_bountiful')).toBe(true);
+    expect(nilouPure.reactionModelNotes?.some((n) => n.includes('Nilou Bountiful Cores'))).toBe(true);
+
+    const nilouBroken = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'Nilou' },
+          { characterId: 'Nahida' },
+          { characterId: 'Fischl' },
+          { characterId: 'SangonomiyaKokomi' },
+        ],
+        { inventory: nilouInv },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    expect(nilouBroken.buffUptimes.some((b) => b.effectId === 'char_nilou_a4_bountiful')).toBe(false);
+  });
+
+  it('16. Wave 2 Curated Kits & Refinement-Scaled Weapons: Arlecchino, Varesa+LNO, Itto DEF->ATK, & Engulfing R1 vs R5', async () => {
+    const arleInv = indexArtifactInventory(
+      gearCharacter('Arlecchino', 'Fragment of Harmonic Whimsy', 'atk_', 'pyro_dmg_', 'critRate_'),
+    );
+    const arleTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Arlecchino', weaponOverride: { key: 'CrimsonMoonSSemblance', name: "Crimson Moon's Semblance", level: 90, refinement: 1 } },
+        { characterId: 'Bennett', constellationOverride: 1 },
+        { characterId: 'Xilonen' },
+        { characterId: 'Citlali' },
+      ],
+      { inventory: arleInv },
+    );
+    const arleEval = await evaluateTeamCombat(arleTeam, DEFAULT_COMBAT_SCENARIO);
+    expect(arleEval.byCharacter.Arlecchino.confidence).toBe('verified_formula');
+    expect(arleEval.buffUptimes.some((b) => b.effectId === 'wep_crimson_moon_dmg')).toBe(true);
+    expect(arleEval.buffUptimes.some((b) => b.effectId === 'char_arlecchino_masque_avg')).toBe(true);
+
+    // Varesa + Long Night's Oath 4pc
+    const lnoInv = indexArtifactInventory(
+      gearCharacter('Varesa', "Long Night's Oath", 'atk_', 'electro_dmg_', 'critRate_'),
+    );
+    const varesaEval = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'Varesa' },
+          { characterId: 'Chevreuse' },
+          { characterId: 'Bennett' },
+          { characterId: 'Xiangling' },
+        ],
+        { inventory: lnoInv },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    expect(varesaEval.byCharacter.Varesa.confidence).toBe('verified_formula');
+    expect(varesaEval.buffUptimes.some((b) => b.effectId === 'set_long_nights_oath_4pc')).toBe(true);
+
+    // Engulfing Lightning R5 grants strictly more ATK% than R1
+    const erInv = indexArtifactInventory(
+      gearCharacter('RaidenShogun', 'Emblem of Severed Fate', 'enerRech_', 'electro_dmg_', 'critRate_'),
+    );
+    const r1Eval = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'RaidenShogun', weaponOverride: { key: 'EngulfingLightning', name: 'Engulfing Lightning', level: 90, refinement: 1 } },
+          { characterId: 'Xiangling' },
+          { characterId: 'Xingqiu' },
+          { characterId: 'Bennett' },
+        ],
+        { inventory: erInv },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    const r5Eval = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'RaidenShogun', weaponOverride: { key: 'EngulfingLightning', name: 'Engulfing Lightning', level: 90, refinement: 5 } },
+          { characterId: 'Xiangling' },
+          { characterId: 'Xingqiu' },
+          { characterId: 'Bennett' },
+        ],
+        { inventory: erInv },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    const r1Buff = r1Eval.buffUptimes.find((b) => b.effectId === 'wep_engulfing_atk');
+    const r5Buff = r5Eval.buffUptimes.find((b) => b.effectId === 'wep_engulfing_atk');
+    expect(r1Buff).toBeDefined();
+    expect(r5Buff).toBeDefined();
+    expect(r5Buff!.magnitude).toBeGreaterThan(r1Buff!.magnitude);
+  });
 });

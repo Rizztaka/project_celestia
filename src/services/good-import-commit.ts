@@ -28,6 +28,8 @@ export interface GOODImportTransactionInput {
   parsedResult: GOODMapResult;
   overwriteAll: boolean;
   sourceName?: string;
+  /** Optional custom pre-commit snapshot key (defaults to `PRE_GOOD_IMPORT_SNAPSHOT_KEY`). */
+  snapshotKey?: string;
 }
 
 export type GOODImportTransactionResult =
@@ -52,7 +54,14 @@ export type GOODImportTransactionResult =
 export function applyGOODImportTransaction(
   input: GOODImportTransactionInput
 ): GOODImportTransactionResult {
-  const { existingProfiles, existingWeapons, parsedResult, overwriteAll, sourceName } = input;
+  const {
+    existingProfiles,
+    existingWeapons,
+    parsedResult,
+    overwriteAll,
+    sourceName,
+    snapshotKey = PRE_GOOD_IMPORT_SNAPSHOT_KEY,
+  } = input;
   const importedCount = Object.keys(parsedResult.profiles || {}).length;
 
   if (importedCount === 0) {
@@ -64,7 +73,7 @@ export function applyGOODImportTransaction(
   }
 
   // Create immutable safety snapshot before touching any live keys.
-  const snapshotOk = createSafetySnapshot(PRE_GOOD_IMPORT_SNAPSHOT_KEY);
+  const snapshotOk = createSafetySnapshot(snapshotKey);
   if (!snapshotOk) {
     const quotaErr = createAppError('ERR_STORAGE_QUOTA', 'good-import', {
       userMessage:
@@ -103,7 +112,7 @@ export function applyGOODImportTransaction(
   // Persist profiles + roster atomically
   const profWrite = saveProfilesResult(mergedProfiles);
   if (!profWrite.ok) {
-    rollbackToBackup(PRE_GOOD_IMPORT_SNAPSHOT_KEY);
+    rollbackToBackup(snapshotKey);
     const err = profWrite.error
       ? mapStorageErrorToAppError(profWrite.error, 'good-import')
       : createAppError('ERR_STORAGE_WRITE_FAILED', 'good-import');
@@ -114,7 +123,7 @@ export function applyGOODImportTransaction(
   if (resolvedWeapons !== undefined) {
     const wepWrite = saveWeaponsResult(resolvedWeapons);
     if (!wepWrite.ok) {
-      rollbackToBackup(PRE_GOOD_IMPORT_SNAPSHOT_KEY);
+      rollbackToBackup(snapshotKey);
       const err = wepWrite.error
         ? mapStorageErrorToAppError(wepWrite.error, 'good-import')
         : createAppError('ERR_STORAGE_WRITE_FAILED', 'good-import');
@@ -126,7 +135,7 @@ export function applyGOODImportTransaction(
   if (hasIncomingArtifacts || overwriteAll) {
     const artWrite = saveArtifactsResult(resolvedArtifacts);
     if (!artWrite.ok) {
-      rollbackToBackup(PRE_GOOD_IMPORT_SNAPSHOT_KEY);
+      rollbackToBackup(snapshotKey);
       const storageErr = artWrite.error ?? getLastStorageErrorInfo() ?? undefined;
       const err = storageErr
         ? mapStorageErrorToAppError(storageErr, 'good-import')
@@ -143,7 +152,7 @@ export function applyGOODImportTransaction(
   const storedProfiles = getSavedProfiles();
   const allWritten = Object.keys(mergedProfiles).every((id) => storedProfiles[id] !== undefined);
   if (!allWritten) {
-    rollbackToBackup(PRE_GOOD_IMPORT_SNAPSHOT_KEY);
+    rollbackToBackup(snapshotKey);
     const verifyErr = createAppError('ERR_STORAGE_WRITE_FAILED', 'good-import', {
       userMessage: 'Post-import verification failed. Rolled back cleanly to pre-import snapshot.',
     });
@@ -152,7 +161,7 @@ export function applyGOODImportTransaction(
   }
 
   if (resolvedWeapons !== undefined && getSavedWeapons().length !== resolvedWeapons.length) {
-    rollbackToBackup(PRE_GOOD_IMPORT_SNAPSHOT_KEY);
+    rollbackToBackup(snapshotKey);
     const verifyErr = createAppError('ERR_STORAGE_WRITE_FAILED', 'good-import', {
       userMessage: 'Post-import weapon count verification failed. Rolled back cleanly to pre-import snapshot.',
     });

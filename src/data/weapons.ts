@@ -6347,7 +6347,7 @@ export function getWeaponByKey(keyOrName: string): WeaponData | undefined {
   if (WEAPONS_BY_KEY[keyOrName]) {
     return WEAPONS_BY_KEY[keyOrName];
   }
-  const stripped = keyOrName.trim().replace(/^[\\"\'“”«»]+|[\\"\'“”«»]+$/g, '').trim();
+  const stripped = keyOrName.trim().replace(/^["'“”«»\\]+|["'“”«»\\]+$/g, '').trim();
   if (WEAPONS_BY_KEY[stripped]) {
     return WEAPONS_BY_KEY[stripped];
   }

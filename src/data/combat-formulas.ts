@@ -14,6 +14,7 @@ const ANCHOR_LEVEL_MULTIPLIERS: Record<number, number> = {
   50: 323.597,
   60: 492.885,
   70: 765.640231,
+  75: 914.229,
   80: 1077.443668,
   85: 1253.8357,
   90: 1446.853458,
@@ -40,7 +41,10 @@ function buildLevelMultiplierTable(): Record<number, number> {
       }
     }
     const t = high === low ? 0 : (lv - low) / (high - low);
-    table[lv] = ANCHOR_LEVEL_MULTIPLIERS[low] + t * (ANCHOR_LEVEL_MULTIPLIERS[high] - ANCHOR_LEVEL_MULTIPLIERS[low]);
+    // Log-linear (exponential) interpolation between verified anchors
+    const lowVal = ANCHOR_LEVEL_MULTIPLIERS[low];
+    const highVal = ANCHOR_LEVEL_MULTIPLIERS[high];
+    table[lv] = lowVal * Math.pow(highVal / lowVal, t);
   }
   return table;
 }

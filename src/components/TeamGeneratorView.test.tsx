@@ -324,6 +324,7 @@ describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
             isDetailsOpen={true}
             onToggleDetails={() => {}}
             onCloseDetails={() => {}}
+            detailsPanelComponent={ReliabilityDetailsPanel}
           />
         </div>,
       );
@@ -426,6 +427,7 @@ describe('TeamGeneratorView Component (M9 Phase 4 — Slice 4.1)', () => {
           isDetailsOpen={true}
           onToggleDetails={() => {}}
           onCloseDetails={() => {}}
+          detailsPanelComponent={ReliabilityDetailsPanel}
         />,
       );
       const decodedStale = decodeHtmlEntities(openStaleHtml);

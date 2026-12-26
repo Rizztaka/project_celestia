@@ -21,6 +21,10 @@ interface EndgameViewProps {
   profiles?: Record<string, OwnedCharacterProfile>;
   weapons?: OwnedWeapon[];
   evaluatedAt?: string;
+  onOptimizeBothHalves?: (
+    half1Ids: [string, string, string, string],
+    half2Ids: [string, string, string, string],
+  ) => void;
 }
 
 function getCurrentUtcDateString(): string {
@@ -39,6 +43,7 @@ export const EndgameView: React.FC<EndgameViewProps> = ({
   profiles,
   weapons,
   evaluatedAt,
+  onOptimizeBothHalves,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'theater' | 'abyss'>('theater');
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
@@ -142,6 +147,7 @@ export const EndgameView: React.FC<EndgameViewProps> = ({
                 weapons={weapons}
                 abyssEvaluatedAt={abyssEvaluatedAt}
                 onSelectCharacter={setSelectedCharacter}
+                onOptimizeBothHalves={onOptimizeBothHalves}
               />
             </Suspense>
           </FeatureErrorBoundary>

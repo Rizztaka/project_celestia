@@ -218,7 +218,7 @@ export const TeamOptimizerSetupPanel: React.FC<TeamOptimizerSetupPanelProps> = (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-[#94a3b8]">Saved Presets:</span>
           {savedPresets.length === 0 ? (
-            <span className="text-xs text-[#64748b]">None saved yet</span>
+            <span className="text-xs text-[#94a3b8]">None saved yet</span>
           ) : (
             savedPresets.map((p) => (
               <div
@@ -306,7 +306,7 @@ export const TeamOptimizerSetupPanel: React.FC<TeamOptimizerSetupPanelProps> = (
                   onChange={(e) =>
                     onChangeConfig({ ...config, allowStealingEquipped: e.target.checked })
                   }
-                  className="rounded border-[#3d4766] text-amber-400 focus:ring-amber-400"
+                  className="h-6 w-6 shrink-0 rounded border-[#3d4766] text-amber-400 focus:ring-amber-400 cursor-pointer"
                 />
               Allow borrowing equipped artifacts from unlocked characters
             </label>

@@ -34,20 +34,22 @@ export const ArtifactDiminishingReturnsCurve: React.FC<ArtifactDiminishingReturn
     if (!curve || curve.length === 0) {
       return { pathD: '', areaD: '', p50: undefined, p80: undefined, p90: undefined };
     }
+    const toX = (days: number) => padding.left + (days / maxDays) * innerWidth;
+    const toY = (prob: number) => padding.top + innerHeight - prob * innerHeight;
 
     const path = curve.reduce((acc, pt, index) => {
-      const x = getX(pt.days);
-      const y = getY(pt.probability);
+      const x = toX(pt.days);
+      const y = toY(pt.probability);
       return `${acc} ${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
     }, '');
 
-    const area = `${path} L ${getX(maxDays)} ${getY(0)} L ${getX(curve[0].days)} ${getY(0)} Z`;
+    const area = `${path} L ${toX(maxDays)} ${toY(0)} L ${toX(curve[0].days)} ${toY(0)} Z`;
     const m50 = curve.find((pt) => pt.probability >= 0.5);
     const m80 = curve.find((pt) => pt.probability >= 0.8);
     const m90 = curve.find((pt) => pt.probability >= 0.9);
 
     return { pathD: path, areaD: area, p50: m50, p80: m80, p90: m90 };
-  }, [curve, maxDays, innerWidth, innerHeight]);
+  }, [curve, maxDays, innerWidth, innerHeight, padding.left, padding.top]);
 
   if (!curve || curve.length === 0) return null;
 

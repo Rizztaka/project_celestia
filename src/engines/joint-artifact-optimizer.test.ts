@@ -238,4 +238,171 @@ describe('M13.6 Joint 4-Character Artifact Optimizer', () => {
     expect(dupRes.searchMetadata.evaluatedCount).toBe(0);
     expect(dupRes.recommended.id).toBe('blocked');
   });
+
+  it('seeds beam_coordinate with a deterministic carry-first pass so supports do not starve the carry of contested ER/Emblem pieces', async () => {
+    // Strictly canonical 8-roll and 9-roll +20 5-star substat profiles (0 validator rejections)
+    const VALID_OK_8 = [
+      { key: 'enerRech_', value: 11.0 }, // 2
+      { key: 'hp_', value: 10.5 },       // 2
+      { key: 'def_', value: 13.1 },      // 2
+      { key: 'atk_', value: 10.5 },      // 2 => 8 rolls
+    ];
+    const VALID_OK_ER_MAIN_8 = [
+      { key: 'eleMas', value: 42 },      // 2
+      { key: 'hp_', value: 10.5 },       // 2
+      { key: 'def_', value: 13.1 },      // 2
+      { key: 'atk_', value: 10.5 },      // 2 => 8 rolls
+    ];
+    const VALID_CRIT_8 = [
+      { key: 'critRate_', value: 7.0 },  // 2
+      { key: 'critDMG_', value: 14.0 },  // 2
+      { key: 'atk_', value: 10.5 },      // 2
+      { key: 'hp_', value: 10.5 },       // 2 => 8 rolls
+    ];
+    const VALID_ER_8 = [
+      { key: 'enerRech_', value: 16.5 }, // 3
+      { key: 'hp_', value: 10.5 },       // 2
+      { key: 'def_', value: 13.1 },      // 2
+      { key: 'atk_', value: 5.3 },       // 1 => 8 rolls
+    ];
+    const VALID_EM_8 = [
+      { key: 'eleMas', value: 63 },      // 3
+      { key: 'hp_', value: 10.5 },       // 2
+      { key: 'def_', value: 13.1 },      // 2
+      { key: 'atk_', value: 5.3 },       // 1 => 8 rolls
+    ];
+
+    // Supports placed BEFORE primary carry (Xiangling) in team order, sharing Emblem ER/Crit pool
+    const contestedArtifacts = [
+      // Single contested 9-roll god-roll Emblem ER Sands & Crit Rate Circlet in inventory
+      p5('contested_er_sands', 'sands', 'Emblem of Severed Fate', 'enerRech_', [
+        { key: 'critRate_', value: 10.5 }, // 3
+        { key: 'critDMG_', value: 21.0 },  // 3
+        { key: 'atk_', value: 10.5 },      // 2
+        { key: 'eleMas', value: 21 },      // 1 => 9 rolls
+      ]),
+      p5('contested_cr_circlet', 'circlet', 'Emblem of Severed Fate', 'critRate_', [
+        { key: 'critDMG_', value: 21.0 },  // 3
+        { key: 'enerRech_', value: 11.0 }, // 2
+        { key: 'atk_', value: 10.5 },      // 2
+        { key: 'hp_', value: 5.3 },        // 1 => 8 rolls
+      ]),
+
+      // Xingqiu (sub-DPS, index 0) — also wants Emblem ER/Crit
+      p5('xq_f', 'flower', 'Emblem of Severed Fate', 'hp', VALID_OK_8, 'Xingqiu'),
+      p5('xq_p', 'plume', 'Emblem of Severed Fate', 'atk', VALID_OK_8, 'Xingqiu'),
+      p5('xq_s', 'sands', 'Emblem of Severed Fate', 'enerRech_', VALID_OK_ER_MAIN_8, 'Xingqiu'),
+      p5('xq_g', 'goblet', 'Emblem of Severed Fate', 'hydro_dmg_', VALID_OK_8, 'Xingqiu'),
+      p5('xq_c', 'circlet', 'Emblem of Severed Fate', 'critRate_', VALID_OK_8, 'Xingqiu'),
+
+      // Bennett (Pyro battery, index 1)
+      p5('bn_f', 'flower', 'Noblesse Oblige', 'hp', VALID_OK_8, 'Bennett'),
+      p5('bn_p', 'plume', 'Noblesse Oblige', 'atk', VALID_OK_8, 'Bennett'),
+      p5('bn_s', 'sands', 'Noblesse Oblige', 'enerRech_', VALID_OK_ER_MAIN_8, 'Bennett'),
+      p5('bn_g', 'goblet', 'Noblesse Oblige', 'hp_', VALID_OK_8, 'Bennett'),
+      p5('bn_c', 'circlet', 'Noblesse Oblige', 'heal_', VALID_OK_8, 'Bennett'),
+
+      // Furina (support, index 2) — equip baseline pieces so she is not naked in baseline
+      p5('fr_f', 'flower', 'Golden Troupe', 'hp', VALID_OK_8, 'Furina'),
+      p5('fr_p', 'plume', 'Golden Troupe', 'atk', VALID_OK_8, 'Furina'),
+      p5('fr_s', 'sands', 'Golden Troupe', 'enerRech_', VALID_OK_ER_MAIN_8, 'Furina'),
+      p5('fr_g', 'goblet', 'Golden Troupe', 'hydro_dmg_', VALID_OK_8, 'Furina'),
+      p5('fr_c', 'circlet', 'Golden Troupe', 'critRate_', VALID_OK_8, 'Furina'),
+
+      // Xiangling (primary carry, LAST in team order: index 3)
+      p5('xl_f', 'flower', 'Emblem of Severed Fate', 'hp', VALID_OK_8, 'Xiangling'),
+      p5('xl_p', 'plume', 'Emblem of Severed Fate', 'atk', VALID_OK_8, 'Xiangling'),
+      p5('xl_s', 'sands', 'Emblem of Severed Fate', 'enerRech_', VALID_OK_ER_MAIN_8, 'Xiangling'),
+      p5('xl_g', 'goblet', 'Emblem of Severed Fate', 'pyro_dmg_', VALID_OK_8, 'Xiangling'),
+      p5('xl_c', 'circlet', 'Emblem of Severed Fate', 'critRate_', VALID_OK_8, 'Xiangling'),
+    ];
+
+    // Multi-archetype pool across 7 sets (same shape that triggers beam_coordinate) keeping contested_er_sands &
+    // contested_cr_circlet as the strongest Emblem ER/CR upgrades without a strictly stronger EM+22%-ER substitute
+    const extraSets = [
+      'Emblem of Severed Fate',
+      'Crimson Witch of Flames',
+      'Deepwood Memories',
+      'Gilded Dreams',
+      'Noblesse Oblige',
+      'Golden Troupe',
+      'Tenacity of the Millelith',
+    ];
+    for (let i = 0; i < extraSets.length; i++) {
+      const sk = extraSets[i];
+      const gobMain = i <= 1 ? 'pyro_dmg_' : i <= 3 ? 'dendro_dmg_' : 'hydro_dmg_';
+      contestedArtifacts.push(p5(`xf_${i}_c`, 'flower', sk, 'hp', VALID_CRIT_8));
+      contestedArtifacts.push(p5(`xf_${i}_e`, 'flower', sk, 'hp', VALID_ER_8));
+      contestedArtifacts.push(p5(`xf_${i}_m`, 'flower', sk, 'hp', VALID_EM_8));
+      contestedArtifacts.push(p5(`xp_${i}_c`, 'plume', sk, 'atk', VALID_CRIT_8));
+      contestedArtifacts.push(p5(`xp_${i}_e`, 'plume', sk, 'atk', VALID_ER_8));
+      contestedArtifacts.push(p5(`xp_${i}_m`, 'plume', sk, 'atk', VALID_EM_8));
+      contestedArtifacts.push(p5(`xs_${i}_a`, 'sands', sk, 'atk_', VALID_CRIT_8));
+      contestedArtifacts.push(p5(`xs_${i}_m`, 'sands', sk, 'eleMas', VALID_EM_8));
+      contestedArtifacts.push(p5(`xs_${i}_h`, 'sands', sk, 'hp_', VALID_ER_8));
+      if (i > 0) {
+        contestedArtifacts.push(p5(`xs_${i}_e`, 'sands', sk, 'enerRech_', VALID_OK_ER_MAIN_8));
+      }
+      contestedArtifacts.push(p5(`xg_${i}_d`, 'goblet', sk, gobMain, VALID_CRIT_8));
+      contestedArtifacts.push(p5(`xg_${i}_m`, 'goblet', sk, 'eleMas', VALID_EM_8));
+      contestedArtifacts.push(p5(`xg_${i}_h`, 'goblet', sk, 'hp_', VALID_ER_8));
+      contestedArtifacts.push(p5(`xc_${i}_d`, 'circlet', sk, 'critDMG_', VALID_CRIT_8));
+      contestedArtifacts.push(p5(`xc_${i}_m`, 'circlet', sk, 'eleMas', VALID_EM_8));
+    }
+
+    const teamInput = [
+      { characterId: 'Xingqiu', weaponOverride: { key: 'SacrificialSword', name: 'Sacrificial Sword', level: 90, refinement: 5 } },
+      { characterId: 'Bennett', weaponOverride: { key: 'AquilaFavonia', name: 'Aquila Favonia', level: 90, refinement: 1 } },
+      { characterId: 'Furina' },
+      { characterId: 'Xiangling', weaponOverride: { key: 'TheCatch', name: '"The Catch"', level: 90, refinement: 5 } },
+    ];
+
+    const run1 = await optimizeTeamArtifacts({
+      team: teamInput,
+      rawArtifacts: contestedArtifacts,
+      config: { objective: 'balanced', maxCandidatesPerSlot: 8, timeBudgetMs: 3000 },
+    });
+    const run2 = await optimizeTeamArtifacts({
+      team: teamInput,
+      rawArtifacts: contestedArtifacts,
+      config: { objective: 'balanced', maxCandidatesPerSlot: 8, timeBudgetMs: 3000 },
+    });
+    expect(run1.searchMetadata.mode).toBe('beam_coordinate');
+    expect(run1.recommended.evaluation.practicalDps).toBeGreaterThan(run1.baseline.practicalDps);
+
+    // Zero duplicate instanceIds invariant across all 4 characters
+    const usedIds = new Set<string>();
+    for (const alloc of Object.values(run1.recommended.allocations)) {
+      for (const piece of Object.values(alloc.slots)) {
+        if (!piece) continue;
+        expect(usedIds.has(piece.instanceId)).toBe(false);
+        usedIds.add(piece.instanceId);
+      }
+    }
+
+    // Carry (Xiangling) must NOT be starved of contested ER/Emblem upgrade pieces despite being listed last
+    const xlSlots = run1.recommended.allocations.Xiangling.slots;
+    const carryGotContestedPiece =
+      xlSlots.sands?.instanceId === 'contested_er_sands' ||
+      xlSlots.circlet?.instanceId === 'contested_cr_circlet';
+    expect(carryGotContestedPiece).toBe(true);
+
+    // Exact determinism across repeated runs
+    expect(run2.recommended.evaluation.practicalDps).toBe(run1.recommended.evaluation.practicalDps);
+    expect(
+      Object.fromEntries(
+        Object.entries(run2.recommended.allocations).map(([cid, alloc]) => [
+          cid,
+          Object.fromEntries(Object.entries(alloc.slots).map(([s, p]) => [s, p?.instanceId ?? null])),
+        ]),
+      ),
+    ).toEqual(
+      Object.fromEntries(
+        Object.entries(run1.recommended.allocations).map(([cid, alloc]) => [
+          cid,
+          Object.fromEntries(Object.entries(alloc.slots).map(([s, p]) => [s, p?.instanceId ?? null])),
+        ]),
+      ),
+    );
+  });
 });

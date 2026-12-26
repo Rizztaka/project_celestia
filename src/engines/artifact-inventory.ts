@@ -244,3 +244,28 @@ export function indexArtifactInventory(rawArtifacts: readonly unknown[]): Indexe
     issues,
   };
 }
+
+/**
+ * Returns every artifact `instanceId` assigned more than once across the given
+ * character allocations (supports 4-character teams and 8-character dual-half plans).
+ */
+export function findDuplicateAllocationInstanceIds(
+  allocations: Record<string, { slots: Partial<Record<ArtifactSlot, { instanceId: string } | null>> }>,
+): string[] {
+  const seen = new Set<string>();
+  const duplicates: string[] = [];
+  for (const alloc of Object.values(allocations)) {
+    for (const slot of VALID_SLOTS) {
+      const p = alloc.slots[slot];
+      if (!p) continue;
+      if (seen.has(p.instanceId)) {
+        if (!duplicates.includes(p.instanceId)) {
+          duplicates.push(p.instanceId);
+        }
+      } else {
+        seen.add(p.instanceId);
+      }
+    }
+  }
+  return duplicates;
+}

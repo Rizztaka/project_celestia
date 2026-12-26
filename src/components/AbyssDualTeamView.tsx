@@ -54,6 +54,7 @@ import {
   X,
   Compass,
   CheckCircle2,
+  Layers,
 } from 'lucide-react';
 
 interface AbyssDualTeamViewProps {
@@ -65,6 +66,10 @@ interface AbyssDualTeamViewProps {
   customCycle?: AbyssCycleConfig;
   onCustomCycleChange?: (cycle: AbyssCycleConfig) => void;
   evaluatedAt?: string;
+  onOptimizeBothHalves?: (
+    half1Ids: [string, string, string, string],
+    half2Ids: [string, string, string, string],
+  ) => void;
 }
 
 const ELEMENT_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -1126,6 +1131,7 @@ export const AbyssDualTeamView: React.FC<AbyssDualTeamViewProps> = ({
   customCycle: propCustomCycle,
   onCustomCycleChange,
   evaluatedAt,
+  onOptimizeBothHalves,
 }) => {
   const [selectedCharacter, setSelectedCharacter] = useState<Character | null>(null);
   const [expandedRotationA, setExpandedRotationA] = useState<boolean>(true);
@@ -1402,6 +1408,37 @@ export const AbyssDualTeamView: React.FC<AbyssDualTeamViewProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Phase 4B Cross-Tab CTA (zero M13 engine imports in Abyss view) */}
+            {onOptimizeBothHalves &&
+              shouldShowTeamCards &&
+              plan &&
+              plan.firstHalfTeam.members.length === 4 &&
+              plan.secondHalfTeam.members.length === 4 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOptimizeBothHalves(
+                      [
+                        plan.firstHalfTeam.members[0].id,
+                        plan.firstHalfTeam.members[1].id,
+                        plan.firstHalfTeam.members[2].id,
+                        plan.firstHalfTeam.members[3].id,
+                      ],
+                      [
+                        plan.secondHalfTeam.members[0].id,
+                        plan.secondHalfTeam.members[1].id,
+                        plan.secondHalfTeam.members[2].id,
+                        plan.secondHalfTeam.members[3].id,
+                      ],
+                    )
+                  }
+                  className="min-h-[40px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#d4af37]/15 hover:bg-[#d4af37]/25 border border-[#d4af37]/45 text-xs font-bold text-[#f3cf58] transition-colors cursor-pointer"
+                >
+                  <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Optimize Both Halves Together →</span>
+                </button>
+              )}
           </div>
         </div>
 

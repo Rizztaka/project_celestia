@@ -213,14 +213,18 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
     character && (character.talents === undefined || character.constellations === undefined),
   );
 
+  const charId = character?.id;
+  const charName = character?.name;
+  const charWeapon = character?.weapon;
+
   useEffect(() => {
-    if (!character || !needsDetailHydration) {
+    if (!charId || !needsDetailHydration) {
       setIsHydratingDetails(false);
       setHydrationError(false);
       return;
     }
     let active = true;
-    const targetId = character.id;
+    const targetId = charId;
     setIsHydratingDetails(true);
     setHydrationError(false);
     import('../data/characters')
@@ -240,7 +244,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
     return () => {
       active = false;
     };
-  }, [character?.id, needsDetailHydration, hydrateAttempt]);
+  }, [charId, needsDetailHydration, hydrateAttempt]);
 
   const [activeTab, setActiveTab] = useState<'build' | 'talents' | 'constellations'>('build');
   const [showAlternateRotation, setShowAlternateRotation] = useState<boolean>(false);
@@ -302,7 +306,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   const [isLoadingScaling, setIsLoadingScaling] = useState(false);
 
   useEffect(() => {
-    if (!character) {
+    if (!charId && !charName) {
       setScalingData(null);
       return;
     }
@@ -313,12 +317,12 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
     const initialSkill = profile?.talents?.skill || 10;
     const initialBurst = profile?.talents?.burst || 10;
     setTalentLevels({ normal: initialNormal, skill: initialSkill, burst: initialBurst });
-    const charKey = character.id || character.name;
+    const charKey = charId || charName || '';
     getTalentScaling(charKey)
       .then((data) => {
         if (active) {
-          if (!data && character.name) {
-            getTalentScaling(character.name).then((fb) => {
+          if (!data && charName) {
+            return getTalentScaling(charName).then((fb) => {
               if (active) {
                 setScalingData(fb || null);
                 setIsLoadingScaling(false);
@@ -339,17 +343,17 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
     return () => {
       active = false;
     };
-  }, [character?.id, character?.name, profile?.talents?.auto, profile?.talents?.skill, profile?.talents?.burst]);
+  }, [charId, charName, profile?.talents?.auto, profile?.talents?.skill, profile?.talents?.burst]);
 
   // Sync customizer defaults with character weapon type
   useEffect(() => {
-    if (character) {
-      const typeList = WEAPONS_BY_TYPE[character.weapon] || [];
+    if (charId && charWeapon) {
+      const typeList = WEAPONS_BY_TYPE[charWeapon] || [];
       setCustomWeaponKey(profile?.weapon?.key || typeList[0]?.key || '');
       setCustomLevel(profile?.weapon?.level ?? 90);
       setCustomRefinement(profile?.weapon?.refinement ?? 1);
     }
-  }, [character?.id, character?.weapon, profile?.weapon?.key, profile?.weapon?.level, profile?.weapon?.refinement]);
+  }, [charId, charWeapon, profile?.weapon?.key, profile?.weapon?.level, profile?.weapon?.refinement]);
 
   const showTransferFeedback = (msg: string) => {
     setTransferToast(msg);

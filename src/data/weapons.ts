@@ -635,7 +635,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_EnsisAquilonis.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_EnsisAquilonis.png"
   },
   {
     "key": "RedhornStonethresher",
@@ -1537,7 +1537,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_FairyGarden.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_FairyGarden.png"
   },
   {
     "key": "CashflowSupervision",

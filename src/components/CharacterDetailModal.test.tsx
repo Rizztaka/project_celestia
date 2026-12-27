@@ -4,7 +4,7 @@ import type { OwnedWeapon } from '../types/genshin';
 import { CHARACTERS } from '../data/characters';
 import { rankWeaponsForCharacter } from '../engines/weapon-solver';
 import { formatReliabilityPresentation } from '../services/reliability-presentation';
-import { CharacterDetailModal } from './CharacterDetailModal';
+import { CharacterDetailModal, renderInlineBold } from './CharacterDetailModal';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
@@ -380,6 +380,49 @@ describe('CharacterDetailModal Component (M9 Phase 4 — Slice 3.3)', () => {
         const panelTag = html.match(new RegExp(`<div[^>]*id="${panelId}"[^>]*>`))?.[0];
         expect(panelTag).toContain('hidden=""');
       }
+    });
+  });
+
+  describe('6. renderInlineBold safe formatting helper', () => {
+    it('returns plain text untouched without extra elements', () => {
+      expect(renderInlineBold('Deals Cryo DMG to nearby opponents.')).toBe(
+        'Deals Cryo DMG to nearby opponents.',
+      );
+    });
+
+    it('renders single and multiple **bold** spans as <strong> elements', () => {
+      const single = renderToString(<p>{renderInlineBold('Enhances **Accolades**, increasing DMG.')}</p>);
+      expect(single).toContain('<strong class="font-semibold text-zinc-50">Accolades</strong>');
+      expect(single).not.toContain('**');
+
+      const multi = renderToString(
+        <p>{renderInlineBold('When **Sealed**, **Polestar** triggers **Elevated** DMG.')}</p>,
+      );
+      expect(multi).toContain('>Sealed</strong>');
+      expect(multi).toContain('>Polestar</strong>');
+      expect(multi).toContain('>Elevated</strong>');
+      expect(multi).not.toContain('**');
+    });
+
+    it('leaves unmatched **, empty ****, and newline-crossing spans literal', () => {
+      expect(renderInlineBold('Unmatched **bold marker')).toEqual(['Unmatched **bold marker']);
+      expect(renderInlineBold('Empty **** marker')).toEqual(['Empty ', '****', ' marker']);
+      const crossLine = decodeHtmlEntities(
+        renderToString(<p>{renderInlineBold('First **line\nSecond **word**')}</p>),
+      );
+      expect(crossLine).toContain('First **line');
+      expect(crossLine).toContain('>word</strong>');
+      expect(crossLine).not.toContain('>line\nSecond ');
+    });
+
+    it('keeps HTML-like strings strictly escaped inside and outside bold spans', () => {
+      const html = renderToString(
+        <p>{renderInlineBold('<script>alert(1)</script> **<img src=x onerror=alert(1)>**')}</p>,
+      );
+      expect(html).not.toContain('<script>');
+      expect(html).not.toContain('<img ');
+      expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+      expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     });
   });
 });

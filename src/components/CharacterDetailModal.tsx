@@ -49,6 +49,51 @@ import {
 import { getTalentScaling, type TalentScalingData } from '../data/talent-scaling';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
+/**
+ * Safely renders inline `**bold**` spans as React `<strong>` elements in O(n)
+ * without `dangerouslySetInnerHTML` or regex backtracking. Unmatched markers,
+ * empty `****`, and spans crossing newlines remain literal escaped text.
+ */
+export function renderInlineBold(text: string): React.ReactNode {
+  if (!text.includes('**')) return text;
+
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+
+  while (cursor < text.length) {
+    const start = text.indexOf('**', cursor);
+    if (start === -1) {
+      parts.push(text.slice(cursor));
+      break;
+    }
+    const close = text.indexOf('**', start + 2);
+    if (close === -1) {
+      parts.push(text.slice(cursor));
+      break;
+    }
+    if (start > cursor) {
+      parts.push(text.slice(cursor, start));
+    }
+    const inner = text.slice(start + 2, close);
+    if (inner.length === 0) {
+      parts.push('****');
+      cursor = close + 2;
+    } else if (inner.includes('\n')) {
+      parts.push('**');
+      cursor = start + 2;
+    } else {
+      parts.push(
+        <strong key={`bold-${start}`} className="font-semibold text-zinc-50">
+          {inner}
+        </strong>,
+      );
+      cursor = close + 2;
+    }
+  }
+
+  return parts;
+}
+
 function formatTalentValue(val: number, format: string): string {
   switch (format) {
     case 'F1P':
@@ -1493,7 +1538,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                     </div>
 
                     <p className="text-xs text-zinc-200 leading-relaxed whitespace-pre-line pl-0.5 break-words">
-                      {talent.description}
+                      {renderInlineBold(talent.description)}
                     </p>
 
                     {/* Interactive Level Slider & Parameter Table for Combat Talents */}
@@ -1691,7 +1736,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-zinc-200 leading-relaxed whitespace-pre-line pl-0.5 break-words">
-                      {c.description}
+                      {renderInlineBold(c.description)}
                     </p>
                   </div>
                 );

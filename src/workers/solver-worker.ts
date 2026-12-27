@@ -7,10 +7,7 @@ import type {
   TheaterSeasonConfig,
 } from '../types/genshin';
 import type { AbyssCycleConfig } from '../data/abyss-schedules';
-import { CHARACTER_CORE_BY_ID } from '../data/characters-core';
-import { solveAbyssDualTeams } from '../engines/abyss-solver';
 import { generateBestTeams } from '../engines/team-generator';
-import { autoDraftTheaterSchedule } from '../engines/theater-solver';
 
 export interface EligibleCharacterOverride {
   id: string;
@@ -55,16 +52,6 @@ export function executeSolverWorkerTask(
   type: string,
   payload: Record<string, unknown> = {},
 ): unknown {
-  if (type === 'SOLVE_ABYSS') {
-    const p = payload as SolveAbyssPayload;
-    return solveAbyssDualTeams(
-      p.ownedIds ?? [],
-      p.rosterProfiles,
-      p.cycle,
-      p.executionContext,
-      p.ownedWeapons,
-    );
-  }
   if (type === 'GENERATE_TEAMS') {
     const p = payload as GenerateTeamsPayload;
     return generateBestTeams(
@@ -73,35 +60,6 @@ export function executeSolverWorkerTask(
       p.rosterProfiles,
       p.ownedWeapons,
       p.allowCatalogFallback,
-      p.executionContext,
-    );
-  }
-  if (type === 'SOLVE_THEATER') {
-    const p = payload as SolveTheaterPayload;
-    if (!p.season) {
-      throw new Error('Missing required season in SOLVE_THEATER payload');
-    }
-    const resolvedEligible: Character[] = p.eligible
-      ? p.eligible
-      : (p.eligibleOverrides ?? []).flatMap((ov) => {
-          const base = ov.customCharacter ?? CHARACTER_CORE_BY_ID.get(ov.id);
-          if (!base) return [];
-          return [
-            {
-              ...base,
-              ...(ov.isOwned !== undefined ? { isOwned: ov.isOwned } : {}),
-              ...(ov.isTrial !== undefined ? { isTrial: ov.isTrial } : {}),
-              ...(ov.level !== undefined ? { level: ov.level } : {}),
-              ...(ov.constellation !== undefined ? { constellation: ov.constellation } : {}),
-            },
-          ];
-        });
-    return autoDraftTheaterSchedule(
-      resolvedEligible,
-      p.difficulty ?? 'Visionary',
-      p.season,
-      p.userLocks,
-      p.rosterProfiles,
       p.executionContext,
     );
   }
@@ -140,6 +98,8 @@ export function handleSolverWorkerMessage(
   }
 
   if (
+    type === 'SOLVE_ABYSS' ||
+    type === 'SOLVE_THEATER' ||
     type === 'EVALUATE_TEAM_BUILD' ||
     type === 'OPTIMIZE_TEAM_ARTIFACTS' ||
     type === 'CO_OPTIMIZE_WEAPONS' ||
@@ -151,7 +111,49 @@ export function handleSolverWorkerMessage(
     void (async () => {
       try {
         let result: unknown;
-        if (type === 'EVALUATE_TEAM_BUILD' || type === 'OPTIMIZE_TEAM_ARTIFACTS') {
+        if (type === 'SOLVE_ABYSS') {
+          const { solveAbyssDualTeams } = await import('../engines/abyss-solver');
+          const p = (payload ?? {}) as SolveAbyssPayload;
+          result = solveAbyssDualTeams(
+            p.ownedIds ?? [],
+            p.rosterProfiles,
+            p.cycle,
+            p.executionContext,
+            p.ownedWeapons,
+          );
+        } else if (type === 'SOLVE_THEATER') {
+          const [{ autoDraftTheaterSchedule }, { CHARACTER_CORE_BY_ID }] = await Promise.all([
+            import('../engines/theater-solver'),
+            import('../data/characters-core'),
+          ]);
+          const p = (payload ?? {}) as SolveTheaterPayload;
+          if (!p.season) {
+            throw new Error('Missing required season in SOLVE_THEATER payload');
+          }
+          const resolvedEligible: Character[] = p.eligible
+            ? p.eligible
+            : (p.eligibleOverrides ?? []).flatMap((ov) => {
+                const base = ov.customCharacter ?? CHARACTER_CORE_BY_ID.get(ov.id);
+                if (!base) return [];
+                return [
+                  {
+                    ...base,
+                    ...(ov.isOwned !== undefined ? { isOwned: ov.isOwned } : {}),
+                    ...(ov.isTrial !== undefined ? { isTrial: ov.isTrial } : {}),
+                    ...(ov.level !== undefined ? { level: ov.level } : {}),
+                    ...(ov.constellation !== undefined ? { constellation: ov.constellation } : {}),
+                  },
+                ];
+              });
+          result = autoDraftTheaterSchedule(
+            resolvedEligible,
+            p.difficulty ?? 'Visionary',
+            p.season,
+            p.userLocks,
+            p.rosterProfiles,
+            p.executionContext,
+          );
+        } else if (type === 'EVALUATE_TEAM_BUILD' || type === 'OPTIMIZE_TEAM_ARTIFACTS') {
           const mod = await import('../engines/joint-artifact-optimizer');
           const request =
             (payload ?? {}) as unknown as import('../types/team-optimizer').TeamOptimizationRequest;

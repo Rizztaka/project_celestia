@@ -11,7 +11,6 @@ import type {
 } from '../types/genshin';
 import { getWeaponCoreByKey as getWeaponByKey, WEAPONS_CORE_BY_TYPE as WEAPONS_BY_TYPE } from '../data/weapons-core';
 import { getCharacterStatWeights } from '../data/artifact-weights';
-import { DEFAULT_WEAPONS } from '../services/storage';
 import { evaluateEngineBoundaryReliability } from '../services/engine-reliability';
 
 /**
@@ -347,9 +346,9 @@ export function assignOptimalTeamWeapons(
 ): TeamWeaponAssignment[] {
   if (!teamMembers || teamMembers.length === 0) return [];
 
-  // If bag is empty, synthesize fallbacks from DEFAULT_WEAPONS or static database
+  // If bag is empty, synthesize fallbacks from the static database
   const bag: OwnedWeapon[] =
-    ownedWeapons && ownedWeapons.length > 0 ? [...ownedWeapons] : [...DEFAULT_WEAPONS];
+    ownedWeapons && ownedWeapons.length > 0 ? [...ownedWeapons] : [];
 
   // Count how many team members need each weapon type
   const membersByType: Record<string, number> = {};

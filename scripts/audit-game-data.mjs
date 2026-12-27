@@ -73,8 +73,8 @@ for (const line of charText.split('\n')) {
 if (duplicateCharIds.length > 0) {
   recordError('Axis 1', `Duplicate character IDs detected: ${duplicateCharIds.join(', ')}`);
 }
-if (characters.length !== 128) {
-  recordError('Axis 1', `Expected 128 playable characters, found ${characters.length}`);
+if (characters.length !== 130) {
+  recordError('Axis 1', `Expected 130 playable characters, found ${characters.length}`);
 }
 
 for (const c of characters) {
@@ -135,8 +135,8 @@ for (const w of weapons) {
 if (duplicateWeaponKeys.length > 0) {
   recordError('Axis 1', `Duplicate weapon keys detected: ${duplicateWeaponKeys.join(', ')}`);
 }
-if (weapons.length !== 256) {
-  recordError('Axis 1', `Expected 256 weapons, found ${weapons.length}`);
+if (weapons.length !== 259) {
+  recordError('Axis 1', `Expected 259 weapons, found ${weapons.length}`);
 }
 console.log(`  ✓ ${weapons.length} Weapons audited (keys, classes, baseAtk, rarity)`);
 
@@ -168,8 +168,8 @@ for (const a of artifacts) {
     recordError('Axis 1', `Artifact set "${a.name}" has no set bonus text`);
   }
 }
-if (artifacts.length !== 64) {
-  recordError('Axis 1', `Expected 64 Master Artifact Sets, found ${artifacts.length}`);
+if (artifacts.length !== 66) {
+  recordError('Axis 1', `Expected 66 Master Artifact Sets, found ${artifacts.length}`);
 }
 console.log(`  ✓ ${artifacts.length} Master Artifact Sets audited (IDs, names, set bonuses)`);
 
@@ -502,6 +502,10 @@ const requiredCoreDatasets = [
   'gacha_rules_character_7_2',
   'gacha_rules_weapon_7_2',
   'gacha_rules_chronicled_7_2',
+  'characters_v7_3_new',
+  'weapons_v7_3_new',
+  'artifacts_v7_3_new',
+  'enka_id_map_v7_3',
   'characters_v7_2_batch7',
   'weapons_v7_2_signatures',
   'artifacts_v7_2_master',
@@ -520,6 +524,9 @@ for (const reqId of requiredCoreDatasets) {
 
 // Axis 7: Ensure active core datasets match CURRENT_GAME_VERSION and are not stale
 const activeCoreIds = [
+  'characters_v7_3_new',
+  'weapons_v7_3_new',
+  'artifacts_v7_3_new',
   'characters_v7_2_batch7',
   'weapons_v7_2_signatures',
   'artifacts_v7_2_master',
@@ -528,8 +535,8 @@ const activeCoreIds = [
   'rotations_v7_2_catalog',
   'enka_id_map_v7_2',
   'team_archetypes_v7_2',
-  'cycle-7-2',
-  'season-7-2-hydro-electro-geo',
+  'cycle-7-3',
+  'season-7-2-dec-pyro-hydro-geo',
 ];
 for (const activeId of activeCoreIds) {
   const entry = provMap.get(activeId);

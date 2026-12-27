@@ -18,7 +18,7 @@ describe('M13.3 Structured Mechanical Effects Registry', () => {
       expect(effect.stacking.stackKey.length).toBeGreaterThan(0);
       expect(effect.stacking.maxStacks).toBeGreaterThanOrEqual(1);
       expect(['snapshot_on_cast', 'dynamic', 'static']).toContain(effect.snapshotBehavior);
-      expect(effect.version).toBe('7.2');
+      expect(effect.version).toBe('7.3');
     }
   });
 

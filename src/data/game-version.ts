@@ -1,11 +1,11 @@
 /**
  * Single Source of Truth (SSOT) for Game Version and Patch Cadence in Project Celestia.
  *
- * Current Baseline: Version 7.2 (Nod-Krai / Snezhnaya / Celestia era)
+ * Current Baseline: Version 7.3 ("The World She Loves" — Snezhnaya / Nod-Krai / Celestia era)
  * Standard Patch Cadence: 42 days (6 weeks)
  */
 
-export const CURRENT_GAME_VERSION = '7.2' as const;
+export const CURRENT_GAME_VERSION = '7.3' as const;
 export const PATCH_CYCLE_DAYS = 42 as const;
 
 export interface GameVersionInfo {
@@ -19,10 +19,10 @@ export interface GameVersionInfo {
 
 export const CURRENT_VERSION_INFO: GameVersionInfo = {
   version: CURRENT_GAME_VERSION,
-  name: 'Nod-Krai / Snezhnaya / Celestia',
-  releaseDate: '2026-11-04',
-  phase1EndDate: '2026-11-24',
-  phase2EndDate: '2026-12-15',
+  name: 'The World She Loves',
+  releaseDate: '2026-12-16',
+  phase1EndDate: '2027-01-05',
+  phase2EndDate: '2027-01-26',
   regionFocus: 'Snezhnaya & Nod-Krai',
 };
 

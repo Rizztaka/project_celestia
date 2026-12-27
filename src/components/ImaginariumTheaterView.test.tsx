@@ -95,7 +95,6 @@ describe('ImaginariumTheaterView Component (M9 Phase 4 — Surfaces #7 & #8)', (
     expect(novHtml).toContain('Version 7.2 · November 2026');
     expect(novHtml).toContain('Evaluating Reliability…');
     expect(novHtml).toContain('Support Cast Borrow Advisor');
-    expect(novHtml).toContain('Qualified · Advisory Only');
     expect(hasNestedButtons(novHtml)).toBe(false);
 
     for (const content of extractElementInnerHtmlByAttr(novHtml, /\brole="status"/)) {
@@ -106,21 +105,22 @@ describe('ImaginariumTheaterView Component (M9 Phase 4 — Surfaces #7 & #8)', (
     }
 
     const decHtml = renderToString(
-      <ImaginariumTheaterView ownedIds={sampleRoster} evaluatedAt="2026-12-05" />,
+      <ImaginariumTheaterView ownedIds={sampleRoster} evaluatedAt="2026-12-26" />,
     );
+    expect(decHtml).toContain('Qualified · Advisory Only');
     expect(decHtml).toMatch(
       /<option\b[^>]*value="season-7-2-dec-pyro-hydro-geo"[^>]*selected=""/,
     );
   });
 
   it('handles async worker solve lifecycle, stale-request suppression, and split error recovery', async () => {
-    const activeSeason = THEATER_SEASONS[0];
+    const activeSeason = THEATER_SEASONS.find((s) => s.id === 'season-7-2-dec-pyro-hydro-geo')!;
     const eligible = filterEligibleTheaterRoster(sampleRoster, activeSeason).eligible;
     const params = {
       effectiveEligible: eligible,
       difficulty: 'Normal' as const,
       activeSeason,
-      evaluatedAt: '2026-11-23',
+      evaluatedAt: '2026-12-26',
     };
     const key1 = buildTheaterSolveInputKey(params);
     const key2 = buildTheaterSolveInputKey({ ...params, difficulty: 'Visionary' });
@@ -220,7 +220,7 @@ describe('ImaginariumTheaterView Component (M9 Phase 4 — Surfaces #7 & #8)', (
     ).replace(/<!--\s*-->/g, '');
     expect(borrowHtml).toContain('Support Cast Borrow Advisor — Reliability Details');
     expect(borrowHtml).toContain('Data State: Estimated');
-    expect(CHARACTERS.length).toBe(128);
+    expect(CHARACTERS.length).toBe(130);
   });
 
   it('caches Theater solves up to 4 entries while segregating userLocks, lockedActNumbers, and Demo Mode', async () => {

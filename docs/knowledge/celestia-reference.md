@@ -1,6 +1,6 @@
-# Project Celestia — Authoritative Reference & Knowledge Base (v7.2 Baseline)
+# Project Celestia — Authoritative Reference & Knowledge Base (v7.3 Baseline)
 
-> **Persistent Memory Notice**: This document is the primary authoritative reference for Project Celestia. All models, agents, and subagents must treat this document and the underlying data files as the undisputed Single Source of Truth (SSOT). Under NO circumstances should an agent default to legacy 5.x or prior versions. The active baseline is **Version 7.2** (encompassing Nod-Krai, Snezhnaya, Natlan, Fontaine, and Celestia eras).
+> **Persistent Memory Notice**: This document is the primary authoritative reference for Project Celestia. All models, agents, and subagents must treat this document and the underlying data files as the undisputed Single Source of Truth (SSOT). Under NO circumstances should an agent default to legacy 5.x or prior versions. The active baseline is **Version 7.3** (encompassing Nod-Krai, Snezhnaya, Natlan, Fontaine, and Celestia eras).
 
 ---
 
@@ -13,7 +13,7 @@
 3. [Master Character Directory (128 Characters)](#3-master-character-directory-128-characters)
    - [Characters by Element](#characters-by-element)
    - [Characters by Region](#characters-by-region)
-   - [Version 7.2 & Modern Era Highlights](#version-72--modern-era-highlights)
+   - [Version 7.3 & Modern Era Highlights](#version-73--modern-era-highlights)
 4. [Master Artifact Sets Directory (64 Sets / 37 Combat Sets)](#4-master-artifact-sets-directory-64-sets--37-combat-sets)
    - [Artifact Sets by Release Era & Archetype](#artifact-sets-by-release-era--archetype)
    - [Complete 37-Set Combat Roster](#complete-37-set-combat-roster)
@@ -111,8 +111,8 @@ To decouple data verification authenticity from schedule temporal lifecycles and
 
 ### Self-Correction Protocol (Mandatory for All Agents)
 1. **Never Assume Outdated Baselines**:
-   - The current baseline is **Version 7.2**.
-   - If you catch yourself thinking Genshin is on version 5.0, 5.2, or 5.x, **STOP IMMEDIATELY**. Correct your assumption to 7.2.
+   - The current baseline is **Version 7.3**.
+   - If you catch yourself thinking Genshin is on version 5.0, 5.2, or 5.x, **STOP IMMEDIATELY**. Correct your assumption to 7.3.
 2. **Local Inspection First**:
    - Before answering queries about kits, passives, scaling, or builds, verify directly against the SSOT files listed above.
 3. **Web Cross-Check**:
@@ -124,7 +124,7 @@ To decouple data verification authenticity from schedule temporal lifecycles and
 
 ## 2. Active Baseline & Version Architecture
 
-Project Celestia models the full state of Genshin Impact up through **Version 7.2**.
+Project Celestia models the full state of Genshin Impact up through **Version 7.3**.
 Key regional progression:
 - **Mondstadt & Liyue**: v1.0+
 - **Inazuma**: v2.0+
@@ -132,7 +132,7 @@ Key regional progression:
 - **Fontaine**: v4.0+ (Arkhe system, Bond of Life, HP fluctuation mechanics)
 - **Natlan**: v5.0+ (Nightsoul Blessing, Phlogiston, Nightsoul Burst)
 - **Nod-Krai**: v6.0+ (Moonsign system, Ascendant Gleam, Lunar reactions)
-- **Snezhnaya & Celestia**: v7.0 - v7.2 (Polestar Fields, Stellar reactions, Hexerei rites, Abyss mastery)
+- **Snezhnaya & Celestia**: v7.0 - v7.3 (Polestar Fields, Stellar reactions, Hexerei rites, Abyss mastery)
 
 ---
 
@@ -140,7 +140,7 @@ Key regional progression:
 
 ### Summary Statistics
 - **Total Playable Characters**: **128** (including 6 element-specific Traveler configurations)
-- **5-Star Characters**: 76
+- **5-Star Characters**: 78
 - **4-Star Characters**: 52
 
 ### Characters by Element
@@ -192,11 +192,12 @@ Key regional progression:
 | **Xinyan** | `Xinyan` | 4★ | Claymore | Liyue | On-Field DPS | Pale Flame / Tenacity of the Millelith — Redhorn Stonethresher / Wolf's Gravestone |
 | **Yanfei** | `Yanfei` | 4★ | Catalyst | Liyue | On-Field DPS | Wanderer's Troupe / Crimson Witch of Flames — Lost Prayer to the Sacred Winds / The Widsith |
 
-#### Cryo (21 Characters)
+#### Cryo (22 Characters)
 
 | Name | ID | Rarity | Weapon | Region | Roles | Top Recommended Build (Artifacts / Weapons) |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
 | **Aloy** | `Aloy` | 5★ | Bow | Other | On-Field DPS | Blizzard Strayer / Noblesse Oblige — Thundering Pulse / Polar Star |
+| **Anastasya** | `Anastasya` | 5★ | Bow | Snezhnaya | On-Field DPS, Off-Field DPS, Buffer/Shred | Epochal Advent / Empyrean Sojourn — Silverdawn / Polar Star |
 | **Citlali** | `Citlali` | 5★ | Catalyst | Natlan | Sustain, Buffer/Shred | Scroll of the Hero of Cinder City / Noblesse Oblige — Starcaller's Watch / Wandering Evenstar |
 | **Escoffier** | `Escoffier` | 5★ | Polearm | Fontaine | Sustain, Buffer/Shred | Noblesse Oblige / Ocean-Hued Clam — Favonius Lance / Rightful Reward |
 | **Eula** | `Eula` | 5★ | Claymore | Mondstadt | On-Field DPS | Pale Flame / Bloodstained Chivalry — Song of Broken Pines / Beacon of the Reed Sea |
@@ -218,12 +219,13 @@ Key regional progression:
 | **Mika** | `Mika` | 4★ | Polearm | Mondstadt | Sustain, Buffer/Shred | Noblesse Oblige / Ocean-Hued Clam — Favonius Lance / Rightful Reward |
 | **Rosaria** | `Rosaria` | 4★ | Polearm | Mondstadt | On-Field DPS, Off-Field DPS | Noblesse Oblige / Emblem of Severed Fate — Staff of Homa / Deathmatch |
 
-#### Electro (22 Characters)
+#### Electro (23 Characters)
 
 | Name | ID | Rarity | Weapon | Region | Roles | Top Recommended Build (Artifacts / Weapons) |
 | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
 | **Clorinde** | `Clorinde` | 5★ | Sword | Fontaine | On-Field DPS | Fragment of Harmonic Whimsy / Gladiator's Finale — Absolution / Mistsplitter Reforged |
 | **Cyno** | `Cyno` | 5★ | Polearm | Sumeru | On-Field DPS | Gilded Dreams / Thundering Fury — Staff of the Scarlet Sands / Staff of Homa |
+| **Danica** | `Danica` | 5★ | Claymore | Snezhnaya | Buffer/Shred, Sustain, Off-Field DPS | Empyrean Sojourn / Noblesse Oblige — Torrents of Spring / Wolf's Gravestone |
 | **Flins** | `Flins` | 5★ | Polearm | Fontaine | On-Field DPS | Thundering Fury / Golden Troupe — Staff of Homa / Primordial Jade Winged-Spear |
 | **Ineffa** | `Ineffa` | 5★ | Polearm | Natlan | Buffer/Shred, Off-Field DPS | Scroll of the Hero of Cinder City / Golden Troupe — Staff of the Scarlet Sands / Favonius Lance |
 | **Keqing** | `Keqing` | 5★ | Sword | Liyue | On-Field DPS | Thundering Fury / Thundering Fury — Mistsplitter Reforged / Primordial Jade Cutter |
@@ -325,11 +327,13 @@ Key regional progression:
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **Columbina** | Hydro | 5★ | Catalyst | Buffer/Shred, Off-Field DPS | Golden Troupe, Deepwood Memories |
 
-#### Snezhnaya (8 Characters)
+#### Snezhnaya (10 Characters)
 
 | Name | Element | Rarity | Weapon | Roles | Primary Build |
 | :--- | :--- | :---: | :--- | :--- | :--- |
+| **Anastasya** | Cryo | 5★ | Bow | On-Field DPS, Off-Field DPS, Buffer/Shred | Epochal Advent, Empyrean Sojourn |
 | **Arlecchino** | Pyro | 5★ | Polearm | On-Field DPS | Fragment of Harmonic Whimsy, Gladiator's Finale |
+| **Danica** | Electro | 5★ | Claymore | Buffer/Shred, Sustain, Off-Field DPS | Empyrean Sojourn, Noblesse Oblige |
 | **Mitya** | Electro | 5★ | Catalyst | Buffer/Shred, Off-Field DPS | Gilded Dreams, Golden Troupe |
 | **Sandrone** | Cryo | 5★ | Claymore | On-Field DPS, Off-Field DPS | Golden Troupe, Marechaussee Hunter |
 | **Tartaglia** | Hydro | 5★ | Bow | On-Field DPS | Nymph's Dream, Heart of Depth |
@@ -503,7 +507,7 @@ Key regional progression:
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | **Aloy** | Cryo | 5★ | Bow | On-Field DPS | Blizzard Strayer, Noblesse Oblige |
 
-### Version 7.2 & Modern Era Highlights
+### Version 7.3 & Modern Era Highlights
 
 | Character | Element / Weapon | Rarity | Region | Key Mechanical Features & Kit Archetype |
 | :--- | :--- | :---: | :--- | :--- |
@@ -570,7 +574,7 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 | 18 | **Maiden Beloved** | Character Healing Effectiveness +15% | Using an Elemental Skill or Burst increases healing received by all party members by 20% for 10s. | Barbara, Diona |
 | 19 | **Marechaussee Hunter** | Normal & Charged Attack DMG +15% | When current HP increases or decreases, CRIT Rate +12% for 5s (max 3 stacks, +36% total CRIT Rate). | Arataki Itto, Gaming, Hu Tao, Lynette, Lyney, +9 more |
 | 20 | **Nighttime Whispers in the Echoing Woods** | ATK +18% | Using an Elemental Skill grants +20% Geo DMG for 10s. When shielded by Crystallize, grants +150% additional effect (total +50% Geo DMG). | Navia, Ningguang |
-| 21 | **Noblesse Oblige** | Elemental Burst DMG +20% | Using an Elemental Burst increases all party members' ATK by 20% for 12s (does not stack). | Aloy, Amber, Beidou, Bennett, Candace, +37 more |
+| 21 | **Noblesse Oblige** | Elemental Burst DMG +20% | Using an Elemental Burst increases all party members' ATK by 20% for 12s (does not stack). | Aloy, Amber, Beidou, Bennett, Candace, +38 more |
 | 22 | **Nymph's Dream** | Hydro DMG Bonus +15% | Normal/Charged/Plunge/Skill/Burst hits grant Mirrored Nymph stacks (+ATK% & +Hydro DMG%, up to +25% ATK and +15% Hydro). | Tartaglia, Traveler (Hydro) |
 | 23 | **Obsidian Codex** | DMG dealt +15% while in Nightsoul's Blessing | While on-field character is in Nightsoul's Blessing, consuming Nightsoul points increases CRIT Rate by 40% for 6s. | Chasca, Kinich, Mavuika, Mualani, Varesa, +1 more |
 | 24 | **Ocean-Hued Clam** | Healing Bonus +15% | Accumulates healing (including overheal) for 3s, then detonates a Sea-Dyed Foam dealing 90% of accumulated heal as Physical DMG (up to ~30k DMG). | Baizhu, Barbara, Charlotte, Dori, Escoffier, +9 more |
@@ -604,58 +608,60 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 | 10 | **Disenchantment in Deep Shadow** | 4★ | 5★ | Yes | ATK +18%. |
 | 11 | **Echoes of an Offering** | 4★ | 5★ | Yes | ATK +18%. |
 | 12 | **Emblem of Severed Fate** | 4★ | 5★ | Yes | Energy Recharge +20% |
-| 13 | **Finale of the Deep Galleries** | 4★ | 5★ | Yes | Cryo DMG Bonus +15% |
-| 14 | **Flower of Paradise Lost** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
-| 15 | **Fragment of Harmonic Whimsy** | 4★ | 5★ | Yes | ATK +18%. |
-| 16 | **Gilded Dreams** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
-| 17 | **Gladiator's Finale** | 4★ | 5★ | Yes | ATK +18%. |
-| 18 | **Golden Troupe** | 4★ | 5★ | Yes | Increases Elemental Skill DMG by 20%. |
-| 19 | **Heart of Depth** | 4★ | 5★ | Yes | Hydro DMG Bonus +15% |
-| 20 | **Heart of the Furnace** | 4★ | 5★ | Yes | ATK +18%. |
-| 21 | **Husk of Opulent Dreams** | 4★ | 5★ | Yes | DEF +30% |
-| 22 | **Lavawalker** | 4★ | 5★ | Yes | Pyro RES increased by 40%. |
-| 23 | **Long Night's Oath** | 4★ | 5★ | Yes | Plunging Attack DMG increased by 25%. |
-| 24 | **Maiden Beloved** | 4★ | 5★ | Yes | Character Healing Effectiveness +15% |
-| 25 | **Marechaussee Hunter** | 4★ | 5★ | Yes | Normal and Charged Attack DMG +15% |
-| 26 | **Night of the Sky's Unveiling** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
-| 27 | **Nighttime Whispers in the Echoing Woods** | 4★ | 5★ | Yes | ATK +18%. |
-| 28 | **Noblesse Oblige** | 4★ | 5★ | Yes | Elemental Burst DMG +20% |
-| 29 | **Nymph's Dream** | 4★ | 5★ | Yes | Hydro DMG Bonus +15% |
-| 30 | **Obsidian Codex** | 4★ | 5★ | Yes | While the equipping character is in Nightsoul's Blessing and is on the field, their DMG dealt is increased by 15%. |
-| 31 | **Ocean-Hued Clam** | 4★ | 5★ | Yes | Healing Bonus +15%. |
-| 32 | **Pale Flame** | 4★ | 5★ | Yes | Physical DMG is increased by 25%. |
-| 33 | **Retracing Bolide** | 4★ | 5★ | Yes | Increases Shield Strength by 35%. |
-| 34 | **Scarlet Proof** | 4★ | 5★ | Yes | ATK +18%. |
-| 35 | **Scroll of the Hero of Cinder City** | 4★ | 5★ | Yes | When a nearby party member triggers a Nightsoul Burst, the equipping character regenerates 6 Elemental Energy. |
-| 36 | **Shimenawa's Reminiscence** | 4★ | 5★ | Yes | ATK +18%. |
-| 37 | **Silken Moon's Serenade** | 4★ | 5★ | Yes | Energy Recharge +20%. |
-| 38 | **Song of Days Past** | 4★ | 5★ | Yes | Healing Bonus +15%. |
-| 39 | **Tenacity of the Millelith** | 4★ | 5★ | Yes | HP +20% |
-| 40 | **Thundering Fury** | 4★ | 5★ | Yes | Electro DMG Bonus +15% |
-| 41 | **Thundersoother** | 4★ | 5★ | Yes | Electro RES increased by 40%. |
-| 42 | **Unfinished Reverie** | 4★ | 5★ | Yes | ATK +18%. |
-| 43 | **Vermillion Hereafter** | 4★ | 5★ | Yes | ATK +18%. |
-| 44 | **Viridescent Venerer** | 4★ | 5★ | Yes | Anemo DMG Bonus +15% |
-| 45 | **Vourukasha's Glow** | 4★ | 5★ | Yes | HP +20% |
-| 46 | **Wanderer's Troupe** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
-| 47 | **Berserker** | 3★ | 4★ | Yes | CRIT Rate +12% |
-| 48 | **Brave Heart** | 3★ | 4★ | Yes | ATK +18%. |
-| 49 | **Defender's Will** | 3★ | 4★ | Yes | DEF +30% |
-| 50 | **Gambler** | 3★ | 4★ | Yes | Increases Elemental Skill DMG by 20%. |
-| 51 | **Instructor** | 3★ | 4★ | Yes | Increases Elemental Mastery by 80. |
-| 52 | **Martial Artist** | 3★ | 4★ | Yes | Normal and Charged Attack DMG +15% |
-| 53 | **Prayers for Destiny** | 3★ | 4★ | No | Affected by Hydro for 40% less time. |
-| 54 | **Prayers for Illumination** | 3★ | 4★ | No | Affected by Pyro for 40% less time. |
-| 55 | **Prayers for Wisdom** | 3★ | 4★ | No | Affected by Electro for 40% less time. |
-| 56 | **Prayers to Springtime** | 3★ | 4★ | No | Affected by Cryo for 40% less time. |
-| 57 | **Resolution of Sojourner** | 3★ | 4★ | Yes | ATK +18%. |
-| 58 | **Scholar** | 3★ | 4★ | Yes | Energy Recharge +20% |
-| 59 | **The Exile** | 3★ | 4★ | Yes | Energy Recharge +20% |
-| 60 | **Tiny Miracle** | 3★ | 4★ | Yes | All Elemental RES increased by 20%. |
-| 61 | **Adventurer** | 1★ | 3★ | No | Max HP increased by 1,000. |
-| 62 | **Lucky Dog** | 1★ | 3★ | No | DEF increased by 100. |
-| 63 | **Traveling Doctor** | 1★ | 3★ | No | Increases incoming healing by 20%. |
-| 64 | **Initiate** | 1★ | 1★ | No | None (Introductory set) |
+| 13 | **Empyrean Sojourn** | 4★ | 5★ | Yes | Energy Recharge +20%. |
+| 14 | **Epochal Advent** | 4★ | 5★ | Yes | ATK +18%. |
+| 15 | **Finale of the Deep Galleries** | 4★ | 5★ | Yes | Cryo DMG Bonus +15% |
+| 16 | **Flower of Paradise Lost** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
+| 17 | **Fragment of Harmonic Whimsy** | 4★ | 5★ | Yes | ATK +18%. |
+| 18 | **Gilded Dreams** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
+| 19 | **Gladiator's Finale** | 4★ | 5★ | Yes | ATK +18%. |
+| 20 | **Golden Troupe** | 4★ | 5★ | Yes | Increases Elemental Skill DMG by 20%. |
+| 21 | **Heart of Depth** | 4★ | 5★ | Yes | Hydro DMG Bonus +15% |
+| 22 | **Heart of the Furnace** | 4★ | 5★ | Yes | ATK +18%. |
+| 23 | **Husk of Opulent Dreams** | 4★ | 5★ | Yes | DEF +30% |
+| 24 | **Lavawalker** | 4★ | 5★ | Yes | Pyro RES increased by 40%. |
+| 25 | **Long Night's Oath** | 4★ | 5★ | Yes | Plunging Attack DMG increased by 25%. |
+| 26 | **Maiden Beloved** | 4★ | 5★ | Yes | Character Healing Effectiveness +15% |
+| 27 | **Marechaussee Hunter** | 4★ | 5★ | Yes | Normal and Charged Attack DMG +15% |
+| 28 | **Night of the Sky's Unveiling** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
+| 29 | **Nighttime Whispers in the Echoing Woods** | 4★ | 5★ | Yes | ATK +18%. |
+| 30 | **Noblesse Oblige** | 4★ | 5★ | Yes | Elemental Burst DMG +20% |
+| 31 | **Nymph's Dream** | 4★ | 5★ | Yes | Hydro DMG Bonus +15% |
+| 32 | **Obsidian Codex** | 4★ | 5★ | Yes | While the equipping character is in Nightsoul's Blessing and is on the field, their DMG dealt is increased by 15%. |
+| 33 | **Ocean-Hued Clam** | 4★ | 5★ | Yes | Healing Bonus +15%. |
+| 34 | **Pale Flame** | 4★ | 5★ | Yes | Physical DMG is increased by 25%. |
+| 35 | **Retracing Bolide** | 4★ | 5★ | Yes | Increases Shield Strength by 35%. |
+| 36 | **Scarlet Proof** | 4★ | 5★ | Yes | ATK +18%. |
+| 37 | **Scroll of the Hero of Cinder City** | 4★ | 5★ | Yes | When a nearby party member triggers a Nightsoul Burst, the equipping character regenerates 6 Elemental Energy. |
+| 38 | **Shimenawa's Reminiscence** | 4★ | 5★ | Yes | ATK +18%. |
+| 39 | **Silken Moon's Serenade** | 4★ | 5★ | Yes | Energy Recharge +20%. |
+| 40 | **Song of Days Past** | 4★ | 5★ | Yes | Healing Bonus +15%. |
+| 41 | **Tenacity of the Millelith** | 4★ | 5★ | Yes | HP +20% |
+| 42 | **Thundering Fury** | 4★ | 5★ | Yes | Electro DMG Bonus +15% |
+| 43 | **Thundersoother** | 4★ | 5★ | Yes | Electro RES increased by 40%. |
+| 44 | **Unfinished Reverie** | 4★ | 5★ | Yes | ATK +18%. |
+| 45 | **Vermillion Hereafter** | 4★ | 5★ | Yes | ATK +18%. |
+| 46 | **Viridescent Venerer** | 4★ | 5★ | Yes | Anemo DMG Bonus +15% |
+| 47 | **Vourukasha's Glow** | 4★ | 5★ | Yes | HP +20% |
+| 48 | **Wanderer's Troupe** | 4★ | 5★ | Yes | Increases Elemental Mastery by 80. |
+| 49 | **Berserker** | 3★ | 4★ | Yes | CRIT Rate +12% |
+| 50 | **Brave Heart** | 3★ | 4★ | Yes | ATK +18%. |
+| 51 | **Defender's Will** | 3★ | 4★ | Yes | DEF +30% |
+| 52 | **Gambler** | 3★ | 4★ | Yes | Increases Elemental Skill DMG by 20%. |
+| 53 | **Instructor** | 3★ | 4★ | Yes | Increases Elemental Mastery by 80. |
+| 54 | **Martial Artist** | 3★ | 4★ | Yes | Normal and Charged Attack DMG +15% |
+| 55 | **Prayers for Destiny** | 3★ | 4★ | No | Affected by Hydro for 40% less time. |
+| 56 | **Prayers for Illumination** | 3★ | 4★ | No | Affected by Pyro for 40% less time. |
+| 57 | **Prayers for Wisdom** | 3★ | 4★ | No | Affected by Electro for 40% less time. |
+| 58 | **Prayers to Springtime** | 3★ | 4★ | No | Affected by Cryo for 40% less time. |
+| 59 | **Resolution of Sojourner** | 3★ | 4★ | Yes | ATK +18%. |
+| 60 | **Scholar** | 3★ | 4★ | Yes | Energy Recharge +20% |
+| 61 | **The Exile** | 3★ | 4★ | Yes | Energy Recharge +20% |
+| 62 | **Tiny Miracle** | 3★ | 4★ | Yes | All Elemental RES increased by 20%. |
+| 63 | **Adventurer** | 1★ | 3★ | No | Max HP increased by 1,000. |
+| 64 | **Lucky Dog** | 1★ | 3★ | No | DEF increased by 100. |
+| 65 | **Traveling Doctor** | 1★ | 3★ | No | Increases incoming healing by 20%. |
+| 66 | **Initiate** | 1★ | 1★ | No | None (Introductory set) |
 
 ---
 
@@ -666,15 +672,15 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 | Weapon Class | Total Weapons | 5★ Weapons | 4★ Weapons | 3★ Weapons | 1★–2★ Weapons |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Sword** | 62 | 19 | 35 | 6 | 2 |
-| **Claymore** | 45 | 11 | 27 | 5 | 2 |
+| **Claymore** | 47 | 12 | 28 | 5 | 2 |
 | **Polearm** | 43 | 13 | 25 | 3 | 2 |
-| **Bow** | 50 | 12 | 31 | 5 | 2 |
+| **Bow** | 51 | 13 | 31 | 5 | 2 |
 | **Catalyst** | 56 | 21 | 28 | 5 | 2 |
-| **Total** | **256** | **76** | **146** | **24** | **10** |
+| **Total** | **259** | **78** | **147** | **24** | **10** |
 
 > **Combat Weapons (3★–5★)**: **246 weapons** (76 5★, 146 4★, 24 3★) with full refinement curves (R1–R5).
 
-### 5★ Signature Weapons Catalogue (All 76 Weapons)
+### 5★ Signature Weapons Catalogue (All 78 Weapons)
 
 #### Swords (19 Weapons)
 
@@ -698,7 +704,7 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 - **Uraku Misugiri**: Base ATK 542, critDMG 88.2% | *Brocade Bloom, Shrine Sword*: Normal Attack DMG is increased by 16% and Elemental Skill DMG is increased by 24%. After a nearby active character deals Geo DMG, the aforementioned effects increase by 100% for 15s. Additionally, the wielder's DEF is increased by 20%. *(Recommended for: Albedo, Chiori)*
 - **Whitelake Frostfeather**: Base ATK 674, critRate 22.1% | *Snow Swan's Finale*: When the equipping character hits an opponent with their Elemental Skill, they gain "Lake-Hued Lament": ATK increases by 8% for 8s. This effect can trigger once every 0.1s. Max 3 stacks, and each stack's duration is independent. At 3 stacks, the CRIT DMG of any Stellar Glimmer reaction DMG caused by the equipping character is increased by 50%, and triggering Stellar Glimmer reactions or Stellar Glimmer reaction DMG will also restore 4 Elemental Energy to the character. This Energy recovery effect can trigger once every 3.5s. Can be triggered even when the equipping character is off-field.
 
-#### Claymores (11 Weapons)
+#### Claymores (12 Weapons)
 
 - **A Teaspoon of Transcendence**: Base ATK 674, critDMG 44.1% | *White Fairy's Queening*: ATK is increased by 28%. Additionally, each time the equipping character hits an opponent with their Charged Attack, they attain "Transcendence" for a short time: their Stellar-Conduct and Stellar Swirl reaction DMG is increased by 16% for 5s. This effect can stack once every 0.2s, max 3 stacks.
 - **A Thousand Blazing Suns**: Base ATK 741, critRate 11.0% | *Sunset Reignites the Dawn*: Gain the "Scorching Brilliance" effect when using an Elemental Skill or Burst: CRIT DMG increased by 20% and ATK increased by 28% for 6s. This effect can trigger once every 10s. While a "Scorching Brilliance" instance is active, its duration is increased by 2s after Normal or Charged attacks deal Elemental DMG. This effect can trigger once every second, and the max duration increase is 6s. Additionally, when the equipping character is in the Nightsoul's Blessing state, "Scorching Brilliance" effects are increased by 75%, and its duration will not count down when the equipping character is off-field. *(Recommended for: Mavuika)*
@@ -709,8 +715,9 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 - **Skyward Pride**: Base ATK 674, enerRech 36.8% | *Sky-ripping Dragon Spine*: Increases all DMG by 8%. After using an Elemental Burst, a vacuum blade that does 80% of ATK as DMG to opponents along its path will be created when Normal or Charged Attacks hit. Lasts for 20s or 8 vacuum blades.
 - **Song of Broken Pines**: Base ATK 741, physicaldmg_ 20.7% | *Rebel's Banner-Hymn*: A part of the "Millennial Movement" that wanders amidst the winds. Increases ATK by 16%, and when Normal or Charged Attacks hit opponents, the character gains a Sigil of Whispers. This effect can be triggered once every 0.3s. When you possess 4 Sigils of Whispers, all of them will be consumed and all nearby party members will obtain the "Millennial Movement: Banner-Hymn" effect for 12s. "Millennial Movement: Banner-Hymn" increases Normal ATK SPD by 12% and increases ATK by 20%. Once this effect is triggered, you will not gain Sigils of Whispers for 20s. Of the many effects of the "Millennial Movement," buffs of the same type will not stack. *(Recommended for: Eula, Freminet)*
 - **The Unforged**: Base ATK 608, atk 49.6% | *Golden Majesty*: Increases Shield Strength by 20%. Scoring hits on opponents increases ATK by 4% for 8s. Max 5 stacks. Can only occur once every 0.3s. While protected by a shield, this ATK increase effect is increased by 100%. *(Recommended for: Navia)*
+- **Torrents of Spring**: Base ATK 741, atk 16.5% | *Wavebreaking Thunder*: The equipping character's ATK is increased by 16%. When their Electro attacks hit opponents, they gain "Attendant's Measure" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 20%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 16% ATK and the active party member an additional 20% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field. *(Recommended for: Danica)*
 - **Verdict**: Base ATK 674, critRate 22.1% | *Many Oaths of Dawn and Dusk*: Increases ATK by 20%. When party members obtain Elemental Shards from Crystallize or trigger Lunar-Crystallize reactions, the equipping character will gain 1 Seal, increasing Elemental Skill DMG by 18%. The Seal lasts for 15s, and the equipper may have up to 2 Seals at once. All of the equipper's Seals will disappear 0.2s after their Elemental Skill deals DMG. Up to 1 Seal may be obtained every second through the Lunar-Crystallize reaction. *(Recommended for: Navia)*
-- **Wolf's Gravestone**: Base ATK 608, atk 49.6% | *Wolfish Tracker*: Increases ATK by 20%. On hit, attacks against opponents with less than 30% HP increase all party members' ATK by 40% for 12s. Can only occur once every 30s. *(Recommended for: Aino, Beidou, Chongyun, Dehya, Diluc, Eula, Mavuika, Razor, Sandrone, Sayu, Varka, Xinyan)*
+- **Wolf's Gravestone**: Base ATK 608, atk 49.6% | *Wolfish Tracker*: Increases ATK by 20%. On hit, attacks against opponents with less than 30% HP increase all party members' ATK by 40% for 12s. Can only occur once every 30s. *(Recommended for: Aino, Beidou, Chongyun, Danica, Dehya, Diluc, Eula, Mavuika, Razor, Sandrone, Sayu, Varka, Xinyan)*
 
 #### Polearms (13 Weapons)
 
@@ -728,7 +735,7 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 - **Symphonist of Scents**: Base ATK 608, critDMG 66.2% | *Seasoned Symphony*: ATK is increased by 12%. When the equipping character is off-field, ATK is increased by an additional 12%. After initiating healing, the equipping character and the character(s) they have healed will obtain the "Sweet Echoes" effect, increasing their ATK by 32% for 3s. This effect can be triggered even if the equipping character is off-field.
 - **Vortex Vanquisher**: Base ATK 608, atk 49.6% | *Golden Majesty*: Increases Shield Strength by 20%. Scoring hits on opponents increases ATK by 4% for 8s. Max 5 stacks. Can only occur once every 0.3s. While protected by a shield, this ATK increase effect is increased by 100%.
 
-#### Bows (12 Weapons)
+#### Bows (13 Weapons)
 
 - **Amos' Bow**: Base ATK 608, atk 49.6% | *Strong-Willed*: Increases Normal and Charged Attack DMG by 12%. After a Normal or Charged Attack is fired, DMG dealt increases by a further 8% every 0.1s the arrow is in the air for up to 5 times. *(Recommended for: Ganyu)*
 - **Aqua Simulacra**: Base ATK 542, critDMG 88.2% | *The Cleansing Form*: HP is increased by 16%. When there are opponents nearby, the DMG dealt by the wielder of this weapon is increased by 20%. This will take effect whether the character is on-field or not. *(Recommended for: Chasca, Fischl, Ganyu, Linnea, Lyney, Tartaglia, Tighnari, Venti, Yelan, Yoimiya)*
@@ -736,7 +743,8 @@ The Celestia engine tracks **64 Master Artifact Sets** in `src/data/artifacts-ma
 - **Elegy for the End**: Base ATK 608, enerRech 55.1% | *The Parting Refrain*: A part of the "Millennial Movement" that wanders amidst the winds. Increases Elemental Mastery by 60. When the Elemental Skills or Elemental Bursts of the character wielding this weapon hit opponents, that character gains a Sigil of Remembrance. This effect can be triggered once every 0.2s and can be triggered even if said character is not on the field. When you possess 4 Sigils of Remembrance, all of them will be consumed and all nearby party members will obtain the "Millennial Movement: Farewell Song" effect for 12s. "Millennial Movement: Farewell Song" increases Elemental Mastery by 100 and increases ATK by 20%. Once this effect is triggered, you will not gain Sigils of Remembrance for 20s. Of the many effects of the "Millennial Movement," buffs of the same type will not stack. *(Recommended for: Amber, Collei, Faruzan, Gorou, Jahoda, Kujou Sara, Ororon, Venti, Yelan)*
 - **Golden Frostbound Oath**: Base ATK 542, critDMG 88.2% | *Dawn's Salutation Returned*: Increase DEF by 16%. When the equipping character's Elemental Skill or Lunar-Crystallize attacks hit opponents, gain the Frost Fae's Favor effect for 6s: Geo DMG inflicted by the equipping character increases by 40%, Lunar-Crystallize Reaction DMG increases by 40%. While this effect is active, if there are Moondrifts near the equipping character, all other nearby party members will gain the Frost Fae's Mischief effect: Geo DMG dealt increases by 20% and Lunar-Crystallize Reaction DMG increases by 20%. This effect can be triggered even when the equipping character is off-field.
 - **Hunter's Path**: Base ATK 542, critRate 44.1% | *At the End of the Beast-Paths*: Gain 12% All Elemental DMG Bonus. Obtain the Tireless Hunt effect after hitting an opponent with a Charged Attack. This effect increases Charged Attack DMG by 160% of Elemental Mastery. This effect will be removed after 12 Charged Attacks or 10s. Only 1 instance of Tireless Hunt can be gained every 12s. *(Recommended for: Ganyu, Sethos, Tighnari)*
-- **Polar Star**: Base ATK 608, critRate 33.1% | *Daylight's Augury*: Elemental Skill and Elemental Burst DMG increased by 12%. After a Normal Attack, Charged Attack, Elemental Skill or Elemental Burst hits an opponent, 1 stack of Ashen Nightstar will be gained for 12s. When 1/2/3/4 stacks of Ashen Nightstar are present, ATK is increased by 10/20/30/48%. The stack of Ashen Nightstar created by the Normal Attack, Charged Attack, Elemental Skill or Elemental Burst will be counted independently of the others. *(Recommended for: Aloy, Fischl, Tartaglia)*
+- **Polar Star**: Base ATK 608, critRate 33.1% | *Daylight's Augury*: Elemental Skill and Elemental Burst DMG increased by 12%. After a Normal Attack, Charged Attack, Elemental Skill or Elemental Burst hits an opponent, 1 stack of Ashen Nightstar will be gained for 12s. When 1/2/3/4 stacks of Ashen Nightstar are present, ATK is increased by 10/20/30/48%. The stack of Ashen Nightstar created by the Normal Attack, Charged Attack, Elemental Skill or Elemental Burst will be counted independently of the others. *(Recommended for: Aloy, Anastasya, Fischl, Tartaglia)*
+- **Silverdawn**: Base ATK 674, critDMG 44.1% | *White Star Overture*: The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 40% and Stellar Glimmer reaction CRIT DMG by 40%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 10 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field. *(Recommended for: Anastasya)*
 - **Silvershower Heartstrings**: Base ATK 542, hp 66.2% | *Dryas's Nocturne*: The equipping character can gain the Remedy effect. When they possess 1/2/3 Remedy stacks, Max HP will increase by 12%/24%/40%. 1 stack may be gained when the following conditions are met: 1 stack for 25s when using an Elemental Skill; 1 stack for 25s when the value of a Bond of Life value increases; 1 stack for 20s for performing healing. Stacks can still be triggered when the equipping character is not on the field. Each stack's duration is counted independently. In addition, when 3 stacks are active, Elemental Burst CRIT Rate will be increased by 28%. This effect will be canceled 4s after falling under 3 stacks. *(Recommended for: Sigewinne)*
 - **Skyward Harp**: Base ATK 674, critRate 22.1% | *Echoing Ballad*: Increases CRIT DMG by 20%. Hits have a 60% chance to inflict a small AoE attack, dealing 125% Physical ATK DMG. Can only occur once every 4s. *(Recommended for: Faruzan, Fischl, Kujou Sara)*
 - **The Daybreak Chronicles**: Base ATK 674, critDMG 44.1% | *Ode Beyond Time*: The equipping character gains Stirring Dawn Breeze: 3s after leaving combat, Normal Attack, Elemental Skill, and Elemental Burst DMG is increased by 60%. While in combat, this DMG Bonus will decrease by 10% per second until it reaches 0%. When the equipping character's Normal Attacks, Elemental Skills, or Elemental Bursts hit an opponent, the DMG Bonus for the corresponding DMG type is increased by 10% until it reaches 60%. This effect can be triggered once every 0.1s for each of the attack types mentioned above. This effect can be triggered even if the equipping character is off-field. Additionally, when the party possesses Hexerei: Secret Rite effects, when the equipping character's Normal Attacks, Elemental Skills, or Elemental Bursts hit an opponent, the DMG Bonus for all these DMG types is increased by 20% instead.

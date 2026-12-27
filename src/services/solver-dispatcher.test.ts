@@ -249,7 +249,7 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
   });
 
   it('proves production worker-handler vs. main-thread fallback parity for dispatchAutoDraftTheater', async () => {
-    const activeSeason = THEATER_SEASONS[0];
+    const activeSeason = THEATER_SEASONS.find((s) => s.id === 'season-7-2-dec-pyro-hydro-geo')!;
     const eligible = filterEligibleTheaterRoster(sampleRoster, activeSeason).eligible;
 
     vi.resetModules();
@@ -261,7 +261,7 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
       activeSeason,
       undefined,
       undefined,
-      DETERMINISTIC_CONTEXT,
+      { evaluatedAt: '2026-12-26' },
     );
 
     vi.resetModules();
@@ -273,7 +273,7 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
       activeSeason,
       undefined,
       undefined,
-      DETERMINISTIC_CONTEXT,
+      { evaluatedAt: '2026-12-26' },
     );
 
     expect(tracker.getInvocationCount()).toBe(1);
@@ -287,7 +287,7 @@ describe('Solver Dispatcher — Production Worker Handler & structuredClone Pari
     expect(workerTheater.reliability.status).toBe('qualified');
     expect(workerTheater.reliability.isActionable).toBe(false);
     expect(workerTheater.seasonAnalysis?.reliability).toEqual(workerTheater.reliability);
-    expect(workerTheater.reliability.evaluatedAt).toBe('2026-11-23');
+    expect(workerTheater.reliability.evaluatedAt).toBe('2026-12-26');
   });
 
   it('preserves identical reliability when worker transport crashes and falls back to main thread', async () => {

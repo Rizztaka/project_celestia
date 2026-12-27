@@ -6,7 +6,7 @@ test.describe('Journey 17: Abyss Dual Team Reliability Disclosure & Swap Halves'
   test('verifies badge/banner/details disclosure, keyboard nav, cycle & pairing transitions, healthy Swap Halves, Axe WCAG, and 320px responsiveness', async ({
     page,
   }) => {
-    await page.clock.setFixedTime(new Date('2026-11-23T12:00:00Z'));
+    await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'));
     await clearAllStorage(page);
     await enableDemoMode(page);
     await navigateToTab(page, /Endgame Helper/i);
@@ -22,16 +22,14 @@ test.describe('Journey 17: Abyss Dual Team Reliability Disclosure & Swap Halves'
       abyssPanel.getByRole('heading', { name: /Spiral Abyss Floor 12 Deployment/i }),
     ).toBeVisible();
 
-    // 1. Healthy active cycle (cycle-7-2): Reliable badge, omitted banner, collapsed details panel
+    // 1. Active provisional cycle (cycle-7-3): Qualified badge, details panel
     const dualTeamHeader = abyssPanel.locator('> div').first().locator('> div').first();
     const badgeTrigger = dualTeamHeader.getByRole('button', {
       name: /Toggle reliability details\./i,
     });
     await expect(badgeTrigger).toBeVisible();
-    await expect(badgeTrigger).toContainText('Reliable');
-    await expect(badgeTrigger).toContainText('Live-Actionable');
+    await expect(badgeTrigger).toContainText('Qualified');
     await expect(badgeTrigger).toHaveAttribute('aria-expanded', 'false');
-    await expect(abyssPanel.locator('[data-reliability-container]')).toHaveCount(0);
 
     const panelId = await badgeTrigger.getAttribute('aria-controls');
     expect(panelId).toBeTruthy();
@@ -46,8 +44,8 @@ test.describe('Journey 17: Abyss Dual Team Reliability Disclosure & Swap Halves'
     await expect(badgeTrigger).toHaveAttribute('aria-expanded', 'true');
     await expect(detailsPanel).toBeVisible();
     await expect(detailsPanel).toContainText('Spiral Abyss Floor 12 — Reliability Details');
-    await expect(detailsPanel).toContainText('Evaluated UTC: 2026-11-23');
-    await expect(detailsPanel).toContainText('cycle-7-2');
+    await expect(detailsPanel).toContainText('Evaluated UTC: 2026-12-26');
+    await expect(detailsPanel).toContainText('cycle-7-3');
 
     await page.keyboard.press('Space');
     await expect(badgeTrigger).toHaveAttribute('aria-expanded', 'false');
@@ -75,7 +73,7 @@ test.describe('Journey 17: Abyss Dual Team Reliability Disclosure & Swap Halves'
       if ((await lineupButtons.count()) > 1) {
         await lineupButtons.nth(1).click();
         await expect(lineupButtons.nth(1)).toHaveAttribute('aria-pressed', 'true');
-        await expect(badgeTrigger).toContainText('Reliable');
+        await expect(badgeTrigger).toContainText('Qualified');
         await lineupButtons.nth(0).click();
         await expect(lineupButtons.nth(0)).toHaveAttribute('aria-pressed', 'true');
       }
@@ -91,7 +89,7 @@ test.describe('Journey 17: Abyss Dual Team Reliability Disclosure & Swap Halves'
     await expect(swapBtn).toContainText('Swapped Halves');
     await expect(teamHeadings.nth(0)).toHaveText(originalSecondTeamName);
     await expect(teamHeadings.nth(1)).toHaveText(originalFirstTeamName);
-    await expect(badgeTrigger).toContainText('Reliable');
+    await expect(badgeTrigger).toContainText('Qualified');
 
     // Details drawer still toggles cleanly while swapped
     await badgeTrigger.click();

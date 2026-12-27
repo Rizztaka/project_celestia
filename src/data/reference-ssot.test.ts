@@ -16,11 +16,11 @@ describe('Persistent Reference SSOT Verification', () => {
   const geminiPath = path.join(rootDir, 'GEMINI.md');
   const referencePath = path.join(rootDir, 'docs', 'knowledge', 'celestia-reference.md');
 
-  it('verifies GEMINI.md enforces Version 7.2 baseline and designates SSOT data files', () => {
+  it('verifies GEMINI.md enforces Version 7.3 baseline and designates SSOT data files', () => {
     expect(fs.existsSync(geminiPath), 'GEMINI.md must exist in root').toBe(true);
     const gemini = fs.readFileSync(geminiPath, 'utf8');
 
-    expect(gemini).toContain('7.2');
+    expect(gemini).toContain('7.3');
     expect(gemini).toContain('Nod-Krai');
     expect(gemini).toContain('Strictly forbid defaulting to 5.x');
     expect(gemini).toContain('src/data/characters.ts');
@@ -35,7 +35,7 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(fs.existsSync(referencePath), 'docs/knowledge/celestia-reference.md must exist').toBe(true);
     const content = fs.readFileSync(referencePath, 'utf8');
     expect(content.length).toBeGreaterThan(10000);
-    expect(content).toContain('v7.2 Baseline');
+    expect(content).toContain('v7.3 Baseline');
   });
 
   it('documents all 124+ canonical playable characters in celestia-reference.md', () => {
@@ -48,9 +48,9 @@ describe('Persistent Reference SSOT Verification', () => {
     }
   });
 
-  it('documents all 64 master artifact sets (including 37 combat sets) in celestia-reference.md', () => {
+  it('documents all 66 master artifact sets (including 39 combat sets) in celestia-reference.md', () => {
     const content = fs.readFileSync(referencePath, 'utf8');
-    expect(ARTIFACTS_MASTER.length).toBe(64);
+    expect(ARTIFACTS_MASTER.length).toBe(66);
 
     const expectedSets = new Set<string>();
     for (const char of CHARACTERS) {
@@ -61,7 +61,7 @@ describe('Persistent Reference SSOT Verification', () => {
       }
     }
 
-    expect(expectedSets.size).toBe(37);
+    expect(expectedSets.size).toBe(39);
     for (const setName of expectedSets) {
       expect(content, `Missing combat artifact set ${setName} in celestia-reference.md`).toContain(`**${setName}**`);
     }
@@ -72,26 +72,26 @@ describe('Persistent Reference SSOT Verification', () => {
     }
   });
 
-  it('accurately reports the weapon distribution matrix (256 weapons: 76 5★, 146 4★, 24 3★, 10 1★-2★)', () => {
+  it('accurately reports the weapon distribution matrix (259 weapons: 78 5★, 147 4★, 24 3★, 10 1★-2★)', () => {
     const content = fs.readFileSync(referencePath, 'utf8');
-    expect(WEAPONS_DATA.length).toBeGreaterThanOrEqual(253);
-    expect(WEAPONS_DATA.length).toBe(256);
+    expect(WEAPONS_DATA.length).toBeGreaterThanOrEqual(256);
+    expect(WEAPONS_DATA.length).toBe(259);
 
     const fiveStars = WEAPONS_DATA.filter((w) => w.rarity === 5);
     const fourStars = WEAPONS_DATA.filter((w) => w.rarity === 4);
     const threeStars = WEAPONS_DATA.filter((w) => w.rarity === 3);
     const lowStars = WEAPONS_DATA.filter((w) => w.rarity <= 2);
 
-    expect(fiveStars.length).toBe(76);
-    expect(fourStars.length).toBe(146);
+    expect(fiveStars.length).toBe(78);
+    expect(fourStars.length).toBe(147);
     expect(threeStars.length).toBe(24);
     expect(lowStars.length).toBe(10);
 
     // Verify each weapon type distribution
     expect(content).toMatch(/\|\s*\*\*Sword\*\*\s*\|\s*62\s*\|\s*19\s*\|\s*35\s*\|\s*6\s*\|\s*2\s*\|/);
-    expect(content).toMatch(/\|\s*\*\*Claymore\*\*\s*\|\s*45\s*\|\s*11\s*\|\s*27\s*\|\s*5\s*\|\s*2\s*\|/);
+    expect(content).toMatch(/\|\s*\*\*Claymore\*\*\s*\|\s*47\s*\|\s*12\s*\|\s*28\s*\|\s*5\s*\|\s*2\s*\|/);
     expect(content).toMatch(/\|\s*\*\*Polearm\*\*\s*\|\s*43\s*\|\s*13\s*\|\s*25\s*\|\s*3\s*\|\s*2\s*\|/);
-    expect(content).toMatch(/\|\s*\*\*Bow\*\*\s*\|\s*50\s*\|\s*12\s*\|\s*31\s*\|\s*5\s*\|\s*2\s*\|/);
+    expect(content).toMatch(/\|\s*\*\*Bow\*\*\s*\|\s*51\s*\|\s*13\s*\|\s*31\s*\|\s*5\s*\|\s*2\s*\|/);
     expect(content).toMatch(/\|\s*\*\*Catalyst\*\*\s*\|\s*56\s*\|\s*21\s*\|\s*28\s*\|\s*5\s*\|\s*2\s*\|/);
   });
 
@@ -124,9 +124,9 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(content).toContain('Artifact ID & Weapon Key Integrity');
   });
 
-  it('guarantees 100% unique artifact IDs across all 64 master artifact sets without collision', () => {
-    expect(ARTIFACTS_MASTER.length).toBe(64);
-    expect(Object.keys(ARTIFACTS_BY_ID).length).toBe(64);
+  it('guarantees 100% unique artifact IDs across all 66 master artifact sets without collision', () => {
+    expect(ARTIFACTS_MASTER.length).toBe(66);
+    expect(Object.keys(ARTIFACTS_BY_ID).length).toBe(66);
 
     // Verify Resolution of Sojourner (id: 10001) and Initiate (id: 10000)
     const sojourner = getArtifactSet('10001');
@@ -138,9 +138,9 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(initiate?.name).toBe('Initiate');
   });
 
-  it('guarantees 100% unique weapon keys across all 256 weapons and indexes quest variants', () => {
-    expect(WEAPONS_DATA.length).toBe(256);
-    expect(Object.keys(WEAPONS_BY_KEY).length).toBe(256);
+  it('guarantees 100% unique weapon keys across all 259 weapons and indexes quest variants', () => {
+    expect(WEAPONS_DATA.length).toBe(259);
+    expect(Object.keys(WEAPONS_BY_KEY).length).toBe(259);
 
     // Verify Prized Isshin Blade quest progression variants
     expect(WEAPONS_BY_KEY['PrizedIsshinBlade']).toBeDefined();
@@ -193,9 +193,15 @@ describe('Persistent Reference SSOT Verification', () => {
     }
   });
 
-  it('registers active Version 7.2 Floor 12 cycles (cycle-7-2 & cycle-7-1) as default active schedules', () => {
-    expect(DEFAULT_ACTIVE_ABYSS_CYCLE_ID).toBe('cycle-7-2');
-    expect(ABYSS_CYCLES[0].id).toBe('cycle-7-2');
+  it('registers active Version 7.3 Floor 12 cycle (cycle-7-3) and retains v7.2/v7.1 archives', () => {
+    expect(DEFAULT_ACTIVE_ABYSS_CYCLE_ID).toBe('cycle-7-3');
+    expect(ABYSS_CYCLES[0].id).toBe('cycle-7-3');
+    const cycle73 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-3');
+    expect(cycle73).toBeDefined();
+    expect(cycle73?.name).toContain('Glistening Moon');
+    expect(cycle73?.version).toBe('7.3');
+    expect(cycle73?.chambers).toHaveLength(3);
+
     const cycle72 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-2');
     expect(cycle72).toBeDefined();
     expect(cycle72?.name).toContain('Stellar Fracture');
@@ -214,43 +220,45 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(ABYSS_CYCLES.some((c) => c.id === 'cycle-5-1')).toBe(true);
   });
 
-  it('registers active Version 7.2 Imaginarium Theater seasons (season-7-2-hydro-electro-geo & upcoming)', () => {
-    expect(DEFAULT_ACTIVE_THEATER_SEASON_ID).toBe('season-7-2-hydro-electro-geo');
-    expect(THEATER_SEASONS[0].id).toBe('season-7-2-hydro-electro-geo');
+  it('registers active December 2026 Imaginarium Theater season as default through 2027-01-01', () => {
+    expect(DEFAULT_ACTIVE_THEATER_SEASON_ID).toBe('season-7-2-dec-pyro-hydro-geo');
     const activeSeason = THEATER_SEASONS.find(
-      (s) => s.id === 'season-7-2-hydro-electro-geo'
+      (s) => s.id === 'season-7-2-dec-pyro-hydro-geo'
     );
     expect(activeSeason).toBeDefined();
-    expect(activeSeason?.elements).toEqual(['Hydro', 'Electro', 'Geo']);
-    expect(activeSeason?.openingCastIds).toEqual(['Columbina', 'Clorinde', 'Navia', 'Furina', 'Mitya', 'Zhongli']);
-    expect(activeSeason?.specialGuestIds).toEqual(['Mavuika', 'Nahida', 'Chasca', 'KaedeharaKazuha']);
+    expect(activeSeason?.elements).toEqual(['Pyro', 'Hydro', 'Geo']);
     expect(activeSeason?.sourceUrl).toBeDefined();
     expect(activeSeason?.verifiedAt).toBeDefined();
 
-    const upcomingSeason = THEATER_SEASONS.find(
-      (s) => s.id === 'season-7-2-dec-pyro-hydro-geo'
+    const novSeason = THEATER_SEASONS.find(
+      (s) => s.id === 'season-7-2-hydro-electro-geo'
     );
-    expect(upcomingSeason).toBeDefined();
-    expect(upcomingSeason?.elements).toEqual(['Pyro', 'Hydro', 'Geo']);
+    expect(novSeason).toBeDefined();
+    expect(novSeason?.elements).toEqual(['Hydro', 'Electro', 'Geo']);
+    expect(novSeason?.openingCastIds).toEqual(['Columbina', 'Clorinde', 'Navia', 'Furina', 'Mitya', 'Zhongli']);
+    expect(novSeason?.specialGuestIds).toEqual(['Mavuika', 'Nahida', 'Chasca', 'KaedeharaKazuha']);
   });
 
-  it('verifies BannerPhase SSOT, 7.2 Phase 1 four-stars, and getActiveBannerPhase', () => {
-    const phase1 = BANNER_PHASES.find((p) => p.id === 'banner_7_2_phase_1');
+  it('verifies BannerPhase SSOT, 7.3 Phase 1 four-stars, and getActiveBannerPhase', () => {
+    const phase1 = BANNER_PHASES.find((p) => p.id === 'banner_7_3_phase_1');
     expect(phase1).toBeDefined();
-    expect(phase1?.featured4StarIds).toEqual(['Valeriy', 'Charlotte', 'Rosaria']);
+    expect(phase1?.featured4StarIds).toEqual(['Alyosha', 'Layla', 'Sucrose']);
     expect(phase1?.characterBanners).toEqual([
-      { characterId: 'Mitya', signatureWeaponKey: 'StarsealedEdict' },
-      { characterId: 'Furina', signatureWeaponKey: 'SplendorOfTranquilWaters' },
+      { characterId: 'Anastasya', signatureWeaponKey: 'Silverdawn' },
+      { characterId: 'Danica', signatureWeaponKey: 'TorrentsOfSpring' },
     ]);
-    expect(phase1?.sourceUrl).toBeDefined();
+    expect(phase1?.sourceUrl).toBe('https://genshin.hoyoverse.com/en/news/detail/168308');
     expect(phase1?.verifiedAt).toBeDefined();
 
     // Date aware resolution
+    const activeDec = getActiveBannerPhase(new Date('2026-12-26'));
+    expect(activeDec?.id).toBe('banner_7_3_phase_1');
+
+    const activeJan = getActiveBannerPhase(new Date('2027-01-10'));
+    expect(activeJan?.id).toBe('banner_7_3_phase_2');
+
     const activeNov = getActiveBannerPhase(new Date('2026-11-16'));
     expect(activeNov?.id).toBe('banner_7_2_phase_1');
-
-    const activeLateNov = getActiveBannerPhase(new Date('2026-11-25'));
-    expect(activeLateNov?.id).toBe('banner_7_2_phase_2');
 
     const outOfBounds = getActiveBannerPhase(new Date('2030-01-01'));
     expect(outOfBounds).toBeUndefined();
@@ -276,16 +284,16 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(fallback.id).toBe(THEATER_SEASONS[0].id);
   });
 
-  it('verifies Abyss cycle-7-2 metadata and date-aware resolution', () => {
-    const cycle72 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-2');
-    expect(cycle72).toBeDefined();
-    expect(cycle72?.effectiveStartDate).toBe('2026-11-16');
-    expect(cycle72?.effectiveEndDate).toBe('2026-12-16');
-    expect(cycle72?.sourceUrl).toBeDefined();
-    expect(cycle72?.verifiedAt).toBeDefined();
+  it('verifies Abyss cycle-7-3 metadata and date-aware resolution', () => {
+    const cycle73 = ABYSS_CYCLES.find((c) => c.id === 'cycle-7-3');
+    expect(cycle73).toBeDefined();
+    expect(cycle73?.effectiveStartDate).toBe('2026-12-16');
+    expect(cycle73?.effectiveEndDate).toBe('2027-01-16');
+    expect(cycle73?.sourceUrl).toBe('https://genshin.hoyoverse.com/en/news/detail/167187');
+    expect(cycle73?.verifiedAt).toBeDefined();
 
-    const activeCycle = getActiveAbyssCycle(new Date('2026-11-16'));
-    expect(activeCycle.id).toBe('cycle-7-2');
+    const activeCycle = getActiveAbyssCycle(new Date('2026-12-26'));
+    expect(activeCycle.id).toBe('cycle-7-3');
   });
 
   it('verifies endgame-helper derives CURRENT_ABYSS_CHAMBERS directly from getActiveAbyssCycle', () => {
@@ -298,8 +306,8 @@ describe('Persistent Reference SSOT Verification', () => {
 
     const c1SecondHalf = CURRENT_ABYSS_CHAMBERS.find((c) => c.chamber === 1 && c.half === 'Second Half');
     expect(c1SecondHalf).toBeDefined();
-    expect(c1SecondHalf?.recommendedElements).toContain('Hydro');
-    expect(c1SecondHalf?.enemies).toContain('Abyss Lector: Fathomless Flames');
+    expect(c1SecondHalf?.recommendedElements).toContain('Anemo');
+    expect(c1SecondHalf?.enemies).toContain('Watcher: Fallen Vigil');
   });
 
   it('validates dynamic talent scaling curves and parameters for key modern and canonical characters', async () => {
@@ -318,8 +326,8 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(columbina?.burst).toBeDefined();
   });
 
-  it('resolves dynamic talent scaling curves across all 128 playable characters', async () => {
-    expect(CHARACTERS.length).toBe(128);
+  it('resolves dynamic talent scaling curves across all 130 playable characters', async () => {
+    expect(CHARACTERS.length).toBe(130);
     for (const char of CHARACTERS) {
       const scaling = await getTalentScaling(char.id);
       expect(scaling, `Missing talent scaling for ${char.id} (${char.name})`).toBeDefined();

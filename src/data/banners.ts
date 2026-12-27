@@ -20,8 +20,41 @@ export interface BannerPhase {
 
 export const BANNER_PHASES: BannerPhase[] = [
   {
-    id: 'banner_7_2_phase_1',
+    id: 'banner_7_3_phase_1',
     version: CURRENT_GAME_VERSION,
+    phaseName: '7.3 P1: Anastasya & Danica',
+    startDate: '2026-12-16',
+    endDate: '2027-01-05',
+    characterBanners: [
+      { characterId: 'Anastasya', signatureWeaponKey: 'Silverdawn' },
+      { characterId: 'Danica', signatureWeaponKey: 'TorrentsOfSpring' },
+    ],
+    featured4StarIds: ['Alyosha', 'Layla', 'Sucrose'],
+    weaponBanner: {
+      featuredWeapons: ['Silverdawn', 'TorrentsOfSpring'],
+    },
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168308',
+    verifiedAt: '2026-12-26',
+  },
+  {
+    id: 'banner_7_3_phase_2',
+    version: CURRENT_GAME_VERSION,
+    phaseName: '7.3 P2: Nicole & Varka (Provisional)',
+    startDate: '2027-01-05',
+    endDate: '2027-01-26',
+    characterBanners: [
+      { characterId: 'Nicole', signatureWeaponKey: 'AngelosHeptades' },
+      { characterId: 'Varka', signatureWeaponKey: 'GestOfTheMightyWolf' },
+    ],
+    weaponBanner: {
+      featuredWeapons: ['AngelosHeptades', 'GestOfTheMightyWolf'],
+    },
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167569',
+    verifiedAt: '2026-12-26',
+  },
+  {
+    id: 'banner_7_2_phase_1',
+    version: '7.2',
     phaseName: '7.2 P1: Mitya & Furina',
     startDate: '2026-11-04',
     endDate: '2026-11-24',
@@ -33,12 +66,12 @@ export const BANNER_PHASES: BannerPhase[] = [
     weaponBanner: {
       featuredWeapons: ['StarsealedEdict', 'SplendorOfTranquilWaters'],
     },
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167139',
     verifiedAt: '2026-11-16',
   },
   {
     id: 'banner_7_2_phase_2',
-    version: CURRENT_GAME_VERSION,
+    version: '7.2',
     phaseName: '7.2 P2: Zibai & Linnea',
     startDate: '2026-11-24',
     endDate: '2026-12-15',
@@ -49,12 +82,12 @@ export const BANNER_PHASES: BannerPhase[] = [
     weaponBanner: {
       featuredWeapons: ['LightOfFoliarIncision', 'AquaSimulacra'],
     },
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167370',
     verifiedAt: '2026-11-16',
   },
   {
     id: 'banner_7_2_natlan_chronicled',
-    version: CURRENT_GAME_VERSION,
+    version: '7.2',
     phaseName: '7.2 Natlan Chronicled Wish',
     startDate: '2026-11-24',
     endDate: '2026-12-15',

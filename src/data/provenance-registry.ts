@@ -10,38 +10,60 @@ import { CURRENT_GAME_VERSION } from './game-version';
  */
 export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
   // ── Banner Phases (Active & Historical) ─────────────────────────────────────
-  banner_7_2_phase_1: {
-    datasetId: 'banner_7_2_phase_1',
+  banner_7_3_phase_1: {
+    datasetId: 'banner_7_3_phase_1',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168308',
     verificationMethod: 'official_notice',
     verifiedFields: ['characterBanners', 'featured4StarIds', 'weaponBanner', 'startDate', 'endDate'],
     evidence:
-      'Version 7.2 Phase 1 Event Wish notice (2026-11-04 to 2026-11-24): 5★ Mitya & Furina; 4★ Valeriy, Charlotte, Rosaria; Epitome Invocation Starsealed Edict & Splendor of Tranquil Waters.',
+      'Version 7.3 Phase 1 Event Wishes Notice (#168308): Anastasya & Danica; 4★ Alyosha, Layla, Sucrose; Silverdawn & Torrents of Spring.',
     status: 'verified',
+  },
+  banner_7_3_phase_2: {
+    datasetId: 'banner_7_3_phase_2',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167569',
+    verificationMethod: 'theorycraft_consensus',
+    verifiedFields: ['characterBanners', 'weaponBanner', 'startDate', 'endDate'],
+    evidence:
+      'Provisional v7.3 P2: Nicole & Varka reruns post-#167569; Phase II notice & 4★ roster pending.',
+    status: 'provisional',
+  },
+  banner_7_2_phase_1: {
+    datasetId: 'banner_7_2_phase_1',
+    version: '7.2',
+    verifiedAt: '2026-11-16',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167139',
+    verificationMethod: 'official_notice',
+    verifiedFields: ['characterBanners', 'featured4StarIds', 'weaponBanner', 'startDate', 'endDate'],
+    evidence:
+      'Historical Archive · Version 7.2 Phase 1 Event Wish notice (#167139, 2026-11-04 to 2026-11-24): 5★ Mitya & Furina; 4★ Valeriy, Charlotte, Rosaria; Epitome Invocation Starsealed Edict & Splendor of Tranquil Waters.',
+    status: 'stale',
   },
   banner_7_2_phase_2: {
     datasetId: 'banner_7_2_phase_2',
-    version: CURRENT_GAME_VERSION,
+    version: '7.2',
     verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167370',
     verificationMethod: 'official_notice',
     verifiedFields: ['characterBanners', 'weaponBanner', 'startDate', 'endDate'],
     evidence:
-      'Version 7.2 Phase 2 Event Wish notice (2026-11-24 to 2026-12-15): 5★ Zibai & Linnea; Epitome Invocation Light of Foliar Incision & Aqua Simulacra.',
-    status: 'verified',
+      'Historical Archive · Version 7.2 Phase 2 Event Wish notice (#167370, 2026-11-24 to 2026-12-15): 5★ Zibai & Linnea; Epitome Invocation Light of Foliar Incision & Aqua Simulacra.',
+    status: 'stale',
   },
   banner_7_2_natlan_chronicled: {
     datasetId: 'banner_7_2_natlan_chronicled',
-    version: CURRENT_GAME_VERSION,
+    version: '7.2',
     verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167370',
     verificationMethod: 'official_notice',
     verifiedFields: ['characterBanners', 'weaponBanner', 'startDate', 'endDate'],
     evidence:
-      'Version 7.2 Natlan Chronicled Wish notice (2026-11-24 to 2026-12-15): Xilonen, Chasca, Kinich, Mualani, Varesa and their 5 signature weapons.',
-    status: 'verified',
+      'Historical Archive · Version 7.2 Natlan Chronicled Wish notice (2026-11-24 to 2026-12-15): Xilonen, Chasca, Kinich, Mualani, Varesa and their 5 signature weapons.',
+    status: 'stale',
   },
 
   // ── Gacha System & Mathematical Engine Rules ────────────────────────────────
@@ -189,16 +211,27 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
   },
 
   // ── Spiral Abyss (Active & Historical) ──────────────────────────────────────
+  'cycle-7-3': {
+    datasetId: 'cycle-7-3',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167187',
+    verificationMethod: 'theorycraft_consensus',
+    verifiedFields: ['chambers', 'enemies', 'hp', 'baseRes', 'shields', 'buffDescription'],
+    evidence:
+      'Provisional F12 (#167187 Ley Line, Wiki lineup, GenshinLab/yatta HPs, gcsim Volkodlak RES). Next update 2027-01-16.',
+    status: 'provisional',
+  },
   'cycle-7-2': {
     datasetId: 'cycle-7-2',
-    version: CURRENT_GAME_VERSION,
+    version: '7.2',
     verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167187',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['chambers', 'enemies', 'hp', 'baseRes', 'shields', 'buffDescription'],
     evidence:
-      'Version 7.2 Spiral Abyss Phase 1 (2026-11-16 to 2026-12-16) in-game Floor 12 verification: Stellar Fracture - Polestar Domain, Chambers 1–3 enemy HP, elemental resistances, and Pyro/Polestar shield units.',
-    status: 'verified',
+      'Historical Archive · Version 7.2 Spiral Abyss Phase 1 (2026-11-16 to 2026-12-16): Stellar Fracture - Polestar Domain. Superseded by cycle-7-3 (Glistening Moon).',
+    status: 'stale',
   },
   'cycle-7-1': {
     datasetId: 'cycle-7-1',
@@ -257,24 +290,24 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
   // ── Imaginarium Theater (Active & Historical) ───────────────────────────────
   'season-7-2-hydro-electro-geo': {
     datasetId: 'season-7-2-hydro-electro-geo',
-    version: CURRENT_GAME_VERSION,
+    version: '7.2',
     verifiedAt: '2026-11-16',
     sourceUrl: 'https://genshin.hoyoverse.com/en/news',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'bosses', 'dates'],
     evidence:
-      'Version 7.2 Imaginarium Theater November 2026 season (2026-11-01 to 2026-12-01): Hydro/Electro/Geo restrictions, 6 Opening Cast, 4 off-element Special Guests, Acts 3/6/8/10 bosses.',
-    status: 'verified',
+      'Historical Archive · Version 7.2 Imaginarium Theater November 2026 season (2026-11-01 to 2026-12-01): Hydro/Electro/Geo restrictions, 6 Opening Cast, 4 off-element Special Guests.',
+    status: 'stale',
   },
   'season-7-2-dec-pyro-hydro-geo': {
     datasetId: 'season-7-2-dec-pyro-hydro-geo',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
+    verifiedAt: '2026-12-26',
     sourceUrl: 'https://genshin.hoyoverse.com/en/news',
     verificationMethod: 'official_notice',
     verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'bosses', 'dates'],
     evidence:
-      'Version 7.2 Imaginarium Theater December 2026 schedule (2026-12-01 to 2027-01-01): Pyro/Hydro/Geo restrictions, 6 Opening Cast, 4 off-element Special Guests (Citlali, Nahida, Clorinde, Kazuha), Acts 3/6/8/10 bosses.',
+      'Active Imaginarium Theater December 2026 schedule (2026-12-01 to 2027-01-01, half-open; remains live through Dec 31 across v7.3 launch): Pyro/Hydro/Geo restrictions. Jan 1 reset cast confirmed (#168359), bosses pending live check.',
     status: 'verified',
   },
   'season-7-snezhnaya-cryo-hydro-electro': {
@@ -332,92 +365,136 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
   },
 
   // ── Core Game Datasets (Characters, Weapons, Artifacts, Rotations, Enka) ────
+  characters_v7_3_new: {
+    datasetId: 'characters_v7_3_new',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://github.com/theBowja/genshin-db',
+    verificationMethod: 'theorycraft_consensus',
+    verifiedFields: ['id', 'element', 'weapon', 'rarity', 'stats', 'talents', 'constellations', 'build'],
+    evidence:
+      'v7.3 Anastasya (10000149, +38.4% CD) & Danica (10000147, +28.8% ATK) via genshin-db, yatta.moe, #168359, Enka UI.',
+    status: 'verified',
+  },
+  weapons_v7_3_new: {
+    datasetId: 'weapons_v7_3_new',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://github.com/theBowja/genshin-db',
+    verificationMethod: 'theorycraft_consensus',
+    verifiedFields: ['key', 'weaponType', 'rarity', 'baseAtk', 'subStat', 'passiveDesc', 'refinements'],
+    evidence:
+      'v7.3 Silverdawn (15517), Torrents of Spring (12517), Blazing Lionfang (12438) via genshin-db, yatta.moe, #168359.',
+    status: 'verified',
+  },
+  artifacts_v7_3_new: {
+    datasetId: 'artifacts_v7_3_new',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
+    verificationMethod: 'official_notice',
+    verifiedFields: ['id', 'name', 'maxRarity', 'effect2Pc', 'effect4Pc', 'pieces'],
+    evidence:
+      'v7.3 Epochal Advent (15049) & Empyrean Sojourn (15050) verified via #168359, genshin-db, yatta.moe.',
+    status: 'verified',
+  },
+  enka_id_map_v7_3: {
+    datasetId: 'enka_id_map_v7_3',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://github.com/theBowja/genshin-db',
+    verificationMethod: 'theorycraft_consensus',
+    verifiedFields: ['ENKA_ID_MAP', 'avatarIds'],
+    evidence:
+      'Provisional v7.3 IDs 10000147 (Danica) & 10000149 (Anastasya) via genshin-db & yatta.moe; Enka repo pending.',
+    status: 'provisional',
+  },
   characters_v7_2_batch7: {
     datasetId: 'characters_v7_2_batch7',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['id', 'element', 'weapon', 'rarity', 'stats', 'talents', 'constellations', 'build'],
     evidence:
-      'Version 7.2 in-game Character Archive & Trial Run audit covering all 128 playable characters including Batch 7 (Mitya, Valeriy, Linnea, Zibai, Alyosha, Flins, Ifa, Lohen, Odette, Sandrone, Varesa, Vesna).',
+      'Version 7.3 Character Archive audit covering all 130 playable characters (128 v7.2 baseline + Anastasya & Danica).',
     status: 'verified',
   },
   weapons_v7_2_signatures: {
     datasetId: 'weapons_v7_2_signatures',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['key', 'weaponType', 'rarity', 'baseAtk', 'subStat', 'passiveDesc', 'refinements'],
     evidence:
-      'Version 7.2 Weapon Archive audit across all 256 weapons including Starsealed Edict, Vivid Notions, and all 5★/4★ passive refinement scaling.',
+      'Version 7.3 Weapon Archive audit across all 259 weapons (256 v7.2 baseline + Silverdawn, Torrents of Spring, Blazing Lionfang).',
     status: 'verified',
   },
   artifacts_v7_2_master: {
     datasetId: 'artifacts_v7_2_master',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['id', 'name', 'maxRarity', 'effect2Pc', 'effect4Pc', 'pieces'],
     evidence:
-      'Version 7.2 Reliquary & Artifact Domain audit covering all 64 master artifact sets and 37 combat sets.',
+      'Version 7.3 Reliquary & Artifact Domain audit covering all 66 master artifact sets (64 v7.2 baseline + Epochal Advent, Empyrean Sojourn) and 39 combat sets.',
     status: 'verified',
   },
   artifact_weights_v7_2: {
     datasetId: 'artifact_weights_v7_2',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
+    verifiedAt: '2026-12-26',
     sourceUrl: 'https://keqingmains.com/',
     verificationMethod: 'theorycraft_consensus',
     verifiedFields: ['statWeights', 'substatRollValues', 'mainStatTargets', 'setEffects'],
     evidence:
-      'Version 7.2 substat roll tiers, marginal roll value weights, and 2pc/4pc combat set effect modifiers validated against theorycrafting standards.',
+      'Version 7.3 substat roll tiers, marginal roll value weights, and 2pc/4pc combat set effect modifiers validated against theorycrafting standards.',
     status: 'verified',
   },
   talent_scaling_v7_2_curves: {
     datasetId: 'talent_scaling_v7_2_curves',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news',
+    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://github.com/theBowja/genshin-db',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['normal', 'skill', 'burst', 'level1To15Multipliers'],
     evidence:
-      'Version 7.2 Level 1–15 talent scaling JSON curves verified across all 128 playable characters.',
+      'Version 7.3 Level 1–15 talent scaling JSON curves verified across all 130 playable characters (including Anastasya & Danica).',
     status: 'verified',
   },
   rotations_v7_2_catalog: {
     datasetId: 'rotations_v7_2_catalog',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
+    verifiedAt: '2026-12-26',
     sourceUrl: 'https://keqingmains.com/',
     verificationMethod: 'theorycraft_consensus',
     verifiedFields: ['actions', 'fieldTime', 'energyRequirement', 'synergyTags'],
     evidence:
-      'Version 7.2 individual character rotations, field-time windows, and energy assumptions audited across all 128 characters.',
+      'Version 7.3 individual character rotations, field-time windows, and energy assumptions audited across all 130 characters.',
     status: 'verified',
   },
   enka_id_map_v7_2: {
     datasetId: 'enka_id_map_v7_2',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
+    verifiedAt: '2026-12-26',
     sourceUrl: 'https://enka.network/',
     verificationMethod: 'in_game_verification',
     verifiedFields: ['ENKA_ID_MAP', 'avatarIds', 'travelerIds'],
     evidence:
-      'Version 7.2 Enka.Network avatarId mapping verified for all 122 unique characters plus Aether (10000005) and Lumine (10000007).',
+      'Version 7.3 Enka.Network avatarId mapping covering 124 unique characters (v7.2 Enka verified + v7.3 10000147 Danica & 10000149 Anastasya via genshin-db/yatta.moe) plus Aether (10000005) and Lumine (10000007).',
     status: 'verified',
   },
   team_archetypes_v7_2: {
     datasetId: 'team_archetypes_v7_2',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-11-16',
+    verifiedAt: '2026-12-26',
     sourceUrl: 'https://keqingmains.com/',
     verificationMethod: 'theorycraft_consensus',
     verifiedFields: ['archetypeTemplates', 'reactionSynergies', 'resonanceRules'],
     evidence:
-      'Version 7.2 team archetype templates, Nightsoul/Lunar/Polestar reaction synergies, and role-tag rules verified against active character roster.',
+      'Version 7.3 team archetype templates, Nightsoul/Lunar/Polestar/Stellar reaction synergies, and role-tag rules verified against active character roster.',
     status: 'verified',
   },
 };

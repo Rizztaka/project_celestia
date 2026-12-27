@@ -635,7 +635,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_EnsisAquilonis.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_EnsisAquilonis.png"
   },
   {
     "key": "RedhornStonethresher",
@@ -737,6 +737,30 @@ export const WEAPONS_DATA: WeaponData[] = [
       "atk"
     ],
     "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Kunwu.png"
+  },
+  {
+    "key": "TorrentsOfSpring",
+    "name": "Torrents of Spring",
+    "weaponType": "Claymore",
+    "rarity": 5,
+    "isCombatWeapon": true,
+    "baseAtk": 741,
+    "subStatType": "atk_",
+    "subStatValue": "16.5%",
+    "passiveName": "Wavebreaking Thunder",
+    "passiveDesc": "The equipping character's ATK is increased by 16%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 20%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 16% ATK and the active party member an additional 20% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field.",
+    "refinements": {
+      "r1": "The equipping character's ATK is increased by 16%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 20%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 16% ATK and the active party member an additional 20% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field.",
+      "r2": "The equipping character's ATK is increased by 20%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 25%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 20% ATK and the active party member an additional 25% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field.",
+      "r3": "The equipping character's ATK is increased by 24%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 30%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 24% ATK and the active party member an additional 30% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field.",
+      "r4": "The equipping character's ATK is increased by 28%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 35%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 28% ATK and the active party member an additional 35% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field.",
+      "r5": "The equipping character's ATK is increased by 32%. When their Electro attacks hit opponents, they gain \"Attendant's Measure\" for 15s: The Stellar-Conduct reaction DMG dealt by the active party member is increased by 40%. While this effect is active, hits from the equipping character's attacks that trigger Stellar-Conduct or are considered to deal Stellar-Conduct reaction DMG enhance the effect, granting the equipping character an additional 32% ATK and the active party member an additional 40% Stellar-Conduct reaction DMG bonus. These effects can be triggered even when the equipping character is off-field."
+    },
+    "tags": [
+      "atk",
+      "team-buff"
+    ],
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Anchor.png"
   },
   {
     "key": "Verdict",
@@ -1307,6 +1331,31 @@ export const WEAPONS_DATA: WeaponData[] = [
     "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Worldbane.png"
   },
   {
+    "key": "Silverdawn",
+    "name": "Silverdawn",
+    "weaponType": "Bow",
+    "rarity": 5,
+    "isCombatWeapon": true,
+    "baseAtk": 674,
+    "subStatType": "critDMG_",
+    "subStatValue": "44.1%",
+    "passiveName": "White Star Overture",
+    "passiveDesc": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 40% and Stellar Glimmer reaction CRIT DMG by 40%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 10 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field.",
+    "refinements": {
+      "r1": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 40% and Stellar Glimmer reaction CRIT DMG by 40%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 10 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field.",
+      "r2": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 52% and Stellar Glimmer reaction CRIT DMG by 52%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 10.5 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field.",
+      "r3": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 64% and Stellar Glimmer reaction CRIT DMG by 64%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 11 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field.",
+      "r4": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 76% and Stellar Glimmer reaction CRIT DMG by 76%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 11.5 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field.",
+      "r5": "The equipping character gains White Crown's Bequest for 6s after using an Elemental Skill or Elemental Burst, increasing their ATK by 88% and Stellar Glimmer reaction CRIT DMG by 88%. Its duration is extended by 3s when the equipping character triggers a Stellar Glimmer reaction or deals Stellar Glimmer reaction DMG while White Crown's Bequest is active. This extension can occur once every 0.1s, up to 8 times per instance of White Crown's Bequest. Additionally, the equipping character regenerates 12 Elemental Energy when they trigger a Stellar Glimmer reaction or deal Stellar Glimmer reaction DMG, up to once every 18s. These effects can be triggered even when the equipping character is off-field."
+    },
+    "tags": [
+      "crit",
+      "atk",
+      "er"
+    ],
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Ullr.png"
+  },
+  {
     "key": "SilvershowerHeartstrings",
     "name": "Silvershower Heartstrings",
     "weaponType": "Bow",
@@ -1488,7 +1537,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_FairyGarden.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_FairyGarden.png"
   },
   {
     "key": "CashflowSupervision",
@@ -2920,6 +2969,30 @@ export const WEAPONS_DATA: WeaponData[] = [
       "atk"
     ],
     "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_GlintstoneClaymore.png"
+  },
+  {
+    "key": "BlazingLionfang",
+    "name": "Blazing Lionfang",
+    "weaponType": "Claymore",
+    "rarity": 4,
+    "isCombatWeapon": true,
+    "baseAtk": 510,
+    "subStatType": "enerRech_",
+    "subStatValue": "45.9%",
+    "passiveName": "Song of Our Covenant",
+    "passiveDesc": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 20%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 280% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s.",
+    "refinements": {
+      "r1": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 20%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 280% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s.",
+      "r2": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 25%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 350% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s.",
+      "r3": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 30%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 420% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s.",
+      "r4": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 35%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 490% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s.",
+      "r5": "After the equipping character has been off-field for at least 5s, they gain the Revitalizing Spark effect: ATK is increased by 40%. Switching them on-field while in combat will deal AoE DMG to nearby opponents equal to 560% of the equipping character's ATK, and this can be triggered once every 14s. The Revitalizing Spark effect will be canceled after the character has been on-field for more than 10s."
+    },
+    "tags": [
+      "er",
+      "atk"
+    ],
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_NatlanEventVennessa.png"
   },
   {
     "key": "EarthShaker",

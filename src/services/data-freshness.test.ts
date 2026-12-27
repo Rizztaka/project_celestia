@@ -110,23 +110,23 @@ describe('Data Freshness Service', () => {
 
   describe('getFreshnessInfo', () => {
     it('retrieves verified freshness info by registered datasetId', () => {
-      const info = getFreshnessInfo('banner_7_2_phase_1', baseDate);
+      const info = getFreshnessInfo('banner_7_3_phase_1', new Date('2026-12-26T12:00:00Z'));
 
-      expect(info.datasetId).toBe('banner_7_2_phase_1');
+      expect(info.datasetId).toBe('banner_7_3_phase_1');
       expect(info.version).toBe(CURRENT_GAME_VERSION);
       expect(info.status).toBe('verified');
       expect(info.isStale).toBe(false);
       expect(info.badgeLabel).toBe(`Verified v${CURRENT_GAME_VERSION}`);
-      expect(info.evidence).toContain('Starsealed Edict');
-      expect(info.sourceUrl).toBe('https://genshin.hoyoverse.com/en/news');
+      expect(info.evidence).toContain('Silverdawn');
+      expect(info.sourceUrl).toBe('https://genshin.hoyoverse.com/en/news/detail/168308');
     });
 
-    it('retrieves verified freshness info for Abyss Floor 12 and Theater schedules', () => {
-      const abyssInfo = getFreshnessInfo('cycle-7-2', baseDate);
+    it('retrieves freshness info for Abyss Floor 12 and Theater schedules', () => {
+      const abyssInfo = getFreshnessInfo('cycle-7-3', new Date('2026-12-26T12:00:00Z'));
       expect(abyssInfo.isStale).toBe(false);
-      expect(abyssInfo.status).toBe('verified');
+      expect(abyssInfo.status).toBe('provisional');
 
-      const theaterInfo = getFreshnessInfo('season-7-2-hydro-electro-geo', baseDate);
+      const theaterInfo = getFreshnessInfo('season-7-2-dec-pyro-hydro-geo', new Date('2026-12-26T12:00:00Z'));
       expect(theaterInfo.isStale).toBe(false);
       expect(theaterInfo.status).toBe('verified');
     });
@@ -242,11 +242,11 @@ describe('Data Freshness Service', () => {
       expect(isDatasetStale(charsProv, PATCH_CYCLE_DAYS, farFuture)).toBe(false);
       expect(getFreshnessInfo('characters_v7_2_batch7', farFuture).status).toBe('verified');
 
-      // patch_cadence datasets use the 42-day review cadence
+      // patch_cadence datasets use the 42-day review cadence (verifiedAt: 2026-12-26 -> +42d = 2027-02-06, +43d = 2027-02-07)
       const rotationsProv = getProvenance('rotations_v7_2_catalog')!;
-      expect(isDatasetStale(rotationsProv, PATCH_CYCLE_DAYS, new Date('2026-12-28T12:00:00Z'))).toBe(false);
-      expect(isDatasetStale(rotationsProv, PATCH_CYCLE_DAYS, new Date('2026-12-29T12:00:00Z'))).toBe(true);
-      expect(getFreshnessInfo('rotations_v7_2_catalog', new Date('2026-12-29T12:00:00Z')).staleReason).toBe(
+      expect(isDatasetStale(rotationsProv, PATCH_CYCLE_DAYS, new Date('2027-02-06T12:00:00Z'))).toBe(false);
+      expect(isDatasetStale(rotationsProv, PATCH_CYCLE_DAYS, new Date('2027-02-07T12:00:00Z'))).toBe(true);
+      expect(getFreshnessInfo('rotations_v7_2_catalog', new Date('2027-02-07T12:00:00Z')).staleReason).toBe(
         'age_exceeded',
       );
 
@@ -257,13 +257,13 @@ describe('Data Freshness Service', () => {
       expect(sandboxInfo.badgeLabel).toBe('Sandbox Simulation');
 
       // schedule_window datasets use canonical Abyss & Theater dates
-      expect(getFreshnessInfo('cycle-7-2', new Date('2026-12-16T00:00:00Z')).isExpired).toBe(false);
-      const abyssAfter = getFreshnessInfo('cycle-7-2', new Date('2026-12-17T00:00:00Z'));
+      expect(getFreshnessInfo('cycle-7-3', new Date('2027-01-16T00:00:00Z')).isExpired).toBe(false);
+      const abyssAfter = getFreshnessInfo('cycle-7-3', new Date('2027-01-17T00:00:00Z'));
       expect(abyssAfter.isExpired).toBe(true);
-      expect(abyssAfter.effectiveEndDate).toBe('2026-12-16');
+      expect(abyssAfter.effectiveEndDate).toBe('2027-01-16');
 
-      expect(getFreshnessInfo('season-7-2-hydro-electro-geo', new Date('2026-11-30T23:00:00Z')).isExpired).toBe(false);
-      expect(getFreshnessInfo('season-7-2-hydro-electro-geo', new Date('2026-12-01T00:00:00Z')).isExpired).toBe(true);
+      expect(getFreshnessInfo('season-7-2-dec-pyro-hydro-geo', new Date('2026-12-31T23:00:00Z')).isExpired).toBe(false);
+      expect(getFreshnessInfo('season-7-2-dec-pyro-hydro-geo', new Date('2027-01-01T00:00:00Z')).isExpired).toBe(true);
     });
 
     it('keeps unregistered custom sandbox IDs unregistered rather than fabricating provisional status', () => {
@@ -278,14 +278,14 @@ describe('Data Freshness Service', () => {
 
     it('prevents thresholdDays from overriding schedule_window or version_bound policies', () => {
       const charsProv = getProvenance('characters_v7_2_batch7')!;
-      const activeBannerProv = getProvenance('banner_7_2_phase_1')!;
+      const activeBannerProv = getProvenance('banner_7_3_phase_1')!;
 
       // Tight thresholdDays = 1 must NOT make current-version version_bound or active schedule_window stale
       expect(isDatasetStale(charsProv, 1, new Date('2027-06-01T12:00:00Z'))).toBe(false);
-      expect(isDatasetStale(activeBannerProv, 1, new Date('2026-11-24T12:00:00Z'))).toBe(false);
+      expect(isDatasetStale(activeBannerProv, 1, new Date('2027-01-05T12:00:00Z'))).toBe(false);
 
       // Large thresholdDays = 9999 must NOT make an expired schedule_window fresh
-      expect(isDatasetStale(activeBannerProv, 9999, new Date('2026-11-25T12:00:00Z'))).toBe(true);
+      expect(isDatasetStale(activeBannerProv, 9999, new Date('2027-01-06T12:00:00Z'))).toBe(true);
     });
 
     it('preserves isExpired and canonical effectiveEndDate when outdated_version takes precedence on an expired historical schedule', () => {

@@ -171,10 +171,10 @@ describe('ArtifactStopView Component (M9 Phase 4 — Slice 3.2)', () => {
     expect(decoded).toContain('characters_v7_2_batch7');
     expect(decoded).toContain('Provenance Matched');
     expect(decoded).toContain('Theorycraft Consensus');
-    expect(decoded).toContain('2026-11-16');
+    expect(decoded).toContain('2026-12-26');
     expect(decoded).toContain('statWeights, substatRollValues, mainStatTargets, setEffects');
     expect(decoded).toContain(
-      'Version 7.2 substat roll tiers, marginal roll value weights, and 2pc/4pc combat set effect modifiers',
+      'Version 7.3 substat roll tiers, marginal roll value weights, and 2pc/4pc combat set effect modifiers',
     );
     expect(html).toContain('href="https://keqingmains.com/"');
     expect(decoded).toContain('DOMAIN_CONSTANTS');

@@ -33,11 +33,11 @@ import type {
 } from '../types/genshin';
 
 describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints)', () => {
-  const ACTIVE_DATE = '2026-11-23';
-  const UPCOMING_BANNER_DATE = '2026-11-20';
-  const EXPIRED_BANNER_DATE = '2026-11-25';
-  const EXPIRED_THEATER_DATE = '2026-12-05';
-  const STALE_CADENCE_DATE = '2027-01-10';
+  const ACTIVE_DATE = '2026-12-26';
+  const UPCOMING_BANNER_DATE = '2026-12-10';
+  const EXPIRED_BANNER_DATE = '2027-01-06';
+  const EXPIRED_THEATER_DATE = '2027-01-05';
+  const STALE_CADENCE_DATE = '2027-02-10';
 
   const baseRoster = [
     'Nefer',
@@ -172,7 +172,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
     });
 
     it('covers Pull Advisor (2/10): active (qualified due to unattested local ROI tables), upcoming, expired, broad planning (omitted/all), explicit sandbox, and unknown banner', () => {
-      const activeNoOwned = evaluateComprehensivePullROI({}, [], baseBudget, 'banner_7_2_phase_1', {
+      const activeNoOwned = evaluateComprehensivePullROI({}, [], baseBudget, 'banner_7_3_phase_1', {
         evaluatedAt: ACTIVE_DATE,
       });
       expect(activeNoOwned.items.length).toBeGreaterThan(0);
@@ -190,10 +190,10 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       assertJsonSerializableReliability(activeNoOwned.reliability);
 
       const activeWithOwned = evaluateComprehensivePullROI(
-        { Furina: { id: 'Furina', level: 90, constellation: 0 } },
+        { Anastasya: { id: 'Anastasya', level: 90, constellation: 0 } },
         [],
         baseBudget,
-        'banner_7_2_phase_1',
+        'banner_7_3_phase_1',
         { evaluatedAt: ACTIVE_DATE },
       );
       expect(activeWithOwned.reliability.status).toBe('qualified');
@@ -202,7 +202,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         activeWithOwned.reliability.warnings.some((w) => w.includes('CONSTELLATION_SPIKES')),
       ).toBe(true);
 
-      const upcoming = evaluateComprehensivePullROI({}, [], baseBudget, 'banner_7_2_phase_2', {
+      const upcoming = evaluateComprehensivePullROI({}, [], baseBudget, 'banner_7_3_phase_1', {
         evaluatedAt: UPCOMING_BANNER_DATE,
       });
       expect(upcoming.reliability.mode).toBe('planning_preview');
@@ -210,7 +210,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       expect(upcoming.reliability.temporalState).toBe('upcoming');
       expect(upcoming.reliability.isActionable).toBe(false);
 
-      const expired = evaluateComprehensivePullROI({}, [], baseBudget, 'banner_7_2_phase_1', {
+      const expired = evaluateComprehensivePullROI({}, [], baseBudget, 'banner_7_3_phase_1', {
         evaluatedAt: EXPIRED_BANNER_DATE,
       });
       expect(expired.reliability.mode).toBe('archive_simulation');
@@ -225,7 +225,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       expect(omittedFilter.reliability.status).toBe('qualified');
       expect(omittedFilter.reliability.temporalState).toBe('not_applicable');
       expect(omittedFilter.reliability.isActionable).toBe(false);
-      expect(omittedFilter.reliability.provenanceIds).not.toContain('banner_7_2_phase_1');
+      expect(omittedFilter.reliability.provenanceIds).not.toContain('banner_7_3_phase_1');
 
       const allFilter = evaluateComprehensivePullROI({}, [], baseBudget, 'all', {
         evaluatedAt: ACTIVE_DATE,
@@ -255,15 +255,15 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         evaluatedAt: ACTIVE_DATE,
       });
       expect(normal.reliability.mode).toBe('current');
-      expect(normal.reliability.status).toBe('reliable');
-      expect(normal.reliability.isActionable).toBe(true);
+      expect(normal.reliability.status).toBe('qualified');
+      expect(normal.reliability.isActionable).toBe(false);
       assertJsonSerializableReliability(normal.reliability);
 
       const partial = solveAbyssDualTeams(['Bennett'], undefined, ABYSS_CYCLES[0], {
         evaluatedAt: ACTIVE_DATE,
       });
       expect(partial.warnings?.length).toBeGreaterThan(0);
-      expect(partial.reliability.status).toBe('reliable');
+      expect(partial.reliability.status).toBe('qualified');
       assertJsonSerializableReliability(partial.reliability);
 
       const cycle53 = ABYSS_CYCLES.find((c) => c.id === 'cycle-5-3')!;
@@ -297,7 +297,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
     });
 
     it('covers Theater endpoints (4, 5, 6/10): active, upcoming, archive (undated & expired), custom sandbox + borrow, shortfall/empty, and unknown season', () => {
-      const activeSeason = THEATER_SEASONS[0];
+      const activeSeason = THEATER_SEASONS.find((s) => s.id === 'season-7-2-dec-pyro-hydro-geo')!;
       const eligible = filterEligibleTheaterRoster(baseRoster, activeSeason).eligible;
 
       const draft = autoDraftTheaterSchedule(
@@ -364,7 +364,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       expect(emptyBorrows.items).toEqual([]);
       expect(emptyBorrows.reliability).toEqual(borrows.reliability);
 
-      // Theater upcoming mode
+      // Theater upcoming mode (evaluate active December 2026 season on 2026-11-25 prior to 2026-12-01 start)
       const decSeason = THEATER_SEASONS.find((s) => s.id === 'season-7-2-dec-pyro-hydro-geo')!;
       const decEligible = filterEligibleTheaterRoster(baseRoster, decSeason).eligible;
       const upcomingDraft = autoDraftTheaterSchedule(
@@ -373,7 +373,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         decSeason,
         undefined,
         undefined,
-        { evaluatedAt: ACTIVE_DATE },
+        { evaluatedAt: '2026-11-25' },
       );
       expect(upcomingDraft.reliability.mode).toBe('planning_preview');
       expect(upcomingDraft.reliability.status).toBe('qualified');
@@ -385,12 +385,12 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         decEligible,
         'Normal',
         decSeason,
-        { evaluatedAt: ACTIVE_DATE },
+        { evaluatedAt: '2026-11-25' },
       );
       expect(upcomingPlan.reliability).toEqual(upcomingDraft.reliability);
 
       const upcomingBorrow = recommendSupportCastBorrow(decEligible, decSeason, baseRoster, {
-        evaluatedAt: ACTIVE_DATE,
+        evaluatedAt: '2026-11-25',
       });
       expect(upcomingBorrow.reliability.mode).toBe('planning_preview');
       expect(upcomingBorrow.reliability.status).toBe('qualified');
@@ -527,15 +527,15 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         evaluatedAt: ACTIVE_DATE,
       });
       expect(readiness.items).toHaveLength(6);
-      expect(readiness.reliability.status).toBe('reliable');
-      expect(readiness.reliability.isActionable).toBe(true);
+      expect(readiness.reliability.status).toBe('qualified');
+      expect(readiness.reliability.isActionable).toBe(false);
       assertJsonSerializableReliability(readiness.reliability);
 
       const readinessEmpty = analyzeEndgameReadiness([], ABYSS_CYCLES[0], {
         evaluatedAt: ACTIVE_DATE,
       });
       expect(readinessEmpty.items).toHaveLength(6);
-      expect(readinessEmpty.reliability.status).toBe('reliable');
+      expect(readinessEmpty.reliability.status).toBe('qualified');
 
       const readinessUnknown = analyzeEndgameReadiness(
         baseRoster,
@@ -608,29 +608,29 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       expect(calendarDate.reliability.evaluatedAt).toBe('2026-11-23');
 
       const utcTimestamp = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0], {
-        evaluatedAt: '2026-11-23T18:30:00Z',
+        evaluatedAt: '2026-12-26T18:30:00Z',
       });
-      expect(utcTimestamp.reliability.status).toBe('reliable');
-      expect(utcTimestamp.reliability.evaluatedAt).toBe('2026-11-23');
+      expect(utcTimestamp.reliability.status).toBe('qualified');
+      expect(utcTimestamp.reliability.evaluatedAt).toBe('2026-12-26');
 
       const positiveOffset = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0], {
-        evaluatedAt: '2026-11-24T01:00:00+05:30',
+        evaluatedAt: '2026-12-26T01:00:00+05:30',
       });
-      expect(positiveOffset.reliability.status).toBe('reliable');
-      expect(positiveOffset.reliability.evaluatedAt).toBe('2026-11-23');
+      expect(positiveOffset.reliability.status).toBe('qualified');
+      expect(positiveOffset.reliability.evaluatedAt).toBe('2026-12-25');
 
       const negativeOffset = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0], {
-        evaluatedAt: '2026-11-23T22:00:00-05:00',
+        evaluatedAt: '2026-12-26T22:00:00-05:00',
       });
-      expect(negativeOffset.reliability.status).toBe('reliable');
-      expect(negativeOffset.reliability.evaluatedAt).toBe('2026-11-24');
+      expect(negativeOffset.reliability.status).toBe('qualified');
+      expect(negativeOffset.reliability.evaluatedAt).toBe('2026-12-27');
 
       // Omitted evaluatedAt uses system clock
       vi.useFakeTimers();
-      vi.setSystemTime(new Date('2026-11-23T12:00:00Z'));
+      vi.setSystemTime(new Date('2026-12-26T12:00:00Z'));
       const clockDefault = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0]);
-      expect(clockDefault.reliability.status).toBe('reliable');
-      expect(clockDefault.reliability.evaluatedAt).toBe('2026-11-23');
+      expect(clockDefault.reliability.status).toBe('qualified');
+      expect(clockDefault.reliability.evaluatedAt).toBe('2026-12-26');
     });
 
     it('rejects empty, malformed, impossible-date, and timezone-less evaluatedAt as unsupported without substituting system clock', () => {
@@ -706,7 +706,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       const afterNormal = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0], {
         evaluatedAt: ACTIVE_DATE,
       });
-      expect(afterNormal.reliability.status).toBe('reliable');
+      expect(afterNormal.reliability.status).toBe('qualified');
 
       expect(() =>
         withTestProvenanceRegistry(brokenRegistry, () => {
@@ -717,7 +717,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       const afterThrow = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0], {
         evaluatedAt: ACTIVE_DATE,
       });
-      expect(afterThrow.reliability.status).toBe('reliable');
+      expect(afterThrow.reliability.status).toBe('qualified');
 
       expect(() =>
         withTestProvenanceRegistry(
@@ -729,7 +729,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       const afterAsyncAttempt = analyzeEndgameReadiness(baseRoster, ABYSS_CYCLES[0], {
         evaluatedAt: ACTIVE_DATE,
       });
-      expect(afterAsyncAttempt.reliability.status).toBe('reliable');
+      expect(afterAsyncAttempt.reliability.status).toBe('qualified');
     });
 
     it('propagates provisional, low-risk stale, high-risk stale, unregistered, and future-version states through real engines', () => {
@@ -1571,7 +1571,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
       const representativeContexts = [
         {
           label: 'active-current-banner',
-          bannerFilter: 'banner_7_2_phase_1',
+          bannerFilter: 'banner_7_3_phase_1',
           evaluatedAt: ACTIVE_DATE,
           expected: {
             mode: 'current',
@@ -1583,7 +1583,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         },
         {
           label: 'upcoming-planning-preview',
-          bannerFilter: 'banner_7_2_phase_2',
+          bannerFilter: 'banner_7_3_phase_1',
           evaluatedAt: UPCOMING_BANNER_DATE,
           expected: {
             mode: 'planning_preview',
@@ -1595,7 +1595,7 @@ describe('M9 Phase 3 — Engine Reliability Integration (All 10 Public Endpoints
         },
         {
           label: 'expired-archive-simulation',
-          bannerFilter: 'banner_7_2_phase_1',
+          bannerFilter: 'banner_7_3_phase_1',
           evaluatedAt: EXPIRED_BANNER_DATE,
           expected: {
             mode: 'archive_simulation',

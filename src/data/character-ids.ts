@@ -1,5 +1,5 @@
 /**
- * Lightweight SSOT for canonical character IDs (128 characters + generic 'Traveler').
+ * Lightweight SSOT for canonical character IDs (130 characters + generic 'Traveler').
  * Used for fast schema validation and storage isolation without bundling 858 KB of talent/stat data.
  */
 export const CANONICAL_CHARACTER_IDS: ReadonlySet<string> = new Set<string>([
@@ -9,6 +9,7 @@ export const CANONICAL_CHARACTER_IDS: ReadonlySet<string> = new Set<string>([
   'Aloy',
   'Alyosha',
   'Amber',
+  'Anastasya',
   'AratakiItto',
   'Arlecchino',
   'Baizhu',
@@ -27,6 +28,7 @@ export const CANONICAL_CHARACTER_IDS: ReadonlySet<string> = new Set<string>([
   'Columbina',
   'Cyno',
   'Dahlia',
+  'Danica',
   'Dehya',
   'Diluc',
   'Diona',

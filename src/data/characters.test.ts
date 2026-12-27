@@ -11,6 +11,32 @@ describe('Rich Character Database Verification', () => {
     expect(CHARACTERS.length).toBeGreaterThanOrEqual(122);
   });
 
+  it('includes Version 7.3 Snezhnaya characters Anastasya and Danica with complete reconciled stats', () => {
+    const anastasya = CHARACTERS.find((c) => c.id === 'Anastasya');
+    expect(anastasya?.element).toBe('Cryo');
+    expect(anastasya?.weapon).toBe('Bow');
+    expect(anastasya?.stats).toEqual({
+      hp: 12736,
+      attack: 356,
+      defense: 779,
+      specializedStat: 'CRIT DMG',
+      specializedValue: '+38.4%',
+    });
+    expect(anastasya?.constellations?.length).toBe(6);
+
+    const danica = CHARACTERS.find((c) => c.id === 'Danica');
+    expect(danica?.element).toBe('Electro');
+    expect(danica?.weapon).toBe('Claymore');
+    expect(danica?.stats).toEqual({
+      hp: 13042,
+      attack: 337,
+      defense: 776,
+      specializedStat: 'ATK',
+      specializedValue: '+28.8%',
+    });
+    expect(danica?.constellations?.length).toBe(6);
+  });
+
   it('includes Version 7.2 Snezhnaya characters Mitya and Valeriy with complete data', () => {
     const snezhnaya72 = ['Mitya', 'Valeriy'];
     for (const key of snezhnaya72) {
@@ -365,8 +391,8 @@ describe('Dedicated Character & Build Invariant Suite', () => {
     Dendro: ['pyro_dmg_', 'hydro_dmg_', 'cryo_dmg_', 'electro_dmg_', 'anemo_dmg_', 'geo_dmg_'],
   };
 
-  it('guarantees for all 128 characters that goblet element matches character element and never contains an opposing element', () => {
-    expect(CHARACTERS.length).toBe(128);
+  it('guarantees for all 130 characters that goblet element matches character element and never contains an opposing element', () => {
+    expect(CHARACTERS.length).toBe(130);
 
     for (const char of CHARACTERS) {
       const goblets = char.build?.mainStats?.goblet || [];

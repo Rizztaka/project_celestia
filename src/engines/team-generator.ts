@@ -13,7 +13,6 @@ import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
 import { synthesizeTeamRotation } from './rotation-synthesizer';
 import { assignOptimalTeamWeapons } from './weapon-solver';
-import { getSavedWeapons } from '../services/storage';
 import {
   isSameCharacterOrTraveler,
   isAllowedTeammate,
@@ -856,7 +855,7 @@ function generateTeamsFromPool(
 ): TeamRecommendation[] {
   const results: TeamRecommendation[] = [];
   const focus = focusId ? pool.find((c) => c.id === focusId) : undefined;
-  const weaponBag = ownedWeapons || getSavedWeapons();
+  const weaponBag = ownedWeapons ?? [];
 
   for (const template of TEMPLATES) {
     if (results.some((r) => r.archetype === template.archetype)) continue;

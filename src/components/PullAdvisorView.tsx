@@ -16,7 +16,7 @@ import {
 } from '../data/banner-rules';
 import { BANNER_PHASES } from '../data/banners';
 import { CHARACTER_CORE_BY_ID } from '../data/characters-core';
-import { CURRENT_GAME_VERSION } from '../data/game-version';
+import { CURRENT_GAME_VERSION, CURRENT_VERSION_INFO } from '../data/game-version';
 import { getWeaponCoreByKey as getWeaponByKey } from '../data/weapons-core';
 import { getSavedPullBudget, isDemoModeEnabled, savePullBudget } from '../services/storage';
 import { BoundedLruCache, canonicalDigest } from '../services/bounded-cache';
@@ -294,7 +294,7 @@ export const PullAdvisorView: React.FC<PullAdvisorViewProps> = ({
 
       {/* Header Banner */}
       <PageHeader
-        eyebrow={`Account-Aware Pull Advisor v2 (Version ${CURRENT_GAME_VERSION} Baseline)`}
+        eyebrow={`Account-Aware Pull Advisor v2 · Version ${CURRENT_GAME_VERSION} "${CURRENT_VERSION_INFO.name}"`}
         icon={<Compass className="w-4 h-4" aria-hidden="true" />}
         title="Who Should You Pull Next?"
         subtitle="Calculates marginal team DPS uplift and archetype unlocking ROI for C0 new unlocks, high-impact constellations, and signature weapons. Powered by exact gacha math with 4-state Capturing Radiance (55.000% consolidated win rate), Weapon 75/25 off-banner carryover, and Chronicled Wish."

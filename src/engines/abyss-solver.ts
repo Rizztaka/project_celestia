@@ -28,7 +28,6 @@ import {
   evaluateEngineBoundaryReliability,
   evaluateScheduledEngineReliability,
 } from '../services/engine-reliability';
-import { getSavedWeapons } from '../services/storage';
 
 export { NATLAN_NIGHTSOUL_IDS, evaluateChamberMechanicCoverage, swapAbyssDualHalves };
 
@@ -277,7 +276,7 @@ export function solveAbyssDualTeams(
   }
 
   // 1. Generate candidate primary teams + encounter-adapted tech variants
-  const ownedWeapons = ownedWeaponsOverride ?? getSavedWeapons();
+  const ownedWeapons = ownedWeaponsOverride ?? [];
   const rawCandidateTeams = computeBestTeamsInternal(
     uniqueOwnedIds,
     undefined,

@@ -1,13 +1,13 @@
 # Project Celestia — Current Handoff (v2.0.0-beta.1 Live)
 
-- **Date:** 2026-12-26
-- **Active Branch:** `master` (PR #9 merged via merge commit `ebe5a195d60dcfa3bf3040eb9d2e30c6097cdf7e` at `2026-12-26T14:08:40Z`; `phase5-launch-readiness` branch preserved)
+- **Date:** 2026-12-27
+- **Active Branch:** `master` (PR #10 merged via merge commit `87a173c42b3a843551cf4c80cbc5f165c48a2564`, preserving `cd65163`, `ae7d711`, and `5ab412d`; `data/v7-3-rollover` and `phase5-launch-readiness` branches preserved)
 - **Live Beta URL:** `https://projectcelestia.vercel.app`
-- **Live Code Release Deployment ID:** `dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM` (`READY` at `2026-12-26T14:09:15.262Z`, `https://projectcelestia-hav4rj5ql-crazy-rizz.vercel.app`; this docs-only handoff commit triggers a static rebuild with identical app code)
-- **Rollback Target (Prior Live M14.10 Production):** `dpl_GRK19iCvKquH1xoCKjFLAgnSzjiJ` (`05fd8a4`, 2026-12-15) — `vercel promote dpl_GRK19iCvKquH1xoCKjFLAgnSzjiJ --scope crazy-rizz`
-- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.2` (`src/data/game-version.ts`; **Version 7.3 live 2026-12-16 — rollover paused per [v7-3-readiness.md](../beta/v7-3-readiness.md)**)
-- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **M14.10 Live Beta Launch (`PR #9`)**
-- **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), and **Version 7.3 rollover PR** once missing canonical fields confirm after `2027-01-01`.
+- **Live Code Release Deployment ID:** `dpl_FoPNSAXFahx67yQq3aXu4uqwV6v6` (`READY` at `2026-12-27T14:14:34.008Z`, `https://projectcelestia-ie937heya-crazy-rizz.vercel.app`; this docs-only handoff commit triggers a static rebuild with identical app code)
+- **Rollback Target (Prior Live v7.2 / PR #9 Production):** `dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM` (`ebe5a19`, PR #9 code release, `isRollbackCandidate: true`) — `vercel promote dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM --scope crazy-rizz` *(immediate prior static docs rebuild `dpl_9H1LcmrMPLoRmsFBdXeY7v79Dra6` / `786ebf5` is also `isRollbackCandidate: true` with identical v7.2 app code)*
+- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `src/data/game-version.ts`, rolled live via PR #10 — remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
+- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **M14.10 Live Beta Launch (`PR #9`)** + **Version 7.3 Live Rollover & Sonar CPD Config (`PR #10`)**
+- **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), plus Jan 1 Imaginarium Theater bosses, Jan 5 Phase 2 banner confirmation, `EnkaNetwork/API-docs` v7.3 merge, and Jan 16 *Crowning Moon* Abyss rollover.
 
 ---
 
@@ -56,5 +56,17 @@
   - Live production read-only smoke check (`https://projectcelestia.vercel.app`, `dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM`): `/`, `/manifest.webmanifest`, `/icon.svg`, and `/sw.js` return `200` with valid content types, `sw.js` contains the `Response.error()` patch & same-origin guard, `celestia-static-v1` activated (`3` same-origin entries, `0` cross-origin / `0` `enka.network` / `allorigins` / CDN entries), and `0` page/console errors.
 - **Next Steps:**
   1. Invite 5–10 beta testers with [beta-guide.md](../beta/beta-guide.md) (`M14.11`) and triage sanitized feedback (`FeedbackModal`).
-  2. Roll back if needed via `vercel promote dpl_GRK19iCvKquH1xoCKjFLAgnSzjiJ --scope crazy-rizz` (`05fd8a4`, M14.10).
-  3. Track [v7-3-readiness.md](../beta/v7-3-readiness.md) for post-`2027-01-01` rollover confirmation.
+  2. Roll back if needed via `vercel promote dpl_e6ZEWnrHnpCQk7Qbu298y8XdHJGM --scope crazy-rizz` (`ebe5a19`, v7.2 / PR #9) or `vercel promote dpl_9H1LcmrMPLoRmsFBdXeY7v79Dra6 --scope crazy-rizz` (`786ebf5`).
+  3. Follow the remaining dated checklist in [v7-3-readiness.md](../beta/v7-3-readiness.md) (`2027-01-01` Theater bosses, `2027-01-05` Phase 2 notice, `EnkaNetwork/API-docs` merge, `2027-01-16` *Crowning Moon* Abyss).
+
+---
+
+## 4. Version 7.3 Live Rollover (`PR #10` · `2026-12-27`)
+
+- **Commits preserved via merge commit `87a173c`:**
+  - `cd65163` — Version `7.3` (*"The World She Loves"*), `banner_7_3_phase_1` (verified) & `banner_7_3_phase_2` (provisional), `cycle-7-3` *Glistening Moon* (provisional), held `season-7-2-dec-pyro-hydro-geo` through `2026-12-31`, **Anastasya** (`10000149`) & **Danica** (`10000147`) (`128` → `130`), **Silverdawn** / **Torrents of Spring** / **Blazing Lionfang** (`256` → `259`), **Epochal Advent** & **Empyrean Sojourn** (`64` → `66` master / `39` combat), provisional `ENKA_ID_MAP` (`124` → `126`), `43` provenance records.
+  - `ae7d711` — Added `sonar-project.properties` (`sonar.cpd.exclusions=src/data/**,**/*.test.*,e2e/**`), updated PR #9 preview deployment clarification above, and updated [v7-3-readiness.md](../beta/v7-3-readiness.md).
+  - `5ab412d` — Added `.sonarcloud.properties` for SonarCloud Automatic Analysis (`new_duplicated_lines_density`: `41.0%` → **`0.0%`**, overall `12.0%` → **`1.8%`**, `0` bugs/vulnerabilities/code smells/hotspots, all **A**), switched Phase 2 weapon icons (`AngelosHeptades`, `GestOfTheMightyWolf`) to `200 OK` `enka.network/ui/`, updated stale `128` copy in `TeamGeneratorView.tsx` & `character-ids.ts`, and fixed Anastasya C4 `**Accolades******` → `**Accolades**`.
+- **Verification & Live Production Smoke (`dpl_FoPNSAXFahx67yQq3aXu4uqwV6v6`, `https://projectcelestia.vercel.app`):**
+  - PR #10 CI **10/10 green** (Quality Gate run `52117672720`: `Static Analysis, Unit Tests & Build` + all 4 E2E browsers, SonarCloud, Snyk, Semgrep, Vercel Preview); local `96/96` Vitest files / `966/966` tests, Landing `790.66 KB / 191.82 KB gz`, Worker `473.59 KB / 104.90 KB gz`.
+  - Live read-only smoke check **PASS**: Pull Advisor P1 (`Anastasya`/`Silverdawn`, `Danica`/`Torrents of Spring`, `Qualified · Advisory Only`) & P2 (`Nicole`/`Angelos' Heptades`, `Varka`, `Preview`), Abyss `cycle-7-3` (`Qualified · Provisional Data`), Theater `season-7-2-dec-pyro-hydro-geo`, Roster `130/130`, `/manifest.webmanifest` (`200`), `/icon.svg` (`200`), `/sw.js` (`200`, same-origin guard + `Response.error()`), `0` console/page errors, `0` non-2xx image responses across 47 images.

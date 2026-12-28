@@ -133,6 +133,7 @@ const REACTION_BONUS_SCOPES: Record<string, readonly ReactionBonusScope[]> = {
   set_thundering_fury_4pc_rxn: ['overload', 'electrocharged', 'superconduct', 'hyperbloom'],
   set_thundering_fury_4pc_aggravate: ['aggravate'],
   char_nilou_a4_bountiful: ['bloom'],
+  set_disenchantment_4pc_sc: ['superconduct'],
 };
 
 /**
@@ -141,6 +142,7 @@ const REACTION_BONUS_SCOPES: Record<string, readonly ReactionBonusScope[]> = {
 const FLAT_DMG_ATTACK_TYPE_SCOPES: Record<string, readonly ActionHitSpec['attackType'][]> = {
   char_arlecchino_masque_avg: ['normal'],
   char_clorinde_a1_flat: ['normal', 'burst'],
+  char_traveler_cryo_a1_flat: ['normal', 'charged', 'plunge'],
   set_echoes_4pc_na: ['normal'],
   wep_light_foliar_flat: ['normal', 'skill'],
 };
@@ -285,7 +287,9 @@ function applyEffectsToMember(
         stats.flatAtk += v;
         break;
       case 'atk_':
-        stats.atkPct += v;
+        if (matchesElementFilter(eff, member.element)) {
+          stats.atkPct += v;
+        }
         break;
       case 'def':
         stats.flatDef += v;
@@ -294,7 +298,9 @@ function applyEffectsToMember(
         stats.defPct += v;
         break;
       case 'eleMas':
-        stats.eleMas += v;
+        if (matchesElementFilter(eff, member.element)) {
+          stats.eleMas += v;
+        }
         break;
       case 'enerRech_':
         stats.enerRechPct += v;

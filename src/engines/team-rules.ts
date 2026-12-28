@@ -187,7 +187,7 @@ const TEAM_HEALER_CHARACTER_IDS = new Set([
 
 const SHIELDER_CHARACTER_IDS = new Set([
   'Zhongli', 'Layla', 'Diona', 'Thoma', 'Kirara', 'Baizhu',
-  'Noelle', 'Xinyan', 'Citlali', 'Zibai', 'Candace',
+  'Noelle', 'Xinyan', 'Citlali', 'Zibai', 'Candace', 'Danica',
 ]);
 
 /**

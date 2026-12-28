@@ -31,12 +31,58 @@ export interface SuppressedMechanicalEffect {
   reason: string;
 }
 
+const STELLAR_CONDUCT_ENABLER_IDS = new Set([
+  'Anastasya',
+  'Danica',
+  'Mitya',
+  'Odette',
+  'Sandrone',
+  'TravelerCryo',
+]);
+
+const STELLAR_SWIRL_ENABLER_IDS = new Set([
+  'Anastasya',
+  'Odette',
+  'Sandrone',
+  'Vesna',
+  'TravelerCryo',
+]);
+
+const PARTIAL_STELLAR_MECHANIC_NOTES: Record<string, string> = {
+  Anastasya:
+    'Anastasya: Stellar-Conduct / Stellar Swirl reaction formulas, A4 multiplier, C2/C6 Elevation & Sealed Accolades sharing are unmodeled (base Accolades/C1/C4 modeled).',
+  Danica:
+    'Danica: Stellar-Conduct base DMG scaling, Will to Purge ATK SPD, C1 energy/Cleaner bonus, C2 Raise a Chorus quills, C4 energy, and C6 Elevation/DMG are unmodeled (A1 shreds, A4 ATK, Burst/C1 Royal Guard ATK modeled).',
+  TravelerCryo:
+    'Traveler (Cryo): Stellar-Conduct / Stellar Swirl reaction formulas, Foreign Permafrost 140% ATK proc, C1 energy, C2 Stellar +120 EM upgrade, C4 duration, and C6 party Stellar DMG are unmodeled (A1 flat Cryo bonus, A4 EM, C2 base +60 EM modeled).',
+};
+
+const PARTIAL_WEAPON_MECHANIC_NOTES: Record<string, string> = {
+  Silverdawn:
+    'Silverdawn: Stellar Glimmer +40%–88% CRIT DMG, 3s duration extension (up to +24s), and 10–12 flat Energy regen are unmodeled (base 6s/12s ATK% modeled).',
+  TorrentsOfSpring:
+    'Torrents of Spring: Active-member +20%–40% (up to +40%–80%) Stellar-Conduct reaction DMG bonus is unmodeled (base + Stellar-Conduct ATK% modeled).',
+  BlazingLionfang:
+    'Blazing Lionfang: Switch-in AoE proc (280%–560% ATK, 14s CD) is unmodeled (off-field Revitalizing Spark ATK% modeled).',
+};
+
+const PARTIAL_SET_MECHANIC_NOTES: Record<string, string> = {
+  'Epochal Advent':
+    'Epochal Advent 4pc: Additional +20% CRIT Rate for Stellar Glimmer reaction DMG is unmodeled (base +20% Cryo DMG CRIT Rate modeled).',
+  'Disenchantment in Deep Shadow':
+    'Disenchantment in Deep Shadow 4pc: +40% Stellar-Conduct Reaction DMG is unmodeled (+80% Superconduct DMG & +16% CRIT Rate modeled).',
+  'Heart of the Furnace':
+    'Heart of the Furnace 4pc: Party-wide +50% Stellar Glimmer Reaction DMG is unmodeled (+12% self ATK% modeled).',
+};
+
 export interface TeamMechanicalFlags {
   elementCounts: Partial<Record<Element, number>>;
   hasHealer: boolean;
   hasShielder: boolean;
   hasNightsoul: boolean;
   moonsignLevel: number;
+  hasStellarConductEnabler: boolean;
+  hasStellarSwirlEnabler: boolean;
   hasAnemo: boolean;
   hasPyro: boolean;
   hasHydro: boolean;
@@ -253,6 +299,39 @@ function evaluateEffectCondition(
     return { met: false, reason: 'Archaic Petra 4pc requires Crystallize shard creation (Geo).' };
   }
 
+  // Exaiphanes Blade passive activates exclusively on Traveler variants (Aether/Lumine).
+  if (effect.source.id === 'ExaiphanesBlade') {
+    if (!sourceMember || !sourceMember.characterId.startsWith('Traveler')) {
+      return { met: false, reason: 'Exaiphanes Blade passive only activates when equipped by the Traveler.' };
+    }
+  }
+
+  // Stellar-Conduct-gated effects require both Cryo + Electro and a Stellar Jubilee enabler in party.
+  if (
+    effect.id === 'wep_torrents_spring_sc_atk' ||
+    effect.id === 'char_danica_a1_radiance_electro_shred' ||
+    effect.id === 'char_danica_a1_radiance_cryo_shred' ||
+    effect.id === 'char_danica_q_atk' ||
+    effect.id === 'char_danica_c1_atk' ||
+    effect.id === 'char_traveler_cryo_a1_flat'
+  ) {
+    if (!(flags.hasStellarConductEnabler && flags.hasCryo && flags.hasElectro)) {
+      return { met: false, reason: 'Requires Radiance: Stellar-Conduct (Cryo + Electro party with a Stellar-Conduct enabler).' };
+    }
+    if (effect.id === 'wep_torrents_spring_sc_atk' && sourceMember && sourceMember.element !== 'Electro' && sourceMember.element !== 'Cryo') {
+      return { met: false, reason: 'Torrents of Spring Stellar-Conduct ATK% requires holder to trigger or deal Stellar-Conduct.' };
+    }
+  }
+
+  if (effect.id === 'set_heart_furnace_4pc_atk') {
+    const canTriggerStellar =
+      (flags.hasStellarConductEnabler && flags.hasCryo && flags.hasElectro) ||
+      (flags.hasStellarSwirlEnabler && flags.hasCryo && flags.hasAnemo);
+    if (!canTriggerStellar) {
+      return { met: false, reason: 'Heart of the Furnace 4pc ATK% requires a Stellar Glimmer reaction enabler and matching elements.' };
+    }
+  }
+
   return { met: true };
 }
 
@@ -285,11 +364,18 @@ function resolveTargetCharacterIds(
     return chosen.length > 0 ? [chosen[0].characterId] : [];
   }
 
+  if (effect.targetElementFilters && effect.targetElementFilters.length > 0 && effect.recipient !== 'active_character') {
+    const allowed = new Set<Element | 'Physical'>(effect.targetElementFilters);
+    return team.members.filter((m) => allowed.has(m.element)).map((m) => m.characterId);
+  }
+
   if (effect.targetElementFilter) {
-    const filtered = team.members
-      .filter((m) => m.element === effect.targetElementFilter || effect.recipient === 'active_character')
+    if (effect.recipient === 'active_character') {
+      return allIds;
+    }
+    return team.members
+      .filter((m) => m.element === effect.targetElementFilter)
       .map((m) => m.characterId);
-    return filtered.length > 0 ? filtered : allIds;
   }
 
   return allIds;
@@ -316,12 +402,16 @@ function computeTeamFlags(team: TeamBuildSnapshot, scenario: CombatScenarioConfi
   let hasShielder = false;
   let hasNightsoul = false;
   let moonsignLevel = 0;
+  let hasStellarConductEnabler = false;
+  let hasStellarSwirlEnabler = false;
 
   for (const m of team.members) {
     elementCounts[m.element] = (elementCounts[m.element] ?? 0) + 1;
     if (isHealerCharacter(m.characterId)) hasHealer = true;
     if (isShielderCharacter(m.characterId)) hasShielder = true;
     if (isNightsoulCharacter({ id: m.characterId })) hasNightsoul = true;
+    if (STELLAR_CONDUCT_ENABLER_IDS.has(m.characterId)) hasStellarConductEnabler = true;
+    if (STELLAR_SWIRL_ENABLER_IDS.has(m.characterId)) hasStellarSwirlEnabler = true;
     const tags = CHARACTER_SYNERGY_TRAITS[m.characterId] ?? [];
     if (tags.includes('Moonsign') || tags.includes('Nod-Krai')) {
       moonsignLevel += 1;
@@ -334,6 +424,8 @@ function computeTeamFlags(team: TeamBuildSnapshot, scenario: CombatScenarioConfi
     hasShielder,
     hasNightsoul,
     moonsignLevel,
+    hasStellarConductEnabler,
+    hasStellarSwirlEnabler,
     hasAnemo: (elementCounts.Anemo ?? 0) > 0,
     hasPyro: (elementCounts.Pyro ?? 0) > 0,
     hasHydro: (elementCounts.Hydro ?? 0) > 0,
@@ -413,6 +505,11 @@ export function resolveTeamMechanicalEffects(
     } else {
       evaluateAndCollect(passives, member, member.characterId);
       evaluateAndCollect(constellations, member, member.characterId);
+      const partialNote = PARTIAL_STELLAR_MECHANIC_NOTES[member.characterId];
+      if (partialNote) {
+        unsupportedSet.add(partialNote);
+        confidence = worseConfidence(confidence, 'approximation');
+      }
     }
 
     // 4pc Artifact Sets (and special conditional 2pc sets)
@@ -420,6 +517,11 @@ export function resolveTeamMechanicalEffects(
       const setEffects = getEffectsBySource('artifact_set', setName).filter((e) => !e.id.includes('_2pc_'));
       if (setEffects.length > 0) {
         evaluateAndCollect(setEffects, member, member.characterId);
+      }
+      const setNote = PARTIAL_SET_MECHANIC_NOTES[setName];
+      if (setNote) {
+        unsupportedSet.add(setNote);
+        confidence = worseConfidence(confidence, 'approximation');
       }
     }
     for (const setName of member.active2pcSets) {
@@ -439,6 +541,11 @@ export function resolveTeamMechanicalEffects(
         confidence = worseConfidence(confidence, 'approximation');
       } else {
         evaluateAndCollect(wepEffects, member, member.characterId);
+        const wepNote = PARTIAL_WEAPON_MECHANIC_NOTES[member.weapon.key];
+        if (wepNote) {
+          unsupportedSet.add(wepNote);
+          confidence = worseConfidence(confidence, 'approximation');
+        }
       }
     }
   }

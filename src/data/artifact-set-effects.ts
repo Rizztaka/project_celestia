@@ -393,11 +393,11 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
   },
   'Disenchantment in Deep Shadow': {
     name: 'Disenchantment in Deep Shadow',
-    piece2: { stats: { critRate_: 8 }, desc: 'CRIT Rate +8%' },
+    piece2: { stats: { atk_: 18 }, desc: 'ATK +18%' },
     piece4: {
       stats: { critRate_: 16 },
-      dmgBonus: 32,
-      desc: 'Grants stacking CRIT Rate (+16%) and Skill/Burst DMG Bonus during sustained combat.',
+      reactionDmgBonus: 40,
+      desc: 'Increases Superconduct Reaction DMG by 80% and Stellar-Conduct Reaction DMG by 40%. +16% CRIT Rate vs opponents affected by Superconduct or Stellar-Conduct.',
     },
   },
   'Aubade of Morningstar and Moon': {
@@ -419,10 +419,28 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
   },
   'Heart of the Furnace': {
     name: 'Heart of the Furnace',
-    piece2: { stats: { hp_: 20 }, desc: 'HP +20%' },
+    piece2: { stats: { atk_: 18 }, desc: 'ATK +18%' },
     piece4: {
-      dmgBonus: 40,
-      desc: 'Converts Max HP thresholds into sustained active DMG Bonus.',
+      stats: { atk_: 12 },
+      reactionDmgBonus: 50,
+      desc: 'Increases ATK by 12% for 12s on Stellar Glimmer trigger/DMG and party Stellar Glimmer reaction DMG by 50% (off-field capable, non-stackable).',
+    },
+  },
+  'Epochal Advent': {
+    name: 'Epochal Advent',
+    piece2: { stats: { atk_: 18 }, desc: 'ATK +18%' },
+    piece4: {
+      conditionalStats: (char) =>
+        resolveCharacterElement(char) === 'Cryo' ? { critRate_: 20 } : {},
+      desc: 'Undying Radiance grants +20% CRIT Rate for Cryo DMG (+20% extra for Stellar Glimmer reaction DMG).',
+    },
+  },
+  'Empyrean Sojourn': {
+    name: 'Empyrean Sojourn',
+    piece2: { stats: { enerRech_: 20 }, desc: 'Energy Recharge +20%' },
+    piece4: {
+      dmgBonus: 25,
+      desc: "Increases the equipping character's Elemental Skill and Elemental Burst DMG by 25%.",
     },
   },
   'Maiden Beloved': {

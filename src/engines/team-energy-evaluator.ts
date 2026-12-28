@@ -151,6 +151,14 @@ export function evaluateTeamEnergy(
       flatRefund += 9;
       notes.push('Xingqiu C6 restores +9 flat Energy across Raincutter waves.');
     }
+    if (receiver.weapon?.key === 'ExaiphanesBlade' && receiver.characterId.startsWith('Traveler')) {
+      const rIdx = Math.max(0, Math.min(4, (receiver.weapon.refinement || 1) - 1));
+      const energyPerProc = [3, 3, 5, 5, 5][rIdx];
+      const procs = Math.max(1, Math.floor((rotationSec - 2) / 5));
+      const bonus = procs * energyPerProc;
+      flatRefund += bonus;
+      notes.push(`Exaiphanes Blade (R${rIdx + 1}) restores +${bonus} flat Energy (${procs}×${energyPerProc}, 5s CD, works off-field).`);
+    }
     if (receiver.characterId === 'Xiangling' && receiver.constellation >= 4) {
       // C4 extends Pyronado, doesn't add energy
     }

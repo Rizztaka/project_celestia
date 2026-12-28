@@ -478,4 +478,158 @@ describe('M13.10 Golden Real-World Team Scenarios (14 Controlled Benchmarks)', (
     expect(r5Buff).toBeDefined();
     expect(r5Buff!.magnitude).toBeGreaterThan(r1Buff!.magnitude);
   });
+
+  it('17. Phase 7 v7.3 & Snezhnaya Kits, Weapons, Sets, Exaiphanes Traveler Gating & Honest M9 Fallbacks', async () => {
+    // 17a. Flagship v7.3 team: Anastasya C4 + Danica C1 + TravelerCryo C2 + Kazuha
+    const v73Inv = indexArtifactInventory([
+      ...gearCharacter('Anastasya', 'Epochal Advent', 'atk_', 'cryo_dmg_', 'critRate_'),
+      ...gearCharacter('Danica', 'Empyrean Sojourn', 'atk_', 'atk_', 'critRate_'),
+      ...gearCharacter('TravelerCryo', 'Disenchantment in Deep Shadow', 'atk_', 'cryo_dmg_', 'critDMG_'),
+      ...gearCharacter('KaedeharaKazuha', 'Heart of the Furnace', 'eleMas', 'eleMas', 'eleMas'),
+    ]);
+    const v73Team = resolveTeamBuilds(
+      [
+        {
+          characterId: 'Anastasya',
+          constellationOverride: 4,
+          talentsOverride: { auto: 6, skill: 10, burst: 10 },
+          weaponOverride: { key: 'Silverdawn', name: 'Silverdawn', level: 90, refinement: 1 },
+        },
+        {
+          characterId: 'Danica',
+          constellationOverride: 1,
+          talentsOverride: { auto: 6, skill: 10, burst: 10 },
+          weaponOverride: { key: 'TorrentsOfSpring', name: 'Torrents of Spring', level: 90, refinement: 1 },
+        },
+        {
+          characterId: 'TravelerCryo',
+          constellationOverride: 2,
+          talentsOverride: { auto: 6, skill: 10, burst: 10 },
+          weaponOverride: { key: 'ExaiphanesBlade', name: 'Exaiphanes Blade', level: 90, refinement: 5 },
+        },
+        {
+          characterId: 'KaedeharaKazuha',
+          talentsOverride: { auto: 6, skill: 9, burst: 10 },
+          weaponOverride: { key: 'IronSting', name: 'Iron Sting', level: 90, refinement: 1 },
+        },
+      ],
+      { inventory: v73Inv },
+    );
+
+    // 2pc bonuses from updated artifact-set-effects.ts must apply cleanly
+    expect(v73Team.members.find((m) => m.characterId === 'Anastasya')?.active4pcSets).toContain('Epochal Advent');
+    expect(v73Team.members.find((m) => m.characterId === 'Danica')?.active4pcSets).toContain('Empyrean Sojourn');
+    expect(v73Team.members.find((m) => m.characterId === 'TravelerCryo')?.active4pcSets).toContain('Disenchantment in Deep Shadow');
+    expect(v73Team.members.find((m) => m.characterId === 'KaedeharaKazuha')?.active4pcSets).toContain('Heart of the Furnace');
+    expect(v73Team.members.find((m) => m.characterId === 'Danica')?.staticStats.enerRechPct).toBeGreaterThanOrEqual(120);
+    // Heart of the Furnace 2pc is ATK +18% (NOT HP +20%) and Disenchantment 2pc is ATK +18% (NOT CR +8%)
+    expect(v73Team.members.find((m) => m.characterId === 'KaedeharaKazuha')?.staticStats.atkPct).toBeGreaterThanOrEqual(18);
+    expect(v73Team.members.find((m) => m.characterId === 'TravelerCryo')?.staticStats.atkPct).toBeGreaterThanOrEqual(18);
+
+    const v73Eval = await evaluateTeamCombat(v73Team, DEFAULT_COMBAT_SCENARIO);
+
+    // Anastasya A1 + C1 + C4 element scoping: Cryo gets ATK%, non-Cryo gets EM
+    const c1CryoAtk = v73Eval.buffUptimes.find((b) => b.effectId === 'char_anastasya_c1_cryo_atk');
+    const c1OtherEm = v73Eval.buffUptimes.find((b) => b.effectId === 'char_anastasya_c1_other_em');
+    expect(c1CryoAtk?.recipients).toContain('Anastasya');
+    expect(c1CryoAtk?.recipients).toContain('TravelerCryo');
+    expect(c1CryoAtk?.recipients).not.toContain('Danica');
+    expect(c1CryoAtk?.recipients).not.toContain('KaedeharaKazuha');
+    expect(c1OtherEm?.recipients).toContain('Danica');
+    expect(c1OtherEm?.recipients).toContain('KaedeharaKazuha');
+    expect(c1OtherEm?.recipients).not.toContain('Anastasya');
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'char_anastasya_c4_cd')).toBe(true);
+
+    // Danica A1 shreds + A4 ATK + Burst/C1 Royal Guard ATK
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'char_danica_a1_electro_shred')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'char_danica_a1_radiance_cryo_shred')).toBe(true);
+    expect(v73Eval.buffUptimes.find((b) => b.effectId === 'char_danica_q_atk')?.magnitude).toBeGreaterThan(100);
+    expect(v73Eval.buffUptimes.find((b) => b.effectId === 'char_danica_c1_atk')?.magnitude).toBeGreaterThan(100);
+
+    // 4pc sets + v7.3 weapon passives
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'set_epochal_advent_4pc_cr')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'set_empyrean_sojourn_4pc_skill')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'set_empyrean_sojourn_4pc_burst')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'set_disenchantment_4pc_sc')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'set_disenchantment_4pc_cr')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'set_heart_furnace_4pc_atk')).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'wep_silverdawn_atk' && b.magnitude === 40)).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'wep_torrents_spring_base_atk' && b.magnitude === 16)).toBe(true);
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'wep_torrents_spring_sc_atk' && b.magnitude === 16)).toBe(true);
+
+    // TravelerCryo A1/A4/C2 + Exaiphanes Blade R5 (Traveler-only!)
+    expect(v73Eval.buffUptimes.some((b) => b.effectId === 'char_traveler_cryo_a1_flat')).toBe(true);
+    expect(v73Eval.buffUptimes.find((b) => b.effectId === 'char_traveler_cryo_a4_em')?.magnitude).toBeGreaterThan(80);
+    expect(v73Eval.buffUptimes.find((b) => b.effectId === 'char_traveler_cryo_c2_em')?.magnitude).toBe(60);
+    expect(v73Eval.buffUptimes.find((b) => b.effectId === 'wep_exaiphanes_atk')?.magnitude).toBe(40);
+    expect(v73Eval.buffUptimes.find((b) => b.effectId === 'wep_exaiphanes_cd_res')?.magnitude).toBe(42);
+    expect(v73Eval.energy.byCharacter.TravelerCryo.flatEnergyRefund).toBe(15);
+
+    // Honest M9 fallback: unmodeled Stellar sub-mechanics MUST be disclosed
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Anastasya:'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Danica:'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Traveler (Cryo):'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Silverdawn:'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Torrents of Spring:'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Epochal Advent 4pc:'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Disenchantment in Deep Shadow 4pc:'))).toBe(true);
+    expect(v73Eval.unsupportedMechanics.some((m) => m.includes('Heart of the Furnace 4pc:'))).toBe(true);
+
+    // 17b. ExaiphanesBlade R1 on Traveler vs R5 on non-Traveler (Bennett) + BlazingLionfang R5 + Silverdawn R5
+    const r1ExaTeam = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'TravelerCryo', weaponOverride: { key: 'ExaiphanesBlade', name: 'Exaiphanes Blade', level: 90, refinement: 1 } },
+          { characterId: 'Anastasya', weaponOverride: { key: 'Silverdawn', name: 'Silverdawn', level: 90, refinement: 5 } },
+          { characterId: 'Danica', weaponOverride: { key: 'BlazingLionfang', name: 'Blazing Lionfang', level: 90, refinement: 5 } },
+          { characterId: 'Bennett', weaponOverride: { key: 'ExaiphanesBlade', name: 'Exaiphanes Blade', level: 90, refinement: 5 } },
+        ],
+        { inventory: indexArtifactInventory([]) },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    expect(r1ExaTeam.buffUptimes.find((b) => b.effectId === 'wep_exaiphanes_atk' && b.sourceCharacterId === 'TravelerCryo')?.magnitude).toBe(16);
+    expect(r1ExaTeam.buffUptimes.find((b) => b.effectId === 'wep_exaiphanes_cd_res' && b.sourceCharacterId === 'TravelerCryo')?.magnitude).toBe(0);
+    expect(r1ExaTeam.energy.byCharacter.TravelerCryo.flatEnergyRefund).toBe(9);
+    // Bennett (non-Traveler) receives ZERO Exaiphanes passive buffs or Energy refund
+    expect(r1ExaTeam.buffUptimes.some((b) => b.effectId.startsWith('wep_exaiphanes') && b.sourceCharacterId === 'Bennett')).toBe(false);
+    expect(r1ExaTeam.energy.byCharacter.Bennett.flatEnergyRefund).toBe(0);
+    expect(r1ExaTeam.buffUptimes.find((b) => b.effectId === 'wep_silverdawn_atk')?.magnitude).toBe(88);
+    expect(r1ExaTeam.buffUptimes.find((b) => b.effectId === 'wep_blazing_lionfang_atk')?.magnitude).toBe(40);
+    expect(r1ExaTeam.unsupportedMechanics.some((m) => m.includes('Blazing Lionfang:'))).toBe(true);
+
+    // 17c. Non-Stellar team suppresses TorrentsOfSpring extra ATK% & Heart of the Furnace ATK% & Danica Radiance buffs
+    const nonStellarEval = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'Eula', weaponOverride: { key: 'TorrentsOfSpring', name: 'Torrents of Spring', level: 90, refinement: 1 } },
+          { characterId: 'Bennett' },
+          { characterId: 'Zhongli' },
+          { characterId: 'Xiangling' },
+        ],
+        {
+          inventory: indexArtifactInventory(
+            gearCharacter('Bennett', 'Heart of the Furnace', 'enerRech_', 'hp_', 'heal_'),
+          ),
+        },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    expect(nonStellarEval.buffUptimes.some((b) => b.effectId === 'wep_torrents_spring_base_atk')).toBe(true);
+    expect(nonStellarEval.buffUptimes.some((b) => b.effectId === 'wep_torrents_spring_sc_atk')).toBe(false);
+    expect(nonStellarEval.buffUptimes.some((b) => b.effectId === 'set_heart_furnace_4pc_atk')).toBe(false);
+
+    // 17d. Full optimizeTeamArtifacts returns fail-closed M9 reliability (qualified, non-actionable)
+    const v73Opt = await optimizeTeamArtifacts({
+      team: [
+        { characterId: 'Anastasya' },
+        { characterId: 'Danica' },
+        { characterId: 'TravelerCryo' },
+        { characterId: 'KaedeharaKazuha' },
+      ],
+      rawArtifacts: [...v73Inv.pieces],
+    });
+    expect(v73Opt.reliability.status).toBe('qualified');
+    expect(v73Opt.reliability.isActionable).toBe(false);
+  });
 });

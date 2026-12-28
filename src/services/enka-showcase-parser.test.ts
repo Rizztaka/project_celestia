@@ -250,6 +250,59 @@ describe('Phase 2: Enka Showcase Gear Parser & Non-Destructive Enrichment', () =
     expect(parsedLumineCryo.goodResult.profiles.TravelerCryo?.level).toBe(80);
     expect(parsedLumineCryo.goodResult.profiles.TravelerCryo?.constellation).toBe(2);
 
+    // Dual-avatarId SkillOrder verification for ALL 7 Traveler elements × Aether (10000005) & Lumine (10000007)
+    // sourced from EnkaNetwork/API-docs `store/gi/avatars.json` (NA ID > Skill/Burst IDs + C3/C5 extras present)
+    const travelerSkillCases: Array<{
+      avatarId: number;
+      skillDepotId: number;
+      expectedCharId: string;
+      naId: number;
+      skillId: number;
+      burstId: number;
+    }> = [
+      { avatarId: 10000005, skillDepotId: 502, expectedCharId: 'TravelerPyro', naId: 100541, skillId: 10097, burstId: 10098 },
+      { avatarId: 10000005, skillDepotId: 503, expectedCharId: 'TravelerHydro', naId: 100542, skillId: 10087, burstId: 10088 },
+      { avatarId: 10000005, skillDepotId: 504, expectedCharId: 'TravelerAnemo', naId: 100543, skillId: 10067, burstId: 10068 },
+      { avatarId: 10000005, skillDepotId: 505, expectedCharId: 'TravelerCryo', naId: 100544, skillId: 10127, burstId: 10128 },
+      { avatarId: 10000005, skillDepotId: 506, expectedCharId: 'TravelerGeo', naId: 100545, skillId: 10077, burstId: 10078 },
+      { avatarId: 10000005, skillDepotId: 507, expectedCharId: 'TravelerElectro', naId: 100546, skillId: 10602, burstId: 10605 },
+      { avatarId: 10000005, skillDepotId: 508, expectedCharId: 'TravelerDendro', naId: 100547, skillId: 10117, burstId: 10118 },
+      { avatarId: 10000007, skillDepotId: 702, expectedCharId: 'TravelerPyro', naId: 100551, skillId: 10097, burstId: 10098 },
+      { avatarId: 10000007, skillDepotId: 703, expectedCharId: 'TravelerHydro', naId: 100552, skillId: 10087, burstId: 10088 },
+      { avatarId: 10000007, skillDepotId: 704, expectedCharId: 'TravelerAnemo', naId: 100553, skillId: 10067, burstId: 10068 },
+      { avatarId: 10000007, skillDepotId: 705, expectedCharId: 'TravelerCryo', naId: 100554, skillId: 10127, burstId: 10128 },
+      { avatarId: 10000007, skillDepotId: 706, expectedCharId: 'TravelerGeo', naId: 100555, skillId: 10077, burstId: 10078 },
+      { avatarId: 10000007, skillDepotId: 707, expectedCharId: 'TravelerElectro', naId: 100556, skillId: 10602, burstId: 10605 },
+      { avatarId: 10000007, skillDepotId: 708, expectedCharId: 'TravelerDendro', naId: 100557, skillId: 10117, burstId: 10118 },
+    ];
+
+    for (const tc of travelerSkillCases) {
+      const res = parseEnkaShowcaseGear([
+        {
+          avatarId: tc.avatarId,
+          skillDepotId: tc.skillDepotId,
+          propMap: { '4001': { val: '90' }, '1002': { val: '6' } },
+          talentIdList: [1, 2, 3, 4, 5, 6],
+          // Assign distinct base levels so any swapped NA/Skill/Burst immediately fails.
+          skillLevelMap: {
+            [String(tc.skillId)]: 8,
+            [String(tc.burstId)]: 10,
+            [String(tc.naId)]: 6, // Higher ID than Skill & Burst!
+          },
+          proudSkillExtraLevelMap: {
+            '5032': 3, // C3/C5 bonuses must NOT be baked into base talents
+            '5039': 3,
+          },
+          equipList: [],
+        },
+      ]);
+      expect(res.goodResult.profiles[tc.expectedCharId]?.talents).toEqual({
+        auto: 6,
+        skill: 8,
+        burst: 10,
+      });
+    }
+
     // Team Optimizer integration: enriched Xiangling has zero missingWeapon / missingArtifacts / talentsInferred flags
     const inv = indexArtifactInventory(parsed.goodResult.rawArtifacts);
     const team = resolveTeamBuilds(

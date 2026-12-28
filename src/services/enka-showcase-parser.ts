@@ -52,8 +52,33 @@ export const TRAVELER_SKILL_DEPOT_MAP: Record<number, string> = {
 };
 
 /**
- * Verified exceptions where Enka `SkillOrder` (`[NA, Skill, Burst]`) does not match
- * ascending numeric `skillLevelMap` key order (from EnkaNetwork/API-docs `store/characters.json`).
+ * Verified Enka `(avatarId, skillDepotId)` `SkillOrder` (`[NA, Skill, Burst]`) tuples for
+ * dual-avatarId Traveler forms (sourced from `EnkaNetwork/API-docs` `store/gi/avatars.json`
+ * and cross-checked against `gi.yatta.moe` talent IDs because Cryo/Dendro `Skill_E_` / `Skill_S_`
+ * icon suffixes are inverted relative to standard character icon naming).
+ */
+const KNOWN_SKILL_ORDER_BY_AVATAR_DEPOT: Record<string, readonly [number, number, number]> = {
+  // Aether (10000005)
+  '10000005:502': [100541, 10097, 10098], // Pyro
+  '10000005:503': [100542, 10087, 10088], // Hydro
+  '10000005:504': [100543, 10067, 10068], // Anemo
+  '10000005:505': [100544, 10127, 10128], // Cryo
+  '10000005:506': [100545, 10077, 10078], // Geo
+  '10000005:507': [100546, 10602, 10605], // Electro
+  '10000005:508': [100547, 10117, 10118], // Dendro
+  // Lumine (10000007)
+  '10000007:702': [100551, 10097, 10098], // Pyro
+  '10000007:703': [100552, 10087, 10088], // Hydro
+  '10000007:704': [100553, 10067, 10068], // Anemo
+  '10000007:705': [100554, 10127, 10128], // Cryo
+  '10000007:706': [100555, 10077, 10078], // Geo
+  '10000007:707': [100556, 10602, 10605], // Electro
+  '10000007:708': [100557, 10117, 10118], // Dendro
+};
+
+/**
+ * Verified single-avatarId exceptions where Enka `SkillOrder` (`[NA, Skill, Burst]`) does not
+ * match ascending numeric `skillLevelMap` key order (from `EnkaNetwork/API-docs` `store/gi/avatars.json`).
  */
 const KNOWN_SKILL_ORDER: Record<string, readonly [number, number, number]> = {
   KamisatoAyaka: [10024, 10018, 10019],
@@ -148,6 +173,8 @@ function parseCharacterTalents(
   charId: string,
   rawSkillLevelMap: unknown,
   warnings: string[],
+  avatarId?: number,
+  skillDepotId?: number,
 ): OwnedCharacterProfile['talents'] | undefined {
   if (!isPlainRecord(rawSkillLevelMap)) return undefined;
 
@@ -166,7 +193,15 @@ function parseCharacterTalents(
   }
 
   const bySkillId = new Map<number, number>(numericEntries);
-  const knownOrder = KNOWN_SKILL_ORDER[charId];
+  const avatarDepotKey =
+    avatarId !== undefined && skillDepotId !== undefined
+      ? `${avatarId}:${skillDepotId}`
+      : undefined;
+  const knownOrder =
+    (avatarDepotKey && hasOwnSafe(KNOWN_SKILL_ORDER_BY_AVATAR_DEPOT, avatarDepotKey)
+      ? KNOWN_SKILL_ORDER_BY_AVATAR_DEPOT[avatarDepotKey]
+      : undefined) ??
+    (hasOwnSafe(KNOWN_SKILL_ORDER, charId) ? KNOWN_SKILL_ORDER[charId] : undefined);
   if (knownOrder && knownOrder.every((id) => bySkillId.has(id))) {
     // Strictly use base talent levels from `skillLevelMap`; ignore `proudSkillExtraLevelMap` (C3/C5 bonuses).
     return {
@@ -265,8 +300,8 @@ export function parseEnkaShowcaseGear(rawAvatarInfoList: unknown[]): EnkaShowcas
     }
 
     // Resolve Traveler elemental form strictly via verified `skillDepotId`
+    const depotId = parseFiniteInt(entry.skillDepotId, 1, 999999);
     if (charId === 'Traveler') {
-      const depotId = parseFiniteInt(entry.skillDepotId, 1, 999999);
       const resolvedTraveler = depotId !== undefined ? TRAVELER_SKILL_DEPOT_MAP[depotId] : undefined;
       if (!resolvedTraveler || !CANONICAL_CHARACTER_IDS.has(resolvedTraveler)) {
         warnings.push(
@@ -305,7 +340,7 @@ export function parseEnkaShowcaseGear(rawAvatarInfoList: unknown[]): EnkaShowcas
       : 0;
 
     // Base talents strictly from `skillLevelMap`; never bake C3/C5 `proudSkillExtraLevelMap` bonuses in.
-    const talents = parseCharacterTalents(charId, entry.skillLevelMap, warnings);
+    const talents = parseCharacterTalents(charId, entry.skillLevelMap, warnings, avatarId, depotId);
 
     let equippedWeapon: EquippedWeapon | undefined;
     const equipList = Array.isArray(entry.equipList) ? entry.equipList : [];

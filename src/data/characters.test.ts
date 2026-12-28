@@ -391,8 +391,8 @@ describe('Dedicated Character & Build Invariant Suite', () => {
     Dendro: ['pyro_dmg_', 'hydro_dmg_', 'cryo_dmg_', 'electro_dmg_', 'anemo_dmg_', 'geo_dmg_'],
   };
 
-  it('guarantees for all 130 characters that goblet element matches character element and never contains an opposing element', () => {
-    expect(CHARACTERS.length).toBe(130);
+  it('guarantees for all 131 characters that goblet element matches character element and never contains an opposing element', () => {
+    expect(CHARACTERS.length).toBe(131);
 
     for (const char of CHARACTERS) {
       const goblets = char.build?.mainStats?.goblet || [];

@@ -73,8 +73,8 @@ for (const line of charText.split('\n')) {
 if (duplicateCharIds.length > 0) {
   recordError('Axis 1', `Duplicate character IDs detected: ${duplicateCharIds.join(', ')}`);
 }
-if (characters.length !== 130) {
-  recordError('Axis 1', `Expected 130 playable characters, found ${characters.length}`);
+if (characters.length !== 131) {
+  recordError('Axis 1', `Expected 131 playable characters, found ${characters.length}`);
 }
 
 for (const c of characters) {

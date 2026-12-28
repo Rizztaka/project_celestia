@@ -209,6 +209,13 @@ const ROTATIONS = {
     notes: 'Cast Skill for Pyro strike and Nightsoul entry, then Burst for massive Pyro AoE and party buff.',
     tags: ['Pyro', 'Nightsoul'],
   },
+  travelercryo: {
+    seq: 'E > Q > CA',
+    stage: 'sub-dps',
+    time: 3.5,
+    notes: 'Cast Ice Fog Piercer to summon the Frostpierce Star and build Frostglow stacks, unleash Frostbound Javelin consuming stacks for Stellar-Conduct or Stellar Swirl DMG, and weave Freezing Ice Charged Attack at 3 Icepoint stacks.',
+    tags: ['Cryo', 'Polestar', 'Stellar-Conduct', 'Stellar-Swirl'],
+  },
   aino: {
     seq: 'E > Q',
     stage: 'sub-dps',

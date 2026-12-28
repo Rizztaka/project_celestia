@@ -684,6 +684,25 @@ export const CHARACTER_STAT_WEIGHTS: Record<string, CharacterStatWeightConfig> =
     erRequirement: 135,
     targetSets: ['Gilded Dreams', 'Deepwood Memories'],
   },
+  TravelerCryo: {
+    characterId: 'TravelerCryo',
+    characterName: 'Traveler (Cryo)',
+    preferredMainStats: {
+      sands: ['atk_', 'enerRech_'],
+      goblet: ['atk_', 'cryo_dmg_'],
+      circlet: ['critRate_', 'critDMG_'],
+    },
+    statWeights: {
+      critRate_: 1.0,
+      critDMG_: 1.0,
+      atk_: 0.9,
+      enerRech_: 0.65,
+      eleMas: 0.55,
+      atk: 0.25,
+    },
+    erRequirement: 130,
+    targetSets: ['Disenchantment in Deep Shadow', 'Heart of the Furnace', 'Noblesse Oblige'],
+  },
 };
 
 export const CHARACTER_ALIASES: Record<string, string> = {

@@ -220,7 +220,7 @@ describe('ImaginariumTheaterView Component (M9 Phase 4 — Surfaces #7 & #8)', (
     ).replace(/<!--\s*-->/g, '');
     expect(borrowHtml).toContain('Support Cast Borrow Advisor — Reliability Details');
     expect(borrowHtml).toContain('Data State: Estimated');
-    expect(CHARACTERS.length).toBe(130);
+    expect(CHARACTERS.length).toBe(131);
   });
 
   it('caches Theater solves up to 4 entries while segregating userLocks, lockedActNumbers, and Demo Mode', async () => {

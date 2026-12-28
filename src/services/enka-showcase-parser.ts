@@ -29,9 +29,10 @@ export const PRE_ENKA_ENRICH_SNAPSHOT_KEY = 'celestia_backup_pre_enka_enrich';
 
 /**
  * Verified Enka Traveler `skillDepotId` -> canonical Celestia character ID mapping
- * (sourced from EnkaNetwork/API-docs `store/characters.json`).
- *   10000005 (Aether): 502=Pyro, 503=Hydro, 504=Anemo, 506=Geo, 507=Electro, 508=Dendro
- *   10000007 (Lumine): 702=Pyro, 703=Hydro, 704=Anemo, 706=Geo, 707=Electro, 708=Dendro
+ * (sourced from EnkaNetwork/API-docs `store/gi/avatars.json`; note legacy `store/characters.json`
+ * omits v7.x additions including `505/705`, `10000147`, and `10000149`).
+ *   10000005 (Aether): 502=Pyro, 503=Hydro, 504=Anemo, 505=Cryo, 506=Geo, 507=Electro, 508=Dendro
+ *   10000007 (Lumine): 702=Pyro, 703=Hydro, 704=Anemo, 705=Cryo, 706=Geo, 707=Electro, 708=Dendro
  */
 export const TRAVELER_SKILL_DEPOT_MAP: Record<number, string> = {
   502: 'TravelerPyro',
@@ -40,6 +41,8 @@ export const TRAVELER_SKILL_DEPOT_MAP: Record<number, string> = {
   703: 'TravelerHydro',
   504: 'TravelerAnemo',
   704: 'TravelerAnemo',
+  505: 'TravelerCryo',
+  705: 'TravelerCryo',
   506: 'TravelerGeo',
   706: 'TravelerGeo',
   507: 'TravelerElectro',

@@ -275,8 +275,8 @@ describe('Data-Source Integrity Verification', () => {
   });
 
   describe('Talent Scaling Referential Integrity', () => {
-    it('verifies all 130 characters have a corresponding talent scaling profile in AVAILABLE_SCALING_KEYS', () => {
-      expect(CHARACTERS.length).toBe(130);
+    it('verifies all 131 characters have a corresponding talent scaling profile in AVAILABLE_SCALING_KEYS', () => {
+      expect(CHARACTERS.length).toBe(131);
 
       for (const char of CHARACTERS) {
         const cleanKey = char.id.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -289,9 +289,9 @@ describe('Data-Source Integrity Verification', () => {
   });
 
   describe('Canonical Character IDs SSOT Alignment', () => {
-    it('guarantees CANONICAL_CHARACTER_IDS strictly contains all 130 playable characters from SSOT', async () => {
+    it('guarantees CANONICAL_CHARACTER_IDS strictly contains all 131 playable characters from SSOT', async () => {
       const { CANONICAL_CHARACTER_IDS } = await import('./character-ids');
-      expect(CHARACTERS.length).toBe(130);
+      expect(CHARACTERS.length).toBe(131);
 
       for (const char of CHARACTERS) {
         expect(
@@ -302,7 +302,7 @@ describe('Data-Source Integrity Verification', () => {
 
       // Plus generic 'Traveler' alias for backward compatibility
       expect(CANONICAL_CHARACTER_IDS.has('Traveler')).toBe(true);
-      expect(CANONICAL_CHARACTER_IDS.size).toBe(131);
+      expect(CANONICAL_CHARACTER_IDS.size).toBe(132);
     });
   });
 
@@ -694,7 +694,7 @@ describe('Data-Source Integrity Verification', () => {
       expect(GACHA_RULES_VERSION).toBe(CURRENT_GAME_VERSION);
     });
 
-    it('verifies 100% character rotation coverage across all 130 characters', async () => {
+    it('verifies 100% character rotation coverage across all 131 characters', async () => {
       const { CHARACTER_ROTATIONS } = await import('./character-rotations');
       for (const char of CHARACTERS) {
         const rot = CHARACTER_ROTATIONS[char.id.toLowerCase()];

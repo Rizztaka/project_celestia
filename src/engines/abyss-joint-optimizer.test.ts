@@ -341,6 +341,15 @@ describe('Phase 4B Abyss Floor 12 8-Character Joint Optimizer', () => {
     });
     expect(dualTravelerSame.hasBlockingErrors).toBe(true);
     expect(dualTravelerSame.blockingErrors.join(' ')).toMatch(/Traveler/i);
+
+    const dualTravelerCryoCross = await optimizeAbyssDualArtifacts({
+      half1Ids: ['TravelerCryo', 'Fischl', 'KaedeharaKazuha', 'Diona'],
+      half2Ids: ['TravelerPyro', 'Bennett', 'Xingqiu', 'Mavuika'],
+      rawArtifacts: [],
+      executionContext: FIXED_CTX,
+    });
+    expect(dualTravelerCryoCross.hasBlockingErrors).toBe(true);
+    expect(dualTravelerCryoCross.blockingErrors.join(' ')).toMatch(/TravelerCryo.*TravelerPyro/i);
   });
 
   it('detects cross-half weapon conflicts and suggests a free alternative flagged Base Stats Only when unmodeled', async () => {

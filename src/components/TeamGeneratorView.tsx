@@ -936,7 +936,7 @@ export const TeamGeneratorView: React.FC<TeamGeneratorViewProps> = ({
           <div role="status" className="flex items-start sm:items-center gap-2 text-zinc-200">
             <Info className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
             <span>
-              Viewing <strong className="text-white">Theoretical Catalog Teams</strong> across all 130 characters. Characters not currently owned by you are marked with an <strong className="text-rose-200">Unowned</strong> badge.
+              Viewing <strong className="text-white">Theoretical Catalog Teams</strong> across all 131 characters. Characters not currently owned by you are marked with an <strong className="text-rose-200">Unowned</strong> badge.
             </span>
           </div>
           <button

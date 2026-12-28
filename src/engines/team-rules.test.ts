@@ -123,9 +123,16 @@ describe('Team Rules Engine (Archetype Exclusivity & Anti-Synergies)', () => {
     it('enforces Traveler identity protection across element-named configurations and aliases', () => {
       const aether = { ...travelerDendro, id: 'Aether', name: 'Traveler' };
       const lumine = { ...travelerHydro, id: 'Lumine', name: 'Traveler' };
+      const travelerCryo = getChar('TravelerCryo');
+      const travelerPyro = getChar('TravelerPyro');
       expect(isSameCharacterOrTraveler(aether, travelerHydro)).toBe(true);
       expect(isSameCharacterOrTraveler(lumine, travelerDendro)).toBe(true);
       expect(isSameCharacterOrTraveler(aether, lumine)).toBe(true);
+      expect(isSameCharacterOrTraveler(travelerCryo, travelerPyro)).toBe(true);
+      expect(isSameCharacterOrTraveler(travelerCryo, travelerHydro)).toBe(true);
+      expect(isSameCharacterOrTraveler(travelerCryo, aether)).toBe(true);
+      expect(isSameCharacterOrTraveler(travelerCryo, lumine)).toBe(true);
+      expect(isAllowedTeammate('Superconduct', travelerPyro, [travelerCryo])).toBe(false);
     });
   });
 

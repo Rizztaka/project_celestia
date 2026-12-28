@@ -187,9 +187,16 @@ describe('Phase 2: Enka Showcase Gear Parser & Non-Destructive Enrichment', () =
         talentIdList: [1, 2, 3, 4, 5, 6],
         equipList: [],
       },
+      {
+        avatarId: 10000005, // Aether
+        skillDepotId: 505, // Cryo Traveler (store/gi/avatars.json)
+        propMap: { '4001': { val: '90' }, '1002': { val: '6' } },
+        talentIdList: [1, 2, 3, 4],
+        equipList: [],
+      },
     ]);
 
-    expect(parsed.showcaseCharactersCount).toBe(4);
+    expect(parsed.showcaseCharactersCount).toBe(5);
     expect(parsed.unmappedWeapons).toEqual([]);
     expect(parsed.unmappedArtifacts).toEqual([]);
     expect(parsed.unmappedProps).toEqual([]);
@@ -228,6 +235,20 @@ describe('Phase 2: Enka Showcase Gear Parser & Non-Destructive Enrichment', () =
     // Traveler skillDepotId mapping
     expect(parsed.goodResult.profiles.TravelerHydro?.level).toBe(85);
     expect(parsed.goodResult.profiles.TravelerPyro?.constellation).toBe(6);
+    expect(parsed.goodResult.profiles.TravelerCryo?.constellation).toBe(4);
+
+    // Lumine Cryo Traveler skillDepotId (705)
+    const parsedLumineCryo = parseEnkaShowcaseGear([
+      {
+        avatarId: 10000007, // Lumine
+        skillDepotId: 705, // Cryo Traveler (store/gi/avatars.json)
+        propMap: { '4001': { val: '80' }, '1002': { val: '5' } },
+        talentIdList: [1, 2],
+        equipList: [],
+      },
+    ]);
+    expect(parsedLumineCryo.goodResult.profiles.TravelerCryo?.level).toBe(80);
+    expect(parsedLumineCryo.goodResult.profiles.TravelerCryo?.constellation).toBe(2);
 
     // Team Optimizer integration: enriched Xiangling has zero missingWeapon / missingArtifacts / talentsInferred flags
     const inv = indexArtifactInventory(parsed.goodResult.rawArtifacts);

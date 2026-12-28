@@ -48,7 +48,7 @@ describe('Persistent Reference SSOT Verification', () => {
     }
   });
 
-  it('documents all 66 master artifact sets (including 39 combat sets) in celestia-reference.md', () => {
+  it('documents all 66 master artifact sets (including 41 combat sets) in celestia-reference.md', () => {
     const content = fs.readFileSync(referencePath, 'utf8');
     expect(ARTIFACTS_MASTER.length).toBe(66);
 
@@ -61,7 +61,7 @@ describe('Persistent Reference SSOT Verification', () => {
       }
     }
 
-    expect(expectedSets.size).toBe(39);
+    expect(expectedSets.size).toBe(41);
     for (const setName of expectedSets) {
       expect(content, `Missing combat artifact set ${setName} in celestia-reference.md`).toContain(`**${setName}**`);
     }
@@ -326,8 +326,8 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(columbina?.burst).toBeDefined();
   });
 
-  it('resolves dynamic talent scaling curves across all 130 playable characters', async () => {
-    expect(CHARACTERS.length).toBe(130);
+  it('resolves dynamic talent scaling curves across all 131 playable characters', async () => {
+    expect(CHARACTERS.length).toBe(131);
     for (const char of CHARACTERS) {
       const scaling = await getTalentScaling(char.id);
       expect(scaling, `Missing talent scaling for ${char.id} (${char.name})`).toBeDefined();

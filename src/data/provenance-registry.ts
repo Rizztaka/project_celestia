@@ -417,7 +417,7 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
     verificationMethod: 'in_game_verification',
     verifiedFields: ['id', 'element', 'weapon', 'rarity', 'stats', 'talents', 'constellations', 'build'],
     evidence:
-      'Version 7.3 Character Archive audit covering all 130 playable characters (128 v7.2 baseline + Anastasya & Danica).',
+      'Version 7.3 Character Archive audit covering all 131 playable characters (128 v7.2 baseline + Anastasya, Danica & Cryo Traveler).',
     status: 'verified',
   },
   weapons_v7_2_signatures: {
@@ -439,7 +439,7 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
     verificationMethod: 'in_game_verification',
     verifiedFields: ['id', 'name', 'maxRarity', 'effect2Pc', 'effect4Pc', 'pieces'],
     evidence:
-      'Version 7.3 Reliquary & Artifact Domain audit covering all 66 master artifact sets (64 v7.2 baseline + Epochal Advent, Empyrean Sojourn) and 39 combat sets.',
+      'Version 7.3 Reliquary & Artifact Domain audit covering all 66 master artifact sets (64 v7.2 baseline + Epochal Advent, Empyrean Sojourn) and 41 combat sets.',
     status: 'verified',
   },
   artifact_weights_v7_2: {
@@ -461,7 +461,7 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
     verificationMethod: 'in_game_verification',
     verifiedFields: ['normal', 'skill', 'burst', 'level1To15Multipliers'],
     evidence:
-      'Version 7.3 Level 1–15 talent scaling JSON curves verified across all 130 playable characters (including Anastasya & Danica).',
+      'Version 7.3 Level 1–15 talent scaling JSON curves verified across all 131 playable characters (including Anastasya, Danica & Cryo Traveler).',
     status: 'verified',
   },
   rotations_v7_2_catalog: {
@@ -472,7 +472,7 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
     verificationMethod: 'theorycraft_consensus',
     verifiedFields: ['actions', 'fieldTime', 'energyRequirement', 'synergyTags'],
     evidence:
-      'Version 7.3 individual character rotations, field-time windows, and energy assumptions audited across all 130 characters.',
+      'Version 7.3 individual character rotations, field-time windows, and energy assumptions audited across all 131 characters.',
     status: 'verified',
   },
   enka_id_map_v7_2: {

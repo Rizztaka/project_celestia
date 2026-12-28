@@ -411,7 +411,7 @@ describe('Pull Advisor v2 - Account-Aware Comprehensive ROI Evaluator', () => {
     const advice = evaluateComprehensivePullROI({}, [], baseBudget, 'sandbox').items;
     const charAdvice = advice.filter((a) => a.targetType === 'C0_Character');
 
-    // Exactly 124 playable gacha characters (130 total canonical units minus 6 free story Travelers)
+    // Exactly 124 playable gacha characters (131 total canonical units minus 7 free story Travelers)
     const expectedGachaChars = CHARACTERS.filter((c) => !c.id.startsWith('Traveler'));
     expect(charAdvice.length).toBe(expectedGachaChars.length);
     expect(charAdvice.length).toBe(124);

@@ -142,7 +142,8 @@ export const AVAILABLE_SCALING_KEYS: string[] = [
   "travelerelectro",
   "travelerdendro",
   "travelerhydro",
-  "travelerpyro"
+  "travelerpyro",
+  "travelercryo"
 ];
 
 export const SCALING_ALIASES: Record<string, string> = {

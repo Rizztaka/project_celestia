@@ -102,12 +102,14 @@ const manualRegionOverrides = {
   'Traveler (Dendro)': 'Outlander / Traveler',
   'Traveler (Hydro)': 'Outlander / Traveler',
   'Traveler (Pyro)': 'Outlander / Traveler',
+  'Traveler (Cryo)': 'Outlander / Traveler',
   'TravelerAnemo': 'Outlander / Traveler',
   'TravelerGeo': 'Outlander / Traveler',
   'TravelerElectro': 'Outlander / Traveler',
   'TravelerDendro': 'Outlander / Traveler',
   'TravelerHydro': 'Outlander / Traveler',
-  'TravelerPyro': 'Outlander / Traveler'
+  'TravelerPyro': 'Outlander / Traveler',
+  'TravelerCryo': 'Outlander / Traveler'
 };
 
 let genshindb;
@@ -249,7 +251,7 @@ let md = `# Project Celestia — Authoritative Reference & Knowledge Base (v${GA
    - [Data Trust & Recommendation Reliability Architecture](#data-trust--recommendation-reliability-architecture-milestone-m9-contracts)
    - [Self-Correction Protocol](#self-correction-protocol-mandatory-for-all-agents)
 2. [Active Baseline & Version Architecture](#2-active-baseline--version-architecture)
-3. [Master Character Directory (128 Characters)](#3-master-character-directory-128-characters)
+3. [Master Character Directory (${characters.length} Characters)](#3-master-character-directory-${characters.length}-characters)
    - [Characters by Element](#characters-by-element)
    - [Characters by Region](#characters-by-region)
    - [Version ${GAME_VERSION} & Modern Era Highlights](#version-${GAME_VERSION.replace('.', '')}--modern-era-highlights)
@@ -271,11 +273,11 @@ let md = `# Project Celestia — Authoritative Reference & Knowledge Base (v${GA
 ### Single Source of Truth (SSOT) Files
 | Domain | SSOT File Path | Total Items | Description |
 | :--- | :--- | :--- | :--- |
-| **Characters** | \`src/data/characters.ts\` | **128 Characters** | Complete Level 90 stats, talents, constellations C1-C6, recommended weapons & artifacts |
+| **Characters** | \`src/data/characters.ts\` | **${characters.length} Characters** | Complete Level 90 stats, talents, constellations C1-C6, recommended weapons & artifacts |
 | **Weapons** | \`src/data/weapons.ts\` | **256 Weapons** | 5 Weapon types (62 Swords, 45 Claymores, 43 Polearms, 50 Bows, 56 Catalysts; 76 5★, 146 4★, 24 3★, 10 1★-2★), R1–R5 passives & stats |
 | **Artifacts** | \`src/data/artifacts-master.ts\` & \`src/data/artifact-weights.ts\` | **64 Sets** (37 Combat Sets) | Master registry of all 64 sets (1★–5★) plus stat weights, max substats, domain drops & builds |
-| **Talent Scaling** | \`src/data/talent-scaling/\` | **128 Profiles** | Full Level 1 to 15 scaling multiplier curves (Modular Architecture) |
-| **Rotations** | \`src/data/character-rotations.ts\` | **128 Profiles** | Precise action sequence, energy thresholds, skill cooldown timings |
+| **Talent Scaling** | \`src/data/talent-scaling/\` | **${characters.length} Profiles** | Full Level 1 to 15 scaling multiplier curves (Modular Architecture) |
+| **Rotations** | \`src/data/character-rotations.ts\` | **${characters.length} Profiles** | Precise action sequence, energy thresholds, skill cooldown timings |
 | **Data Provenance** | \`src/data/provenance-registry.ts\` | **36 Canonical Datasets** | Substantive provenance records linking patch notices, in-game verification, and theorycraft evidence |
 
 ### Data Trust & Recommendation Reliability Architecture (Milestone M9 Contracts)
@@ -375,10 +377,10 @@ Key regional progression:
 
 ---
 
-## 3. Master Character Directory (128 Characters)
+## 3. Master Character Directory (${mappedChars.length} Characters)
 
 ### Summary Statistics
-- **Total Playable Characters**: **128** (including 6 element-specific Traveler configurations)
+- **Total Playable Characters**: **${mappedChars.length}** (including 7 element-specific Traveler configurations)
 - **5-Star Characters**: ${mappedChars.filter(c => c.rarity === 5).length}
 - **4-Star Characters**: ${mappedChars.filter(c => c.rarity === 4).length}
 `;

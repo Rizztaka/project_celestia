@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { resolveCharacterActionScalings } from './talent-action-map';
+import { CURATED_CHARACTER_HITS, resolveCharacterActionScalings } from './talent-action-map';
+import { getTalentScaling } from './talent-scaling';
 
 describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
   it('extracts exact Lv.9/Lv.10 multipliers from lazy talent-scaling JSON for core kits', async () => {
@@ -92,5 +93,85 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
     expect(tCryo.find((h) => h.id === 'traveler_cryo_ice_crystal')!.multiplier).toBeCloseTo(0.385056, 4);
     expect(tCryo.find((h) => h.id === 'traveler_cryo_burst_javelin')!.multiplier).toBeCloseTo(0.992358, 4);
     expect(tCryo.find((h) => h.id === 'traveler_cryo_burst_javelin')!.hitsPerRotation).toBe(3);
+  });
+
+  it('verifies all 35 characters / 96 CURATED_CHARACTER_HITS paramKey labels, scaling stats, and Lv.10 ranges', async () => {
+    const nonDamageLabelRe =
+      /\b(CD|Cooldown|Duration|Energy Cost|Max Stacks|Charges|Stamina Cost|Interval|Trigger Interval|Shield Absorption|Regeneration|Healing|HP Consumption|Bonus Duration|Resonance|Points|Limit)\b/i;
+
+    const assertScalingStatMatchesLabel = (
+      tag: string,
+      scalingStat: string,
+      paramKey: string,
+      label: string,
+      rhs: string,
+    ) => {
+      const mentionsHp = /Max HP/i.test(rhs);
+      const mentionsDef = /\bDEF\b/i.test(rhs);
+      const mentionsEm = /Elemental Mastery/i.test(rhs);
+      const isDualAtkEm = rhs.includes('+') && /ATK/i.test(rhs);
+
+      if (scalingStat === 'hp') expect(mentionsHp, `${tag} expected Max HP in "${label}"`).toBe(true);
+      if (scalingStat === 'def') expect(mentionsDef, `${tag} expected DEF in "${label}"`).toBe(true);
+      if (scalingStat === 'eleMas') expect(mentionsEm, `${tag} expected EM in "${label}"`).toBe(true);
+      if (scalingStat === 'atk' && !isDualAtkEm) {
+        expect(mentionsHp || mentionsDef || mentionsEm, `${tag} expected ATK-scaling label, got "${label}"`).toBe(false);
+      }
+      if (!isDualAtkEm) return;
+
+      const atkParam = rhs.match(/\{(param\d+)[^}]*\}\s*ATK/i)?.[1];
+      const emParam = rhs.match(/\{(param\d+)[^}]*\}\s*Elemental Mastery/i)?.[1];
+      if (scalingStat === 'atk' && atkParam) expect(paramKey).toBe(atkParam);
+      if (scalingStat === 'eleMas' && emParam) expect(paramKey).toBe(emParam);
+    };
+
+    const assertNormalSlotAttackType = (tag: string, attackType: string, lhs: string) => {
+      if (attackType === 'charged') {
+        expect(/Charged|Prop Arrow|Frostflake|Pyrotechnic|Kesagiri/i.test(lhs), `${tag} charged label mismatch "${lhs}"`).toBe(true);
+      } else if (attackType === 'plunge') {
+        expect(/Plunge/i.test(lhs), `${tag} plunge label mismatch "${lhs}"`).toBe(true);
+      } else if (attackType === 'normal') {
+        expect(/\d-Hit/i.test(lhs), `${tag} normal label mismatch "${lhs}"`).toBe(true);
+      }
+    };
+
+    const charEntries = Object.entries(CURATED_CHARACTER_HITS);
+    expect(charEntries).toHaveLength(35);
+
+    let totalHits = 0;
+    for (const [charId, defs] of charEntries) {
+      const scaling = await getTalentScaling(charId);
+      expect(scaling, `Missing talent scaling JSON for "${charId}"`).toBeDefined();
+
+      for (const def of defs) {
+        totalHits++;
+        const tag = `${charId}.${def.id}`;
+        const slotData = scaling![def.talentSlot];
+        expect(slotData, `${tag} missing slot "${def.talentSlot}"`).toBeDefined();
+
+        const arr = slotData!.parameters[def.paramKey];
+        expect(Array.isArray(arr) && arr.length >= 10, `${tag} missing >=10 values for ${def.talentSlot}.${def.paramKey}`).toBe(true);
+
+        const matchingLabels = (slotData!.labels ?? []).filter((lbl) =>
+          [...lbl.matchAll(/\{(param\d+)(?::[^}]+)?\}/g)].map((m) => m[1]).includes(def.paramKey),
+        );
+        expect(matchingLabels, `${tag} (${def.talentSlot}.${def.paramKey}) must map to exactly 1 label row`).toHaveLength(1);
+
+        const [lhs = '', rhs = ''] = matchingLabels[0].split('|');
+        expect(nonDamageLabelRe.test(lhs), `${tag} points at non-damage row "${matchingLabels[0]}"`).toBe(false);
+        assertScalingStatMatchesLabel(tag, def.scalingStat, def.paramKey, matchingLabels[0], rhs);
+        if (def.talentSlot === 'normal') {
+          assertNormalSlotAttackType(tag, def.attackType, lhs);
+        }
+
+        const lv1 = arr[0];
+        const lv10 = arr[9];
+        expect(lv1, `${tag} Lv.1 must be > 0`).toBeGreaterThan(0);
+        expect(lv10, `${tag} Lv.10 must be >= Lv.1`).toBeGreaterThanOrEqual(lv1);
+        // Kinich Scalespiker Cannon legitimately hits 12.37392 (1237.4%); 15.0 catches 15s-400 non-DMG leaks.
+        expect(lv10, `${tag} Lv.10 ${lv10} out of sane multiplier range`).toBeLessThanOrEqual(15);
+      }
+    }
+    expect(totalHits).toBe(96);
   });
 });

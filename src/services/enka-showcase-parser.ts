@@ -81,6 +81,7 @@ const KNOWN_SKILL_ORDER_BY_AVATAR_DEPOT: Record<string, readonly [number, number
  * match ascending numeric `skillLevelMap` key order (from `EnkaNetwork/API-docs` `store/gi/avatars.json`).
  */
 const KNOWN_SKILL_ORDER: Record<string, readonly [number, number, number]> = {
+  Amber: [10041, 10032, 10017], // 10041=NA, 10032=Skill, 10017=Burst
   KamisatoAyaka: [10024, 10018, 10019],
 };
 

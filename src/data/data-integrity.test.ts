@@ -788,4 +788,111 @@ describe('Data-Source Integrity Verification', () => {
       expect(getWeaponCoreByKey('catch')?.key).toBe('TheCatch');
     });
   });
+
+  describe('Phase 8 — Artifact Set Effects vs ARTIFACTS_MASTER Alignment', () => {
+    it('ensures every ARTIFACT_SET_EFFECTS key exists in ARTIFACTS_MASTER and covers all character combat sets', async () => {
+      const { ARTIFACTS_MASTER, ARTIFACTS_BY_NAME } = await import('./artifacts-master');
+      const { ARTIFACT_SET_EFFECTS } = await import('./artifact-set-effects');
+
+      expect(ARTIFACTS_MASTER).toHaveLength(66);
+      for (const setKey of Object.keys(ARTIFACT_SET_EFFECTS)) {
+        expect(
+          ARTIFACTS_BY_NAME[setKey],
+          `ARTIFACT_SET_EFFECTS key "${setKey}" missing from ARTIFACTS_MASTER`,
+        ).toBeDefined();
+      }
+
+      for (const char of CHARACTERS) {
+        for (const rec of char.build?.artifacts ?? []) {
+          expect(
+            ARTIFACT_SET_EFFECTS[rec.name],
+            `Recommended combat set "${rec.name}" on "${char.id}" missing from ARTIFACT_SET_EFFECTS`,
+          ).toBeDefined();
+        }
+      }
+    });
+
+    it('aligns every ARTIFACT_SET_EFFECTS 2pc bonus with authoritative ARTIFACTS_MASTER effect2Pc text', async () => {
+      const { ARTIFACTS_BY_NAME } = await import('./artifacts-master');
+      const { ARTIFACT_SET_EFFECTS } = await import('./artifact-set-effects');
+
+      const parseExpected2pc = (text: string): {
+        stats?: Record<string, number>;
+        dmgBonus?: number;
+        shieldStrength?: number;
+      } => {
+        const resMatch = text.match(/\b(Pyro|Electro|Hydro|Cryo|Anemo|Geo|Dendro) RES\b/i);
+        if (resMatch) return {};
+
+        const elementalMatch = text.match(/\b(Pyro|Hydro|Dendro|Electro|Anemo|Cryo|Geo)\s+DMG\s+Bonus\b\D*(\d+)%/i)
+          ?? text.match(/(\d+)%\s+(Pyro|Hydro|Dendro|Electro|Anemo|Cryo|Geo)\s+DMG\s+Bonus/i);
+        if (elementalMatch) {
+          const isNumFirst = /^\d+$/.test(elementalMatch[1]);
+          const elem = (isNumFirst ? elementalMatch[2] : elementalMatch[1]).toLowerCase();
+          const val = Number(isNumFirst ? elementalMatch[1] : elementalMatch[2]);
+          return { stats: { [`${elem}_dmg_`]: val } };
+        }
+
+        const simpleStats: Array<[RegExp, string]> = [
+          [/Physical DMG\D*(\d+)%/i, 'physical_dmg_'],
+          [/ATK\s*\+(\d+)%/i, 'atk_'],
+          [/HP\s*\+(\d+)%/i, 'hp_'],
+          [/DEF\s*\+(\d+)%/i, 'def_'],
+          [/Energy Recharge\s*\+(\d+)%/i, 'enerRech_'],
+          [/Elemental Mastery\D*(\d+)/i, 'eleMas'],
+          [/Healing (?:Bonus|Effectiveness)\s*\+(\d+)%/i, 'heal_'],
+        ];
+        for (const [re, key] of simpleStats) {
+          const m = text.match(re);
+          if (m) return { stats: { [key]: Number(m[1]) } };
+        }
+
+        const shieldMatch = text.match(/Shield Strength\D*(\d+)%/i);
+        if (shieldMatch) return { shieldStrength: Number(shieldMatch[1]) };
+
+        const dmgMatch = text.match(/DMG\D*(\d+)%/i);
+        if (dmgMatch) return { dmgBonus: Number(dmgMatch[1]) };
+
+        throw new Error(`Unhandled effect2Pc pattern: "${text}"`);
+      };
+
+      // Single documented approximation: flat 6 Energy restored on Nightsoul Burst has no StatKey.
+      const flatEnergyApprox = new Set(['Scroll of the Hero of Cinder City']);
+
+      for (const [setKey, def] of Object.entries(ARTIFACT_SET_EFFECTS)) {
+        const master = ARTIFACTS_BY_NAME[setKey];
+        expect(master, `Missing master entry for "${setKey}"`).toBeDefined();
+        if (flatEnergyApprox.has(setKey)) {
+          expect(master.effect2Pc).toContain('6 Elemental Energy');
+          expect(def.piece2.stats).toEqual({ enerRech_: 10 });
+          continue;
+        }
+        const expected = parseExpected2pc(master.effect2Pc ?? '');
+        expect(def.piece2.stats, `2pc stats drift on "${setKey}" ("${master.effect2Pc}")`).toEqual(expected.stats);
+        expect(def.piece2.dmgBonus, `2pc dmgBonus drift on "${setKey}" ("${master.effect2Pc}")`).toBe(expected.dmgBonus);
+        expect(def.piece2.shieldStrength, `2pc shieldStrength drift on "${setKey}" ("${master.effect2Pc}")`).toBe(expected.shieldStrength);
+      }
+    });
+
+    it('locks in Phase 8 4pc corrections for Scarlet Proof, A Day Carved From Rising Winds, and Silken Moon', async () => {
+      const { ARTIFACT_SET_EFFECTS } = await import('./artifact-set-effects');
+      const { getEffectsBySource } = await import('./mechanical-effects');
+
+      expect(ARTIFACT_SET_EFFECTS['Scarlet Proof'].piece4.stats).toEqual({ critRate_: 16 });
+      expect(ARTIFACT_SET_EFFECTS['Scarlet Proof'].piece4.reactionDmgBonus).toBe(40);
+      expect(ARTIFACT_SET_EFFECTS['Scarlet Proof'].piece4.dmgBonus).toBeUndefined();
+
+      expect(ARTIFACT_SET_EFFECTS['A Day Carved From Rising Winds'].piece4.stats).toEqual({
+        atk_: 25,
+        critRate_: 20,
+      });
+
+      expect(ARTIFACT_SET_EFFECTS["Silken Moon's Serenade"].piece4.teamEm).toBe(120);
+      expect(ARTIFACT_SET_EFFECTS["Silken Moon's Serenade"].piece4.reactionDmgBonus).toBe(20);
+      expect(ARTIFACT_SET_EFFECTS["Silken Moon's Serenade"].piece4.desc).toContain('8s');
+
+      const silkenMech = getEffectsBySource('artifact_set', "Silken Moon's Serenade");
+      expect(silkenMech.find((e) => e.id === 'set_silken_moon_4pc_em')?.durationSeconds).toBe(8);
+    });
+  });
 });

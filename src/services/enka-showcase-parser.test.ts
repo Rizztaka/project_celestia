@@ -237,6 +237,32 @@ describe('Phase 2: Enka Showcase Gear Parser & Non-Destructive Enrichment', () =
     expect(parsed.goodResult.profiles.TravelerPyro?.constellation).toBe(6);
     expect(parsed.goodResult.profiles.TravelerCryo?.constellation).toBe(4);
 
+    // Amber (10000021): non-monotonic SkillOrder [10041, 10032, 10017] in store/gi/avatars.json
+    // Ascending sort would wrongly swap NA (10041) and Burst (10017); proudSkillExtraLevelMap must stay excluded.
+    const parsedAmber = parseEnkaShowcaseGear([
+      {
+        avatarId: 10000021,
+        propMap: { '4001': { val: '90' }, '1002': { val: '6' } },
+        talentIdList: [211, 212, 213, 214, 215, 216], // C6
+        skillLevelMap: {
+          '10017': 10, // Elemental Burst (lowest numeric ID!)
+          '10032': 8, // Elemental Skill
+          '10041': 6, // Normal Attack (highest numeric ID!)
+        },
+        proudSkillExtraLevelMap: {
+          '2132': 3, // C5 Skill +3 bonus — must NOT be baked in
+          '2139': 3, // C3 Burst +3 bonus — must NOT be baked in
+        },
+        equipList: [],
+      },
+    ]);
+    expect(parsedAmber.goodResult.profiles.Amber?.talents).toEqual({
+      auto: 6,
+      skill: 8,
+      burst: 10,
+    });
+    expect(parsedAmber.warnings).toEqual([]);
+
     // Lumine Cryo Traveler skillDepotId (705)
     const parsedLumineCryo = parseEnkaShowcaseGear([
       {

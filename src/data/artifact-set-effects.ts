@@ -110,7 +110,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece4: {
       resShred: 40,
       reactionDmgBonus: 20,
-      desc: 'Swirl DMG +60%. Decreases opponents Elemental RES to the element infused in the Swirl by 40% for 10s.',
+      desc: 'Swirl DMG +60%, Stellar Swirl DMG +20%. Decreases enemy RES to swirled element by 40% (and Cryo RES on Stellar Swirl) for 10s.',
     },
   },
   'Golden Troupe': {
@@ -182,7 +182,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     name: 'Scroll of the Hero of Cinder City',
     piece2: {
       stats: { enerRech_: 10 },
-      desc: 'Energy restored upon nearby Nightsoul Burst',
+      desc: 'Restores 6 Energy upon nearby Nightsoul Burst (modeled as ~10% ER eq.).',
     },
     piece4: {
       teamDmgBonus: 40,
@@ -242,7 +242,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { geo_dmg_: 15 }, desc: 'Geo DMG Bonus +15%' },
     piece4: {
       teamDmgBonus: 35,
-      desc: 'Obtaining an Elemental Shard via Crystallize grants all party members 35% DMG Bonus for that element for 10s.',
+      desc: 'Obtaining an Elemental Shard via Crystallize or triggering Lunar-Crystallize grants all party members 35% DMG Bonus for that element for 10s.',
     },
   },
   'Retracing Bolide': {
@@ -258,7 +258,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { electro_dmg_: 15 }, desc: 'Electro DMG Bonus +15%' },
     piece4: {
       reactionDmgBonus: 25,
-      desc: 'Overloaded, Electro-Charged, Superconduct, and Hyperbloom DMG +40%, Aggravate +20%. Triggering reactions reduces Skill CD by 1s.',
+      desc: 'Overloaded, Electro-Charged, Superconduct, and Hyperbloom DMG +40%, Aggravate/Lunar-Charged/Stellar-Conduct +20%. Triggering reactions reduces Skill CD by 1s.',
     },
   },
   Thundersoother: {
@@ -298,7 +298,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { eleMas: 80 }, desc: 'Elemental Mastery +80' },
     piece4: {
       reactionDmgBonus: 45,
-      desc: 'Increases Bloom, Hyperbloom, and Burgeon reaction DMG by 40% (+80% at max stacks).',
+      desc: 'Increases Bloom, Hyperbloom, and Burgeon reaction DMG by 40% (+80% at max stacks) and Lunar-Bloom DMG by 10%.',
     },
   },
   "Nymph's Dream": {
@@ -338,7 +338,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { atk_: 18 }, desc: 'ATK +18%' },
     piece4: {
       stats: { geo_dmg_: 50 },
-      desc: 'Using Skill grants 20% Geo DMG. While protected by Crystallize shield, effect is increased by 150% (+50% Geo DMG).',
+      desc: 'Using Skill grants 20% Geo DMG. While protected by a Crystallize shield or near Lunar-Crystallize Moondrifts, effect is increased by 150% (+50% Geo DMG).',
     },
   },
   'Unfinished Reverie': {
@@ -371,7 +371,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece4: {
       stats: { critRate_: 22.5 }, // 15% Nascent / 30% Ascendant Gleam
       reactionDmgBonus: 20,
-      desc: 'When Moonsign is active, triggering Lunar reactions grants +15%/+30% CRIT Rate and increases Lunar reaction DMG.',
+      desc: 'When Moonsign is active, triggering Lunar reactions grants +15%/+30% CRIT Rate for 4s (midpoint 22.5%) and +10% Lunar Reaction DMG per different Gleaming Moon effect (2 sets modeled as 20%).',
     },
   },
   "Silken Moon's Serenade": {
@@ -379,16 +379,16 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { enerRech_: 20 }, desc: 'Energy Recharge +20%' },
     piece4: {
       teamEm: 120,
-      reactionDmgBonus: 30,
-      desc: 'When Moonsign is active, triggering Lunar reactions grants +36% team reaction DMG and +120 party EM for 12s.',
+      reactionDmgBonus: 20,
+      desc: 'On dealing Elemental DMG, grants +60/+120 party EM for 8s (Nascent/Ascendant Gleam) and +10% Lunar Reaction DMG per different Gleaming Moon effect (2 sets modeled as 20%).',
     },
   },
   'A Day Carved From Rising Winds': {
     name: 'A Day Carved From Rising Winds',
     piece2: { stats: { atk_: 18 }, desc: 'ATK +18%' },
     piece4: {
-      stats: { atk_: 25, critRate_: 15 },
-      desc: 'Increases ATK by 25% and CRIT Rate during coordinated wind/Hexerei combat states.',
+      stats: { atk_: 25, critRate_: 20 },
+      desc: "After NA/CA/Skill/Burst hits, +25% ATK for 6s; with Witch's Homework completed, additionally +20% CRIT Rate (off-field capable).",
     },
   },
   'Disenchantment in Deep Shadow': {
@@ -405,7 +405,7 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { eleMas: 80 }, desc: 'Elemental Mastery +80' },
     piece4: {
       reactionDmgBonus: 40,
-      desc: 'Increases off-field Lunar reaction DMG by 20% (+40% under Ascendant Gleam).',
+      desc: 'When off-field, Lunar Reaction DMG +20% (+40% further under Ascendant Gleam, up to +60%; midpoint 40% modeled).',
     },
   },
   'Scarlet Proof': {
@@ -413,8 +413,8 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
     piece2: { stats: { atk_: 18 }, desc: 'ATK +18%' },
     piece4: {
       stats: { critRate_: 16 },
-      dmgBonus: 36,
-      desc: 'Grants +16% CRIT Rate and +36% active combat DMG Bonus.',
+      reactionDmgBonus: 40,
+      desc: 'Increases CRIT Rate by 16% and Stellar Swirl reaction DMG by 40% for 10s after triggering a Stellar Swirl reaction.',
     },
   },
   'Heart of the Furnace': {

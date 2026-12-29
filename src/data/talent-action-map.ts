@@ -21,7 +21,7 @@ export interface ActionHitSpec {
   confidence: EffectConfidence;
 }
 
-interface CuratedHitDefinition {
+export interface CuratedHitDefinition {
   id: string;
   label: string;
   talentSlot: 'normal' | 'skill' | 'burst';
@@ -39,7 +39,7 @@ interface CuratedHitDefinition {
   confidence?: EffectConfidence;
 }
 
-const CURATED_CHARACTER_HITS: Record<string, CuratedHitDefinition[]> = {
+export const CURATED_CHARACTER_HITS: Record<string, CuratedHitDefinition[]> = {
   Xiangling: [
     {
       id: 'xiangling_pyronado_swing',

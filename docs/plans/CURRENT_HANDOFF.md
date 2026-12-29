@@ -1,12 +1,12 @@
 # Project Celestia — Current Handoff (v2.0.0-beta.1 Live)
 
 - **Date:** 2026-12-28
-- **Active Branch:** `master` (PR #12 merged via merge commit `e371433`, preserving `8a7fff7` and PR #11 `ff217d7` / PR #10 `87a173c`)
+- **Active Branch:** `master` (PR #13 merged via merge commit `fbe830a`, preserving `9f09747` and prior PR #12 `e371433` / PR #11 `ff217d7` / PR #10 `87a173c`)
 - **Live Beta URL:** `https://projectcelestia.vercel.app`
-- **Live Code Release Deployment ID:** `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` (`READY` at `2026-12-28T14:41:02.063Z`, `https://projectcelestia.vercel.app`, `e371433`)
-- **Rollback Target (PR #11 Worker Headroom & Rich Text):** `dpl_B1wMq9m1KFcPVBrntbbu69HA5AZb` (`ff217d7`, `isRollbackCandidate: true`) — `vercel promote dpl_B1wMq9m1KFcPVBrntbbu69HA5AZb --scope crazy-rizz` *(prior PR #10 v7.3 release `dpl_FoPNSAXFahx67yQq3aXu4uqwV6v6` / `87a173c` also noted below)*
-- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `131` canonical playable characters including `TravelerCryo`, `259` weapons, `66` master sets / `41` combat sets; remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
-- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **PR #9 Live Beta (`ebe5a19`)** + **PR #10 v7.3 Rollover (`87a173c`)** + **PR #11 Worker Headroom & Rich Text (`ff217d7`)** + **PR #12 Cryo Traveler Backfill (`e371433`)**
+- **Live Code Release Deployment ID:** `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` (`READY` at `2026-12-28T15:16:42.426Z`, `https://projectcelestia.vercel.app`, `fbe830a`)
+- **Rollback Target (PR #12 Handoff / Code Release):** `dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9` (`1f79343`, `isRollbackCandidate: true`) — `vercel promote dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9 --scope crazy-rizz` *(PR #12 code release `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` / `e371433` also `isRollbackCandidate: true`)*
+- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `131` canonical playable characters including `TravelerCryo`, `259` weapons, `66` master sets / `41` combat sets; `171` mechanical effects / `35` curated hit maps; remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
+- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **PR #9 Live Beta (`ebe5a19`)** + **PR #10 v7.3 Rollover (`87a173c`)** + **PR #11 Worker Headroom & Rich Text (`ff217d7`)** + **PR #12 Cryo Traveler Backfill (`e371433`)** + **PR #13 Phase 7 v7.3/Snezhnaya Combat & Enka Traveler Completeness (`fbe830a`)**
 - **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), plus Jan 1 Imaginarium Theater bosses, Jan 5 Phase 2 banner confirmation, and Jan 16 *Crowning Moon* Abyss rollover.
 
 ---
@@ -76,13 +76,29 @@
 
 ---
 
-## 6. Cryo Traveler Backfill (`PR #12` · `2026-12-28` — Current Live)
+## 6. Cryo Traveler Backfill (`PR #12` · `2026-12-28`)
 
 - **Merge Commit:** `e371433` (`Merge pull request #12 from Rizztaka/data/add-cryo-traveler-and-handoff`, preserving `8a7fff7`).
-- **Live Deployment:** `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` (`READY` at `2026-12-28T14:41:02.063Z`, `https://projectcelestia.vercel.app`).
+- **Previous Live Deployment (`isRollbackCandidate: true`):** `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` (`READY` at `2026-12-28T14:41:02.063Z`, `https://projectcelestia.vercel.app`; followed by handoff commit `1f79343` / `dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9`).
 - **Rollback Target:** `dpl_B1wMq9m1KFcPVBrntbbu69HA5AZb` (`ff217d7`, PR #11 release).
 - **Changes & Verified Metrics:**
   - Added **Cryo Traveler** (`TravelerCryo`, `130 → 131` chars, `39 → 41` combat sets / `66` master sets) verified across `EnkaNetwork/API-docs` `store/gi/avatars.json` (`10000005-505` / `10000007-705`), `theBowja/genshin-db` (`id: 705`), and `gi.yatta.moe`.
   - Local verification: `96/96` Vitest files / `970/970` tests, 7/7 audit axes, Landing **`792.28 KB raw / 192.16 KB gz`**, Worker **`412.09 KB raw / 85.75 KB gz`**.
   - **PR #12 CI:** **10/10 PASS** (4 browsers, SonarCloud `0 New issues` / `0 Security Hotspots` / `0.0%` new dupes, Semgrep, Snyk, Vercel).
   - **Live Production Smoke (`dpl_BPh5QRtfc6vFVdKV848Br51eTyC4`):** **PASS** — Roster `Showing 131 of 131 Characters`; `Traveler (Cryo)` modal `10,875 / 212 / 683 / +24.0% ATK`, `19` `<strong>` spans / `0` raw `**` / `0` broken images; Pull Advisor v7.3 P1 (`Anastasya`/`Silverdawn`, `Danica`/`Torrents of Spring`, `Qualified · Advisory Only`) & P2 (`Varka`, `Nicole`/`Angelos' Heptades`, `Preview`); Abyss `cycle-7-3` (`[v7.3] Phase 1: Glistening Moon`, `Qualified · Provisional Data`); `0` console/page errors.
+
+---
+
+## 7. Phase 7 — v7.3 & Snezhnaya Combat + Enka Traveler Completeness (`PR #13` · `2026-12-28` — Current Live)
+
+- **Merge Commit:** `fbe830a` (`Merge pull request #13 from Rizztaka/feat/phase7-v73-mechanics-and-enka-travelers`, preserving `9f09747`).
+- **Live Deployment:** `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` (`READY` at `2026-12-28T15:16:42.426Z`, `https://projectcelestia.vercel.app`).
+- **Rollback Target:** `dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9` (`1f79343`, `isRollbackCandidate: true`) — `vercel promote dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9 --scope crazy-rizz` *(code release `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` / `e371433` also rollback candidate)*.
+- **Changes & Verified Metrics:**
+  - **Dual-`avatarId` Traveler `SkillOrder` (`src/services/enka-showcase-parser.ts`):** Added `KNOWN_SKILL_ORDER_BY_AVATAR_DEPOT` for all 14 Aether (`10000005:502–508`) and Lumine (`10000007:702–708`) forms verified against `EnkaNetwork/API-docs` `store/gi/avatars.json` & `gi.yatta.moe` talent IDs (noting inverted Cryo/Dendro `Skill_E_`/`Skill_S_` icon suffixes), keeping `proudSkillExtraLevelMap` excluded.
+  - **Verified v7.3 & Snezhnaya Mechanics & Hit Maps:** `MECHANICAL_EFFECTS_REGISTRY` **`144 → 171`** (`+27`: `139` `verified_data` / `32` `community_reference`), conditional 4pc sets **`28/37 → 32/43`**, weapon passives **`24/48 → 28/54`** (incl. Traveler-gated `ExaiphanesBlade` R2+ `42%` CD & `[3,3,5,5,5]` flat Energy), character passives/constellations **`32/53 → 35/68`** (`Anastasya`, `Danica` + `Shielder`, `TravelerCryo`), `CURATED_CHARACTER_HITS` **`32/85 → 35/96`** (`0` mismatched paramKeys). Added `Epochal Advent` & `Empyrean Sojourn` and fixed stale 2pc/4pc entries on `Disenchantment in Deep Shadow` (`ATK +18%`) and `Heart of the Furnace` (`ATK +18%`) in `src/data/artifact-set-effects.ts`.
+  - **M9 Honesty:** All unmodeled Stellar-Conduct / Stellar Swirl / Elevation / Sealed / proc sub-mechanics are explicitly disclosed via `unsupportedMechanics` and keep outputs `qualified` / `isActionable: false`. `CHAR_ID_TO_GCSIM` unchanged (`38`).
+  - **Local Verification:** ESLint `0/0`, `tsc -b` `0`, `96/96` Vitest files / **`972/972`** tests, 7/7 audit axes, SSOT clean, Landing **`792.28 KB raw / 192.16 KB gz`** (`+0.00 KB`), Worker **`412.10 KB raw / 85.75 KB gz`** (`+0.01 KB raw / +0.00 KB gz`), Playwright Journeys `01, 16, 28, 30, 31, 32` **`13/13`**, idle-host `performance.spec.ts --workers=1` **`8/8`** (`LCP 1024ms`, `fullTeamsReady 2230ms`, `CLS 0.0205`, `Heap 14.5MB → 14.5MB`, `Cold TBT 205ms`, `Warm TBT 74ms`).
+  - **PR #13 CI:** **10/10 PASS** (4 browsers, SonarCloud `0 New issues` / `0 Security Hotspots` / `0.0%` new dupes, Snyk, Semgrep, Vercel, Vercel Preview Comments).
+  - **Vercel Preview (`dpl_GFCJFuyxm8BUqYyMrh8zsQYcBKH6`) & Live Production (`dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ`) Smoke:** **PASS** — `131` Roster, Team Optimizer (`Anastasya`, `Danica`, `TravelerCryo`, `KaedeharaKazuha`) + Weapon What-If (`Anastasya`, `Danica`, `Traveler (Cryo)`) with honest qualification notices, PWA endpoints `200`, SW `celestia-static-v1` (`3` entries / `0` cross-origin), `0` console/page errors, `0` broken images.
+  - **Out-of-Scope Discovery:** Amber (`10000021`) has non-monotonic `SkillOrder: [10041, 10032, 10017]` in `EnkaNetwork/API-docs` `store/gi/avatars.json` (follow-up candidate).

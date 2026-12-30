@@ -107,4 +107,24 @@ describe('M13.3 Conditional Effect Resolution & Stacking Engine', () => {
     const resolved = resolveTeamMechanicalEffects(team, DEFAULT_COMBAT_SCENARIO);
     expect(resolved.unsupportedMechanics.length).toBeGreaterThan(0);
   });
+
+  it('discloses Celestial Gift 4pc Witch Homework / Hexerei exclusions instead of fabricating unconditional DMG%', () => {
+    const inv = indexArtifactInventory(make4pcSet('Sucrose', 'Celestial Gift'));
+    const team = resolveTeamBuilds(
+      [
+        { characterId: 'Sucrose' },
+        { characterId: 'Fischl' },
+        { characterId: 'Bennett' },
+        { characterId: 'Xiangling' },
+      ],
+      { inventory: inv },
+    );
+    const resolved = resolveTeamMechanicalEffects(team, DEFAULT_COMBAT_SCENARIO);
+    expect(resolved.activeEffects.some((e) => e.effect.source.id === 'Celestial Gift')).toBe(false);
+    expect(
+      resolved.unsupportedMechanics.some((m) =>
+        m.includes("Celestial Gift 4pc: Witch's Homework-gated Light's Guidance"),
+      ),
+    ).toBe(true);
+  });
 });

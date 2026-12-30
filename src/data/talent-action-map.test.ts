@@ -93,9 +93,25 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
     expect(tCryo.find((h) => h.id === 'traveler_cryo_ice_crystal')!.multiplier).toBeCloseTo(0.385056, 4);
     expect(tCryo.find((h) => h.id === 'traveler_cryo_burst_javelin')!.multiplier).toBeCloseTo(0.992358, 4);
     expect(tCryo.find((h) => h.id === 'traveler_cryo_burst_javelin')!.hitsPerRotation).toBe(3);
+
+    // Nefer: Phase 9 replaced normal.param5 (Slither CA) with skill.param5–param8 (direct ATK+EM Phantasm Performance hits);
+    // skill.param9–param11 (Shades Lunar-Bloom reaction DMG) remain intentionally excluded.
+    const nefer = await resolveCharacterActionScalings('Nefer', { auto: 6, skill: 10, burst: 10 });
+    expect(nefer.map((h) => h.id)).toEqual([
+      'nefer_pp_1_atk',
+      'nefer_pp_1_em',
+      'nefer_pp_2_atk',
+      'nefer_pp_2_em',
+    ]);
+    expect(nefer.find((h) => h.id === 'nefer_pp_1_atk')!.multiplier).toBeCloseTo(0.44352, 4);
+    expect(nefer.find((h) => h.id === 'nefer_pp_1_em')!.multiplier).toBeCloseTo(0.88704, 4);
+    expect(nefer.find((h) => h.id === 'nefer_pp_2_atk')!.multiplier).toBeCloseTo(0.576576, 4);
+    expect(nefer.find((h) => h.id === 'nefer_pp_2_em')!.multiplier).toBeCloseTo(1.153152, 4);
+    expect(nefer.filter((h) => h.canReact).map((h) => h.id)).toEqual(['nefer_pp_1_atk', 'nefer_pp_2_atk']);
+    expect(nefer.every((h) => h.attackType === 'charged' && h.element === 'Dendro' && h.confidence === 'community_reference')).toBe(true);
   });
 
-  it('verifies all 35 characters / 96 CURATED_CHARACTER_HITS paramKey labels, scaling stats, and Lv.10 ranges', async () => {
+  it('verifies all 35 characters / 99 CURATED_CHARACTER_HITS paramKey labels, scaling stats, and Lv.10 ranges', async () => {
     const nonDamageLabelRe =
       /\b(CD|Cooldown|Duration|Energy Cost|Max Stacks|Charges|Stamina Cost|Interval|Trigger Interval|Shield Absorption|Regeneration|Healing|HP Consumption|Bonus Duration|Resonance|Points|Limit)\b/i;
 
@@ -172,6 +188,6 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
         expect(lv10, `${tag} Lv.10 ${lv10} out of sane multiplier range`).toBeLessThanOrEqual(15);
       }
     }
-    expect(totalHits).toBe(96);
+    expect(totalHits).toBe(99);
   });
 });

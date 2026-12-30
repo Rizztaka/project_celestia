@@ -11,31 +11,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Windborne Flower's Spruchdichtung",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15044_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15044_4.png",
         "description": "An azure crystal bloom that never withers, said to have once belonged, in ages past, to a wandering girl who invoked the thousand winds and countless flowers."
       },
       "plume": {
         "name": "Dawn's Brilliant Oath",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15044_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15044_2.png",
         "description": "A feather accessory of azure, clear as the dawn, said to have once belonged to a guard who cast aside his name in ages past."
       },
       "sands": {
         "name": "A Note in Spring's Leich",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15044_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15044_5.png",
         "description": "An hourglass filled with azure sand. For reasons unknown, no matter how it is turned, the grains within it refuse to stir."
       },
       "goblet": {
         "name": "Heldenepos's Unspoken Tale",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15044_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15044_1.png",
         "description": "An ancient goblet, its azure surface weathered by time. It is rumored to have belonged to an unnamed bard in ages past."
       },
       "circlet": {
         "name": "Minnesang of Love and Lament",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15044_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15044_3.png",
         "description": "A luxurious hair accessory adorned with jade and azure crystals, said to have once been a token bestowed by the Lord of Storm upon a favored recipient in ages past."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15044_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15044_4.png",
     "isCombatSet": true
   },
   {
@@ -85,31 +85,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Moonlit Offering's Opulent Dream",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15043_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15043_4.png",
         "description": "A meticulously carved floral ornament meant to highlight the resplendent beauty of the goddesses of the heavenly moons, crafted in ancient times by artisans who sculpted statues of them."
       },
       "plume": {
         "name": "Moonlit Offering's Parting Light",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15043_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15043_2.png",
         "description": "A quill that, in ancient times, granted boundless inspiration to priests who penned prayers to the heavenly moons."
       },
       "sands": {
         "name": "Moonlit Offering's Final Hour",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15043_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15043_5.png",
         "description": "An hourglass meant to commemorate the final hour, prepared by sages who, in ancient times, sought truth from the heavenly moons."
       },
       "goblet": {
         "name": "Moonlit Offering's Libation",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15043_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15043_1.png",
         "description": "A wine cup lost in the final revelry of an ancient rite, in which believers once offered sacrifices to the heavenly moons."
       },
       "circlet": {
         "name": "Moonlit Offering's Silver Crown",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15043_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15043_3.png",
         "description": "A silver circlet set aside at the final syllable of a hymn, worn by poets who, in ancient times, sang in praise of the heavenly moons."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15043_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15043_4.png",
     "isCombatSet": true
   },
   {
@@ -196,31 +196,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Heavensent Fragrance",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15045_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15045_4.png",
         "description": "The high heavens bestowed an everlasting flower on their envoy, and greed was born of a life without end."
       },
       "plume": {
         "name": "Heavensent Demise",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15045_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15045_2.png",
         "description": "The high heavens bestowed a feather of rebirth on their envoy, with all sin to be forgiven where even fate meets its very end."
       },
       "sands": {
         "name": "Heavensent Decree",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15045_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15045_5.png",
         "description": "The high heavens bestowed a sundial of counter-time on their envoy, and an inviolable interdiction became a wellspring of rage."
       },
       "goblet": {
         "name": "Heavensent Reward",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15045_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15045_1.png",
         "description": "The high heavens bestowed sweet nectar on their envoy, and the unending feast opened wide the doors to desire."
       },
       "circlet": {
         "name": "Heavensent Crown",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15045_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15045_3.png",
         "description": "The high heavens bestowed a splendid crown on their envoy, and arrogance was born out of power unchecked."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15045_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15045_4.png",
     "isCombatSet": true
   },
   {
@@ -344,31 +344,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Iridescence That Ceased Amidst Glory",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15046_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15046_4.png",
         "description": "It was a flower made of silk, gifted to her by a friend whose hands were as cold as ice."
       },
       "plume": {
         "name": "Sharpness That Ceased Upon Wondrous Creation",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15046_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15046_2.png",
         "description": "It was a feathered quill given to her followers, once used to pen the most absurd of dreams."
       },
       "sands": {
         "name": "Moment That Ceased Upon Waking From Grand Dreams",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15046_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15046_5.png",
         "description": "It was a fleeting moment she gave a certain silent alchemist to remind him of every item on his schedule."
       },
       "goblet": {
         "name": "Ovations That Ceased Upon Festivity",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15046_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15046_1.png",
         "description": "It was a goblet of wine she had accepted in celebration from the hands of a colleague."
       },
       "circlet": {
         "name": "Pendulum That Ceased Amidst a Great Fall",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15046_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15046_3.png",
         "description": "It was a delicate trinket awarded to her in praise by the hand of her only master."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15046_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15046_4.png",
     "isCombatSet": true
   },
   {
@@ -529,31 +529,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Deep Gallery's Echoing Song",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15040_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15040_4.png",
         "description": "An icy flower fashioned from northland jade. Over the course of its long life, its petals have crumbled to dust."
       },
       "plume": {
         "name": "Deep Gallery's Distant Pact",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15040_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15040_2.png",
         "description": "A feathered accessory fashioned from northland jade that shimmers with an otherworldly glow."
       },
       "sands": {
         "name": "Deep Gallery's Moment of Oblivion",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15040_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15040_5.png",
         "description": "A pocket watch fashioned from northland jade. Its hands are forever frozen in the moment of its destruction."
       },
       "goblet": {
         "name": "Deep Gallery's Bestowed Banquet",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15040_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15040_1.png",
         "description": "A cup fashioned from northland jade. They say that the people of an ancient civilization once used it as a ceremonial vessel to make offerings to the heavens."
       },
       "circlet": {
         "name": "Deep Gallery's Lost Crown",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15040_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15040_3.png",
         "description": "A helmet steeped in obsession, just like the mind of its previous owner. Its jade ornamentation seems to come from an age more ancient still."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15040_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15040_4.png",
     "isCombatSet": true
   },
   {
@@ -603,31 +603,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Harmonious Symphony Prelude",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15035_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15035_4.png",
         "description": "An honorary medal in the shape of a blooming flower. Adorned with blue stone and gold, it was once bestowed upon immortals."
       },
       "plume": {
         "name": "Ancient Sea's Nocturnal Musing",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15035_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15035_2.png",
         "description": "A feather accessory carved in the shape of the wings of the golden bees of legend. They seem to flutter with the slightest breeze."
       },
       "sands": {
         "name": "The Grand Jape of the Turning of Fate",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15035_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15035_5.png",
         "description": "A timepiece made in imitation of the wheel of fate. It ceased turning long ago."
       },
       "goblet": {
         "name": "Ichor Shower Rhapsody",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15035_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15035_1.png",
         "description": "A rhyton fired with copper as the base, that was once filled with fine wine from paradise."
       },
       "circlet": {
         "name": "Whimsical Dance of the Withered",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15035_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15035_3.png",
         "description": "A mask once covered in gold leaf. Perhaps it is a relic from some ancient officer of the legions."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15035_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15035_4.png",
     "isCombatSet": true
   },
   {
@@ -714,31 +714,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Golden Song's Variation",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15032_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15032_4.png",
         "description": "A flower constructed out of clam, mother-of-pearl, and gold leaf. It blooms proudly."
       },
       "plume": {
         "name": "Golden Bird's Shedding",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15032_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15032_2.png",
         "description": "A gold feather made using silver and gold filigree. A crystal-clear sapphire is mounted atop it."
       },
       "sands": {
         "name": "Golden Era's Prelude",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15032_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15032_5.png",
         "description": "This lovely sundial is inlaid with silver and gold. It seems that time has stopped flowing atop its dial plate."
       },
       "goblet": {
         "name": "Golden Night's Bustle",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15032_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15032_1.png",
         "description": "An ancient silver urn that was once filled with fine wine as red as rubies. Now, it contains nothing but bitter seawater."
       },
       "circlet": {
         "name": "Golden Troupe's Reward",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15032_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15032_3.png",
         "description": "An ancient crown that resembles a stage prop more than it does some suzerain's headgear."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15032_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15032_4.png",
     "isCombatSet": true
   },
   {
@@ -788,31 +788,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Foundryman's Conjecture",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15048_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15048_4.png",
         "description": "He knew that, unlike the temperature at the heart of the furnace, just how warm or cold a human heart is towards another cannot be clearly measured in degrees."
       },
       "plume": {
         "name": "Foundryman's Observation",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15048_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15048_2.png",
         "description": "He knew that, unlike the colors at the heart of the furnace, the outcome of various worldly affairs could not be predicted simply through close observation."
       },
       "sands": {
         "name": "Foundryman's Calculus",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15048_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15048_5.png",
         "description": "He knew that, unlike the heat at the heart of the furnace, the workings of power could not be controlled by the simple pull of a lever or the press of a button."
       },
       "goblet": {
         "name": "Foundryman's Magnanimity",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15048_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15048_1.png",
         "description": "He knew that, unlike the flame at the heart of the furnace, which would continue burning indefinitely so long as it is supplied with fuel, friendship was far more fleeting."
       },
       "circlet": {
         "name": "Foundryman's Legacy",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15048_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15048_3.png",
         "description": "He knew that, unlike the flame at the heart of the furnace, the resolve to pursue a dream could never be simply passed on to those to come after."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15048_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15048_4.png",
     "isCombatSet": true
   },
   {
@@ -899,31 +899,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Lightkeeper's Pledge",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15039_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15039_4.png",
         "description": "A metal flower that was worn by the Ratniki. It symbolizes the oath of eternal vigilance taken by its original owner."
       },
       "plume": {
         "name": "Nightingale's Tail Feather",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15039_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15039_2.png",
         "description": "A hat ornament intricately crafted from the feathers of a nightingale. They say that its form was first conceived by the original Torchforger."
       },
       "sands": {
         "name": "Undying One's Mourning Bell",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15039_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15039_5.png",
         "description": "A bronze bell that was carried by a warrior who walked through the dark abyss. Its peal can be heard on pitch-black nights."
       },
       "goblet": {
         "name": "A Horn Unwinded",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15039_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15039_1.png",
         "description": "A horn that was once used to summon those who had sworn oaths. It has long since lost its purpose."
       },
       "circlet": {
         "name": "Dyed Tassel",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15039_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15039_3.png",
         "description": "An ancient heavy helmet. It is an heirloom that bears the mark of a venerable lineage of northern warriors."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15039_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15039_4.png",
     "isCombatSet": true
   },
   {
@@ -973,31 +973,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Hunter's Brooch",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15031_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15031_4.png",
         "description": "An ancient emblem that was once awarded to those who had made exceptional contributions in battle."
       },
       "plume": {
         "name": "Masterpiece's Overture",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15031_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15031_2.png",
         "description": "A portable tool used to adjust the torque on some old-school clockwork machine. It has since lost its practical value."
       },
       "sands": {
         "name": "Moment of Judgment",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15031_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15031_5.png",
         "description": "A standard pocket watch. Its accuracy is not particularly high."
       },
       "goblet": {
         "name": "Forgotten Vessel",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15031_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15031_1.png",
         "description": "A portable metal vessel containing strong wine. Can be stuffed into the pocket of an outer coat for ease of access and use."
       },
       "circlet": {
         "name": "Veteran's Visage",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15031_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15031_3.png",
         "description": "An old mask that can, to some extent, stand in for a face marred by wounds. Its design can vary based on the wounded areas and the user's gender."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15031_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15031_4.png",
     "isCombatSet": true
   },
   {
@@ -1010,31 +1010,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Bloom of the Mind's Desire",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15041_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15041_4.png",
         "description": "A sacred relic carved in the shape of a flower. It seems to represent a terrifying presence that unfurls like a bloom."
       },
       "plume": {
         "name": "Feather of Indelible Sin",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15041_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15041_2.png",
         "description": "A feathered accessory once worn on a felt hat. It feels out of place among the nobles of Snezhnaya and their taste for splendor."
       },
       "sands": {
         "name": "Revelation's Toll",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15041_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15041_5.png",
         "description": "An exquisite chiming clock driven by a mysterious power. It does not seem that timekeeping is its purpose."
       },
       "goblet": {
         "name": "Vessel of Plenty",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15041_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15041_1.png",
         "description": "A specially crafted goblet used for palace banquets. It was once employed to perform some kind of magic."
       },
       "circlet": {
         "name": "Crown of the Befallen",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15041_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15041_3.png",
         "description": "A crown modeled on the circlet worn by a sinner. Perhaps in someone's heart, love and sin flow from the same source."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15041_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15041_4.png",
     "isCombatSet": true
   },
   {
@@ -1047,31 +1047,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Selfless Floral Accessory",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15034_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15034_4.png",
         "description": "A brooch that the witch in the tale wore. As with the other ornaments she loved, this was characterized by butterfly-like shapes."
       },
       "plume": {
         "name": "Honest Quill",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15034_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15034_2.png",
         "description": "The witch in the tale used this dip pen. Among its various advantages, its silky-smooth writing is the least worthy of mention."
       },
       "sands": {
         "name": "Faithful Hourglass",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15034_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15034_5.png",
         "description": "A sand timepiece that the witch relied on in the story. Legend has it that if you recite the wrong incantation over it, time will suddenly flow exceptionally quickly."
       },
       "goblet": {
         "name": "Magnanimous Ink Bottle",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15034_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15034_1.png",
         "description": "An ink bottle utilized by the witch in the story. It possesses a strange enchantment no less powerful than the one cast upon the dip pen."
       },
       "circlet": {
         "name": "Compassionate Ladies' Hat",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15034_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15034_3.png",
         "description": "The lady's hat favored by the witch in the story. She loved this piece of headwear for how it weaves together solemnity and playfulness."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15034_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15034_4.png",
     "isCombatSet": true
   },
   {
@@ -1158,31 +1158,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Reckoning of the Xenogenic",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15038_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15038_4.png",
         "description": "A flower meticulously carved from black crystal. It emits a mysterious light at night."
       },
       "plume": {
         "name": "Root of the Spirit-Marrow",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15038_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15038_2.png",
         "description": "A feathered accessory made in imitation of an ancient dragon's wing. Perhaps it was once a memento of some forgotten history."
       },
       "sands": {
         "name": "Myths of the Night Realm",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15038_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15038_5.png",
         "description": "A mysterious ritual element that is neither a timepiece nor a compass. Nowadays, no one has any idea what it is used for."
       },
       "goblet": {
         "name": "Pre-Banquet of the Contenders",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15038_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15038_1.png",
         "description": "A vessel that seems to have been made by twisting and forming stone in a seemingly whimsical fashion. But it is an open question as to who possesses such strength..."
       },
       "circlet": {
         "name": "Crown of the Saints",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15038_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15038_3.png",
         "description": "A crown made of obsidian that in ancient times was used in coronation ceremonies by noble tribal kings."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15038_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15038_4.png",
     "isCombatSet": true
   },
   {
@@ -1306,31 +1306,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Honor to Your Devotion",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15047_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15047_4.png",
         "description": "A bright red flower ornament that symbolizes blazing glory."
       },
       "plume": {
         "name": "Glory to Your Legacy",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15047_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15047_2.png",
         "description": "A bright red quill pen, granted to the youngest blood."
       },
       "sands": {
         "name": "Time Gifted Unto You",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15047_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15047_5.png",
         "description": "A bright red pocket watch marking the time allotted for a conversation."
       },
       "goblet": {
         "name": "Chalice of Your Blood and Sorrow",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15047_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15047_1.png",
         "description": "A bright red wine bottle. May you never learn what's been in it."
       },
       "circlet": {
         "name": "Testament to Your Faith",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15047_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15047_3.png",
         "description": "A bright red helmet. Hopefully it has, once upon a time, protected someone."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15047_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15047_4.png",
     "isCombatSet": true
   },
   {
@@ -1343,31 +1343,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Beast Tamer's Talisman",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15037_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15037_4.png",
         "description": "A flower carved from flint and Drakite, signifying that its bearer is qualified to become a beast tamer."
       },
       "plume": {
         "name": "Mountain Ranger's Marker",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15037_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15037_2.png",
         "description": "A signal used by mountain rangers to mark out paths. Their bird-feather shapes make them very eye-catching indeed."
       },
       "sands": {
         "name": "Mystic's Gold Dial",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15037_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15037_5.png",
         "description": "A golden disc shaped like a sun. The draconic patterns on it seem to symbolize the cycle of life and death."
       },
       "goblet": {
         "name": "Wandering Scholar's Claw Cup",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15037_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15037_1.png",
         "description": "A strange goblet strikingly similar in shape to a dragon's claw. Its maker must have made it with something special in mind."
       },
       "circlet": {
         "name": "Demon-Warrior's Feather Mask",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15037_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15037_3.png",
         "description": "A feather mask with falcon-esque plumage. Many legends surround this object."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15037_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15037_4.png",
     "isCombatSet": true
   },
   {
@@ -1417,31 +1417,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Crystal Tear of the Wanderer",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15042_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15042_4.png",
         "description": "An immaculate flower whose beauty is said to have been preserved for eternity by the icy wind."
       },
       "plume": {
         "name": "Pristine Plume of the Blessed",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15042_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15042_2.png",
         "description": "An immaculate feathered accessory said to have been forged by the first Moonchanter herself."
       },
       "sands": {
         "name": "Frost Devotee's Delirium",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15042_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15042_5.png",
         "description": "An immaculate timepiece that long ago ceased turning, along with the delusions of its former owner."
       },
       "goblet": {
         "name": "Joyous Glory of the Pure",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15042_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15042_1.png",
         "description": "An immaculate silver cup said to have been used in the bygone rituals of the Frostmoon Scions. Their modern rites have no need for such a vessel."
       },
       "circlet": {
         "name": "Holy Crown of the Believer",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15042_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15042_3.png",
         "description": "An immaculate adornment created in imitation of the envoy of the grove's antlers."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15042_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15042_4.png",
     "isCombatSet": true
   },
   {
@@ -1454,31 +1454,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Forgotten Oath of Days Past",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15033_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15033_4.png",
         "description": "An ever-blooming flower shaped from larimar and shimmering silver. They say that this is still viewed as a symbol of resistance."
       },
       "plume": {
         "name": "Recollection of Days Past",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15033_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15033_2.png",
         "description": "A butterfly-shaped feather accessory made from silver and azure crystals. It is said to, in the distant past, have symbolized an oath to never be parted."
       },
       "sands": {
         "name": "Echoing Sound From Days Past",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15033_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15033_5.png",
         "description": "An oddly shaped hourglass made from lazurite and aqua jade. It was reportedly inspired by the bell tower in Petrichor."
       },
       "goblet": {
         "name": "Promised Dream of Days Past",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15033_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15033_1.png",
         "description": "An opulent vessel made based on the form of the legendary \"Pure Grail.\" It is said to be able to fulfill the wishes of the purest of people."
       },
       "circlet": {
         "name": "Poetry of Days Past",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15033_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15033_3.png",
         "description": "A formal hat that was once in vogue amongst creators of opera in Fontaine. Word has it that its feathered adornment was based on the legendary helms of the Lochknights."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15033_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15033_4.png",
     "isCombatSet": true
   },
   {
@@ -1602,31 +1602,31 @@ export const ARTIFACTS_MASTER: ArtifactSetMaster[] = [
     "pieces": {
       "flower": {
         "name": "Dark Fruit of Bright Flowers",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15036_4.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15036_4.png",
         "description": "A flower carved from grey stone covered with gold foil. Legends say that during a war, it was used to differentiate friend from foe."
       },
       "plume": {
         "name": "Faded Emerald Tail",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15036_2.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15036_2.png",
         "description": "A tail feather ornament whose luster has long faded. The patterns on it are said to have been etched by the hand of a skilled artisan from long ago."
       },
       "sands": {
         "name": "Moment of Attainment",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15036_5.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15036_5.png",
         "description": "A sundial used by an ancient kingdom to tell time. Tiny marks have been left at a certain scale that can only be seen through careful observation."
       },
       "goblet": {
         "name": "The Wine-Flask Over Which the Plan Was Hatched",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15036_1.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15036_1.png",
         "description": "A three-legged cup. Once, many heroes were gathered around the bonfire, raising their cups high in toast and drinking their fill while discussing their wishes and ambitions."
       },
       "circlet": {
         "name": "Crownless Crown",
-        "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15036_3.png",
+        "icon": "https://enka.network/ui/UI_RelicIcon_15036_3.png",
         "description": "A golden crown decorated with turquoise and emerald feathers, it has never been used in a coronation, living alone atop a velvet cushion."
       }
     },
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_RelicIcon_15036_4.png",
+    "icon": "https://enka.network/ui/UI_RelicIcon_15036_4.png",
     "isCombatSet": true
   },
   {

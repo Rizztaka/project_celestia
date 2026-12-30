@@ -2816,7 +2816,7 @@ export const MECHANICAL_COVERAGE_MATRIX: readonly MechanicalCoverageCategoryRow[
     category: 'Talent Multipliers & Snapshot Timing',
     coverage: 'verified_data',
     supportedCount: 35,
-    notes: '35 curated characters (96 hit specs) mapped to verified lazy talent-scaling JSON parameters; Stellar reaction hit rows remain honestly excluded.',
+    notes: '35 curated characters (99 hit specs) mapped to verified lazy talent-scaling JSON parameters; Lunar-Bloom & Stellar reaction hit rows remain honestly excluded.',
   },
   {
     category: 'v7.x Nod-Krai / Snezhnaya Stellar & Moonsign Interactions',

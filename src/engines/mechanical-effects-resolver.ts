@@ -55,6 +55,8 @@ const PARTIAL_STELLAR_MECHANIC_NOTES: Record<string, string> = {
     'Danica: Stellar-Conduct base DMG scaling, Will to Purge ATK SPD, C1 energy/Cleaner bonus, C2 Raise a Chorus quills, C4 energy, and C6 Elevation/DMG are unmodeled (A1 shreds, A4 ATK, Burst/C1 Royal Guard ATK modeled).',
   TravelerCryo:
     'Traveler (Cryo): Stellar-Conduct / Stellar Swirl reaction formulas, Foreign Permafrost 140% ATK proc, C1 energy, C2 Stellar +120 EM upgrade, C4 duration, and C6 party Stellar DMG are unmodeled (A1 flat Cryo bonus, A4 EM, C2 base +60 EM modeled).',
+  Nefer:
+    'Nefer: Shades Phantasm Performance 1/2/3-Hit Lunar-Bloom DMG (skill.param9-param11), C1/C6 Lunar-Bloom conversions, and Veil of Falsehood Burst scaling are unmodeled (direct ATK+EM Phantasm Performance 1/2-Hit modeled).',
 };
 
 const PARTIAL_WEAPON_MECHANIC_NOTES: Record<string, string> = {
@@ -73,6 +75,8 @@ const PARTIAL_SET_MECHANIC_NOTES: Record<string, string> = {
     'Disenchantment in Deep Shadow 4pc: +40% Stellar-Conduct Reaction DMG is unmodeled (+80% Superconduct DMG & +16% CRIT Rate modeled).',
   'Heart of the Furnace':
     'Heart of the Furnace 4pc: Party-wide +50% Stellar Glimmer Reaction DMG is unmodeled (+12% self ATK% modeled).',
+  'Celestial Gift':
+    "Celestial Gift 4pc: Witch's Homework-gated Light's Guidance (+20% holder-element party DMG) and Hexerei: Secret Rite Mortal Hymn (+40% holder & active-member element party DMG) are unmodeled in team combat simulation (2pc +20% ER modeled).",
 };
 
 export interface TeamMechanicalFlags {
@@ -505,11 +509,11 @@ export function resolveTeamMechanicalEffects(
     } else {
       evaluateAndCollect(passives, member, member.characterId);
       evaluateAndCollect(constellations, member, member.characterId);
-      const partialNote = PARTIAL_STELLAR_MECHANIC_NOTES[member.characterId];
-      if (partialNote) {
-        unsupportedSet.add(partialNote);
-        confidence = worseConfidence(confidence, 'approximation');
-      }
+    }
+    const partialNote = PARTIAL_STELLAR_MECHANIC_NOTES[member.characterId];
+    if (partialNote) {
+      unsupportedSet.add(partialNote);
+      confidence = worseConfidence(confidence, 'approximation');
     }
 
     // 4pc Artifact Sets (and special conditional 2pc sets)

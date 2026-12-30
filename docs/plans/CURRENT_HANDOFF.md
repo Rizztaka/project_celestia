@@ -1,12 +1,12 @@
 # Project Celestia — Current Handoff (v2.0.0-beta.1 Live)
 
 - **Date:** 2026-12-30
-- **Active Branch:** `master` (PR #14 merged via merge commit `df1be0f`, preserving `f8e9b9e` and prior PR #13 `fbe830a` / PR #12 `e371433` / PR #11 `ff217d7` / PR #10 `87a173c`)
+- **Active Branch:** `master` (PR #15 merged via merge commit `f982536`, preserving `c0f4599` and prior PR #14 `df1be0f` / PR #13 `fbe830a` / PR #12 `e371433` / PR #11 `ff217d7` / PR #10 `87a173c`)
 - **Live Beta URL:** `https://projectcelestia.vercel.app`
-- **Live Code Release Deployment ID:** `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` (`READY` at `2026-12-29T15:39:14.839Z`, `https://projectcelestia.vercel.app`, `df1be0f`)
-- **Rollback Target (Prior Live Deployment):** `dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ` (`6aca5dd`) — `vercel promote dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ --scope crazy-rizz` *(prior code release `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` / `fbe830a`)*
-- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `131` canonical playable characters including `TravelerCryo`, `259` weapons, `66` master sets / `41` combat sets; `171` mechanical effects / `35` curated hit maps / `96` curated hits; remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
-- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **PR #9 Live Beta (`ebe5a19`)** + **PR #10 v7.3 Rollover (`87a173c`)** + **PR #11 Worker Headroom & Rich Text (`ff217d7`)** + **PR #12 Cryo Traveler Backfill (`e371433`)** + **PR #13 Phase 7 v7.3/Snezhnaya Combat & Enka Traveler Completeness (`fbe830a`)** + **PR #14 Phase 8 Zero Silent Drift Audit (`df1be0f`)**
+- **Live Code Release Deployment ID:** `dpl_9nYcPusgufGHKFxVxF8EFgm7HVht` (`READY` at `2026-12-30T15:32:26Z`, `https://projectcelestia.vercel.app`, `f982536`)
+- **Rollback Target (Prior Live Deployment):** `dpl_Dv6RHFTEm8MVJroYL4Usa5Zn6JvX` (`710e9a5`) — `vercel promote dpl_Dv6RHFTEm8MVJroYL4Usa5Zn6JvX --scope crazy-rizz` *(prior code release `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` / `df1be0f`)*
+- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `131` canonical playable characters including `TravelerCryo`, `259` weapons, `66` master sets / `41` combat sets / `51` `ARTIFACT_SET_EFFECTS`; `171` mechanical effects / `35` curated hit maps / `99` curated hits; `2,252/2,252` verified `200 OK` icon URLs; remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
+- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **PR #9 Live Beta (`ebe5a19`)** + **PR #10 v7.3 Rollover (`87a173c`)** + **PR #11 Worker Headroom & Rich Text (`ff217d7`)** + **PR #12 Cryo Traveler Backfill (`e371433`)** + **PR #13 Phase 7 v7.3/Snezhnaya Combat & Enka Traveler Completeness (`fbe830a`)** + **PR #14 Phase 8 Zero Silent Drift Audit (`df1be0f`)** + **PR #15 Phase 9 Global Icon Health Audit + `Celestial Gift` & `Nefer` Refinement (`f982536`)**
 - **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), plus **`2027-01-01` Imaginarium Theater rollover** (`season-7-2-dec-pyro-hydro-geo`), Jan 5 Phase 2 banner confirmation, and Jan 16 *Crowning Moon* Abyss rollover.
 
 ---
@@ -105,10 +105,10 @@
 
 ---
 
-## 8. Phase 8 — Zero Silent Drift Audit (`PR #14` · `2026-12-29` — Current Live)
+## 8. Phase 8 — Zero Silent Drift Audit (`PR #14` · `2026-12-29`)
 
 - **Merge Commit:** `df1be0f` (`Merge pull request #14 from Rizztaka/fix/phase8-zero-silent-drift-audit`, preserving `f8e9b9e`).
-- **Live Deployment:** `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` (`READY` at `2026-12-29T15:39:14.839Z`, `https://projectcelestia.vercel.app`).
+- **Previous Live Deployment:** `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` (`READY` at `2026-12-29T15:39:14.839Z`, followed by handoff commit `710e9a5` / `dpl_Dv6RHFTEm8MVJroYL4Usa5Zn6JvX`).
 - **Rollback Target:** `dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ` (`6aca5dd`) — `vercel promote dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ --scope crazy-rizz` *(prior code release `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` / `fbe830a`)*.
 - **Changes & Verified Metrics:**
   - **Enka `SkillOrder` Audit (`126` entries / `14` Traveler depots):** Verified all `126` `ENKA_ID_MAP` entries against `EnkaNetwork/API-docs` `store/gi/avatars.json` (`0` missing, `0` with `>3` skills, `14/14` Traveler depots matching). Added `Amber: [10041, 10032, 10017]` alongside `KamisatoAyaka` in `KNOWN_SKILL_ORDER` (`src/services/enka-showcase-parser.ts`), keeping `proudSkillExtraLevelMap` excluded, with regression tests in `src/services/enka-showcase-parser.test.ts`.
@@ -118,4 +118,23 @@
   - **Local Verification:** ESLint `0/0`, `tsc -b` `0`, `96/96` Vitest files / **`976/976`** tests (`+4`), `7/7` audit axes, SSOT clean, Landing **`792.28 KB raw / 192.17 KB gz`** (`+0.00 KB raw / +0.01 KB gz`), Worker **`412.10 KB raw / 85.75 KB gz`** (`+0.00 KB`), Playwright Journeys `01, 16, 28, 30, 31, 32` **`13/13`**, idle-host `performance.spec.ts --workers=1` **`8/8`** (`LCP 1004ms`, `fullTeamsReady 2143ms`, `CLS 0.0205`, `Heap 15.4MB → 15.4MB`, `Cold TBT 122ms`, `Warm TBT 0ms`).
   - **PR #14 CI:** **10/10 PASS** (run `52552675119`: Static Analysis + 4 browsers, SonarCloud `0 New issues` / `0 Security Hotspots` / `0.0%` new dupes, Snyk, Semgrep, Vercel, Vercel Preview Comments).
   - **Vercel Preview (`dpl_8bq7JUXQCRk3uaHPPzN7bdD44o6J`) & Live Production (`dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g`) Smoke:** **PASS** — PWA endpoints `200` with valid content types, SW `celestia-static-v1` active (`20` entries / `0` cross-origin), `Showing 131 of 131 Characters` with `Amber` visible, all 4 Phase 8 bundle markers live, `0` console/page errors, `0` failed requests, `0` broken/non-2xx images.
+  - **Next Dated Milestone:** `2027-01-01` Imaginarium Theater rollover (`season-7-2-dec-pyro-hydro-geo`).
+
+---
+
+## 9. Phase 9 — Global Icon Health Audit (`404` → `200 OK`) + `Celestial Gift` & `Nefer` Refinement (`PR #15` · `2026-12-30` — Current Live)
+
+- **Merge Commit:** `f982536` (`Merge pull request #15 from Rizztaka/fix/phase9-icon-health-and-nefer-refinement`, preserving `c0f4599`).
+- **Live Deployment:** `dpl_9nYcPusgufGHKFxVxF8EFgm7HVht` (`READY` at `2026-12-30T15:32:26Z`, `https://projectcelestia.vercel.app`, `https://projectcelestia-eamr4ja2g-crazy-rizz.vercel.app`, `35s` build).
+- **Rollback Target:** `dpl_Dv6RHFTEm8MVJroYL4Usa5Zn6JvX` (`710e9a5`) — `vercel promote dpl_Dv6RHFTEm8MVJroYL4Usa5Zn6JvX --scope crazy-rizz` *(prior code release `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` / `df1be0f`)*.
+- **Changes & Verified Metrics:**
+  - **Global Icon Health Audit (`2,252` unique URLs via polite HEAD, concurrency `6`, `5s` timeout, retry once):** Replaced **all `188` confirmed `404` `upload-os-bbs.mihoyo.com` URLs** with verified **`200 OK` `enka.network/ui/`** URLs (`0` broken remaining):
+    - **Artifacts (`66` sets / `309` unique URLs):** `90` unique `404`s (`108` occurrences) across **18** sets `15031`–`15048` (*Marechaussee Hunter* through *Heart of the Furnace*) → `90/90` `200 OK`.
+    - **Weapons (`259` weapons / `258` unique URLs):** `98` unique `404`s (`99` occurrences, incl. `PrizedIsshinBlade`/`PrizedIsshinBlade2`) → `98/98` `200 OK` (synced to `src/data/weapons-core.ts`).
+    - **Characters (`131` chars / `1,685` unique URLs):** `248` avatar primary/side + `1,437` talent/constellation URLs → `0` `404`s (`1,685/1,685` `200 OK`).
+  - **`Celestial Gift` (`15045`) Alignment:** Added to `ARTIFACT_SET_EFFECTS` (`50 → 51` sets locked in `src/data/data-integrity.test.ts`: 2pc `{ enerRech_: 20 }`, 4pc conservative `{ teamDmgBonus: 20 }` *Light's Guidance* w/ *Witch's Homework* & *Hexerei: Secret Rite* *Mortal Hymn* `+40%` prose); intentionally omitted from `MECHANICAL_EFFECTS_REGISTRY` and disclosed via `PARTIAL_SET_MECHANIC_NOTES['Celestial Gift']`.
+  - **`Nefer` *Phantasm Performance* Refinement:** Replaced `normal.param5` (*Slither* CA) with 4 direct ATK+EM *Phantasm Performance* hits (`skill.param5`–`param8`, `canReact: true` on ATK rows only to avoid double-counting Spread; **`96 → 99`** curated hits across `35` chars). Excluded Shades' 1/2/3-Hit Lunar-Bloom reaction DMG (`skill.param9`–`param11`), C1/C6 conversions, and Veil of Falsehood Burst scaling, explicitly disclosed via `PARTIAL_STELLAR_MECHANIC_NOTES['Nefer']` (now evaluated regardless of registry passives).
+  - **Local Verification:** ESLint `0/0`, `tsc -b` `0`, `96/96` Vitest files / **`978/978`** tests (`+2`), `7/7` audit axes, `verify:ssot` clean (ledger preserved), `check:freshness` expected (`IT` `2d left`), Landing **`792.28 KB raw / 192.15 KB gz`** (`+0.00 KB raw / -0.02 KB gz`), Worker **`408.71 KB raw / 85.83 KB gz`** (**`-3.39 KB raw`** vs Phase 8), Playwright Journeys `01, 11, 16, 28, 30, 31, 32` **`24/24`**, idle-host `performance.spec.ts --workers=1` **`8/8`** (`LCP 1012ms`, `fullTeamsReady 2170ms`, `CLS 0.0205`, `Heap 14.5MB → 14.5MB`, `Cold TBT 234ms`, `Warm TBT 7ms`).
+  - **PR #15 CI:** **10/10 PASS** (run `52780001000`: Static Analysis `1m29s`, Desktop Chromium `3m19s`, Desktop Firefox `4m6s`, Mobile Chromium `3m32s`, Mobile WebKit `6m9s`, SonarCloud `47s` — `0` New issues / `0` Security Hotspots / `0.0%` Duplication, Snyk, Semgrep `1m54s`, Vercel, Vercel Preview Comments).
+  - **Vercel Preview (`dpl_43gkSSVPVHqrCQqxUAkh5GgkymDz`) & Live Production (`dpl_9nYcPusgufGHKFxVxF8EFgm7HVht`) Smoke:** **PASS** — PWA endpoints `/`, `/manifest.webmanifest`, `/icon.svg`, `/sw.js` HTTP `200` with valid content types, SW `celestia-static-v1` activated (`3–4` same-origin entries / `0` cross-origin), Preview `#artifacts?sub=encyclopedia` `363` `<img>` (`66/66` sets, `15031`–`15048` on `enka.network/ui/`, `Celestial Gift` `15045` clean) `0` broken images / `0` console errors / `0` HTTP `>= 400`, Live Production individual-filter DOM audit confirmed `15032`, `15035`, `15040`–`15048` all `complete: true` (`256×256`), `#artifacts?sub=optimizer` `0` broken images, `0` console/page errors, `0` failed requests.
   - **Next Dated Milestone:** `2027-01-01` Imaginarium Theater rollover (`season-7-2-dec-pyro-hydro-geo`).

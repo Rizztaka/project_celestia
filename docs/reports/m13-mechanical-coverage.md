@@ -1,6 +1,6 @@
 # Project Celestia — M13 Mechanical Coverage Matrix
 
-- **Date:** 2026-12-28 (Phase 7 counts verified directly against registry AST/source)
+- **Date:** 2026-12-30 (Phase 9 counts verified directly against registry AST/source)
 - **Source SSOT:** [src/data/mechanical-effects.ts](../../src/data/mechanical-effects.ts) · [src/data/talent-action-map.ts](../../src/data/talent-action-map.ts) · [src/services/gcsim-adapter.ts](../../src/services/gcsim-adapter.ts)
 
 ---
@@ -19,7 +19,7 @@ Total entries in `MECHANICAL_EFFECTS_REGISTRY`: **171** (up from **144** in Phas
 | **Conditional 4pc Artifact Sets** | `verified_data` / `community_reference` | 28 Sets / 37 Effects | **32 Sets / 43 Effects** | Added `Epochal Advent` (`+20%` Cryo CR), `Empyrean Sojourn` (`+25%` Skill/Burst), `Disenchantment in Deep Shadow` (`+80%` Superconduct, `+16%` CR), `Heart of the Furnace` (`+12%` self ATK gated on Stellar enabler) |
 | **Weapon Passives (R1–R5)** | `verified_data` / `community_reference` | 24 Weapons / 48 Effects | **28 Weapons / 54 Effects** | Added `Silverdawn`, `Torrents of Spring` (enabler-gated extra ATK%), `Blazing Lionfang`, and Traveler-only `Exaiphanes Blade` (`16/20/24/32/40%` ATK, R2+ `42%` CD assuming 7 elements, `[3,3,5,5,5]` flat Energy in `team-energy-evaluator.ts`) |
 | **Character Passives & Constellations** | `verified_data` / `community_reference` | 32 Chars / 53 Effects (`40` P / `13` C) | **35 Chars / 68 Effects (`48` P / `20` C)** | Added `Anastasya` (A1/C1/C4 element-scoped Accolades), `Danica` (A1 shreds, A4 ATK, Q/C1 Royal Guard ATK, Shielder tag), `TravelerCryo` (A1 flat Cryo bonus, A4 EM, C2 base `+60` EM) |
-| **Talent Action Multipliers & Snapshot Rules** | `verified_data` / `community_reference` | 32 Chars / 85 Hit Specs | **35 Chars / 96 Hit Specs** | Added 11 direct-element hit specs for `Anastasya` (`3`), `Danica` (`5`), and `TravelerCryo` (`3`) verified against exact `talent-scaling/data/*.json` labels (`0` mismatched paramKeys) |
+| **Talent Action Multipliers & Snapshot Rules** | `verified_data` / `community_reference` | 32 Chars / 85 Hit Specs | **35 Chars / 99 Hit Specs** | Phase 7 added 11 direct-element hit specs (`Anastasya` 3, `Danica` 5, `TravelerCryo` 3); Phase 9 replaced `Nefer`'s `normal.param5` Slither CA with 4 direct ATK+EM *Phantasm Performance* rows (`skill.param5–param8`, `0` mismatched paramKeys) while excluding Shades Lunar-Bloom rows (`skill.param9–param11`) |
 | **Transformative Reactions** | `verified_formula` | All 7 Core Reactions + Double-Swirl | All 7 Core Reactions + Double-Swirl | Added `set_disenchantment_4pc_sc` (`+80%` Superconduct scope); Stellar-Conduct / Stellar Swirl reaction formulas intentionally NOT fabricated |
 | **`CHAR_ID_TO_GCSIM` Export Mapping** | `verified_data` | 38 Characters | 38 Characters | Untouched (`Anastasya`, `Danica`, and `TravelerCryo` not yet in `docs.gcsim.app`) |
 
@@ -38,6 +38,8 @@ Total entries in `MECHANICAL_EFFECTS_REGISTRY`: **171** (up from **144** in Phas
 | **Empyrean Sojourn 4pc** | 2pc `+20%` ER; 4pc `+25%` Skill DMG & `+25%` Burst DMG | Unreleased future Lantern Rite effect noted in description |
 | **Disenchantment in Deep Shadow 4pc** | 2pc `+18%` ATK; 4pc `+80%` Superconduct DMG & `+16%` CRIT Rate (Cryo+Electro) | `+40%` Stellar-Conduct Reaction DMG |
 | **Heart of the Furnace 4pc** | 2pc `+18%` ATK; 4pc `+12%` self ATK (Stellar enabler + matching elements) | Party-wide `+50%` Stellar Glimmer Reaction DMG |
+| **Celestial Gift 4pc** *(ESR only)* | 2pc `+20%` ER; `artifact-set-effects.ts` 4pc base `+20%` party Elemental DMG (`Light's Guidance`) | `Witch's Homework`-gated & `Hexerei: Secret Rite` (`Mortal Hymn` `+40%`) element-scoped buffs omitted from `MECHANICAL_EFFECTS_REGISTRY` and disclosed in `unsupportedMechanics` |
+| **Nefer** *(Phantasm Performance)* | Direct ATK+EM Charged Attack hits (`skill.param5–param8`: 1-Hit & 2-Hit dealt by Nefer, `canReact` on ATK rows only to avoid double-counting Spread) | Shades' 1/2/3-Hit Lunar-Bloom reaction DMG (`skill.param9–param11`), C1/C6 Lunar-Bloom conversions, and Veil of Falsehood Burst scaling |
 
 ### Intentionally Skipped / Approximated
 - **`Nilou`** omitted from `CURATED_CHARACTER_HITS` (personal Hydro ticks are negligible relative to Bountiful Cores; A4 Golden Chalice scaling IS modeled).

@@ -197,6 +197,11 @@ describe('M13.10 Golden Real-World Team Scenarios (14 Controlled Benchmarks)', (
       rawArtifacts: [],
     });
     expect(nodKraiRes.recommended.evaluation.unsupportedMechanics.length).toBeGreaterThan(0);
+    expect(
+      nodKraiRes.recommended.evaluation.unsupportedMechanics.some((m) =>
+        m.includes('Nefer: Shades Phantasm Performance 1/2/3-Hit Lunar-Bloom DMG'),
+      ),
+    ).toBe(true);
     expect(nodKraiRes.reliability.isActionable).toBe(false);
     expect(nodKraiRes.reliability.status).toBe('qualified');
 

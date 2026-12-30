@@ -31,7 +31,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "crit"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Estoc.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Estoc.png"
   },
   {
     "key": "AquilaFavonia",
@@ -83,7 +83,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "burst-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Motsognir.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Motsognir.png"
   },
   {
     "key": "Azurelight",
@@ -110,7 +110,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_OuterSword.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_OuterSword.png"
   },
   {
     "key": "BeyondTheChrysalis",
@@ -138,7 +138,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Samosvist.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Samosvist.png"
   },
   {
     "key": "ExaiphanesBlade",
@@ -164,7 +164,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_WeaponQuestSnezhnaya.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_WeaponQuestSnezhnaya.png"
   },
   {
     "key": "FreedomSworn",
@@ -294,7 +294,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_SilverwareSaw.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_SilverwareSaw.png"
   },
   {
     "key": "MistsplitterReforged",
@@ -346,7 +346,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_XochitlsTube.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_XochitlsTube.png"
   },
   {
     "key": "PrimordialJadeCutter",
@@ -425,7 +425,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Regalis.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Regalis.png"
   },
   {
     "key": "SummitShaper",
@@ -475,7 +475,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Needle.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Needle.png"
   },
   {
     "key": "WhitelakeFrostfeather",
@@ -502,7 +502,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Swanlake.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Swanlake.png"
   },
   {
     "key": "ATeaspoonOfTranscendence",
@@ -527,7 +527,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_CrystallineSword.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_CrystallineSword.png"
   },
   {
     "key": "AThousandBlazingSuns",
@@ -554,7 +554,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_RadianceSword.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_RadianceSword.png"
   },
   {
     "key": "BeaconOfTheReedSea",
@@ -607,7 +607,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_EmeraldSword.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_EmeraldSword.png"
   },
   {
     "key": "GestOfTheMightyWolf",
@@ -787,7 +787,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_GoldenVerdict.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_GoldenVerdict.png"
   },
   {
     "key": "WolfSGravestone",
@@ -839,7 +839,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "burst-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_TummaLyhty.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_TummaLyhty.png"
   },
   {
     "key": "CalamityQueller",
@@ -889,7 +889,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_BloodMoon.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_BloodMoon.png"
   },
   {
     "key": "DisasterAndRemorse",
@@ -916,7 +916,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "normal-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Carbine.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Carbine.png"
   },
   {
     "key": "EngulfingLightning",
@@ -970,7 +970,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Perdix.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Perdix.png"
   },
   {
     "key": "LumidouceElegy",
@@ -996,7 +996,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Muguet.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Muguet.png"
   },
   {
     "key": "PrimordialJadeWingedSpear",
@@ -1121,7 +1121,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "crit",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Trident.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Trident.png"
   },
   {
     "key": "VortexVanquisher",
@@ -1220,7 +1220,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Qoyllorsnova.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Qoyllorsnova.png"
   },
   {
     "key": "ElegyForTheEnd",
@@ -1275,7 +1275,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Alkonost.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Alkonost.png"
   },
   {
     "key": "HunterSPath",
@@ -1380,7 +1380,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Arcdange.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Arcdange.png"
   },
   {
     "key": "SkywardHarp",
@@ -1432,7 +1432,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "normal-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Arianna.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Arianna.png"
   },
   {
     "key": "TheFirstGreatMagic",
@@ -1459,7 +1459,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Pledge.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Pledge.png"
   },
   {
     "key": "ThunderingPulse",
@@ -1563,7 +1563,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Wheatley.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Wheatley.png"
   },
   {
     "key": "CraneSEchoingCall",
@@ -1589,7 +1589,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_MountainGale.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_MountainGale.png"
   },
   {
     "key": "EverlastingMoonglow",
@@ -1642,7 +1642,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Bludnye.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Bludnye.png"
   },
   {
     "key": "JadefallSSplendor",
@@ -1765,7 +1765,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_MenulisRing.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_MenulisRing.png"
   },
   {
     "key": "NocturneSCurtainCall",
@@ -1790,7 +1790,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Brisingamen.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Brisingamen.png"
   },
   {
     "key": "ReliquaryOfTruth",
@@ -1815,7 +1815,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Sistrum.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Sistrum.png"
   },
   {
     "key": "SkywardAtlas",
@@ -1864,7 +1864,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "team-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Figurines.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Figurines.png"
   },
   {
     "key": "StarsealedEdict",
@@ -1890,7 +1890,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Chernaya.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Chernaya.png"
   },
   {
     "key": "SunnyMorningSleepIn",
@@ -1915,7 +1915,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "burst-buff",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_SakuraFan.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_SakuraFan.png"
   },
   {
     "key": "SurfSUp",
@@ -1942,7 +1942,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_MechaPufferfish.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_MechaPufferfish.png"
   },
   {
     "key": "TomeOfTheEternalFlow",
@@ -1968,7 +1968,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Iudex.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Iudex.png"
   },
   {
     "key": "TulaytullahSRemembrance",
@@ -2020,7 +2020,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_VaresaTransformer.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_VaresaTransformer.png"
   },
   {
     "key": "AmenomaKageuchi",
@@ -2097,7 +2097,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_SacrificialNgombe.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_SacrificialNgombe.png"
   },
   {
     "key": "CinnabarSpindle",
@@ -2146,7 +2146,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_GlintstoneSword.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_GlintstoneSword.png"
   },
   {
     "key": "FavoniusSword",
@@ -2223,7 +2223,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Vorpal.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Vorpal.png"
   },
   {
     "key": "FleuveCendreFerryman",
@@ -2249,7 +2249,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Machination.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Machination.png"
   },
   {
     "key": "FluteOfEzpitzal",
@@ -2274,7 +2274,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Isikhulu.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Isikhulu.png"
   },
   {
     "key": "HereticSMoltenBlade",
@@ -2300,7 +2300,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_SerpentTooth.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_SerpentTooth.png"
   },
   {
     "key": "IronSting",
@@ -2391,7 +2391,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "burst-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Miekka.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Miekka.png"
   },
   {
     "key": "NewBough",
@@ -2417,7 +2417,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_SpikedStake.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_SpikedStake.png"
   },
   {
     "key": "PrizedIsshinBlade",
@@ -2437,7 +2437,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_YoutouEnchanted.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_YoutouEnchanted.png"
   },
   {
     "key": "PrizedIsshinBlade1",
@@ -2455,7 +2455,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_YoutouShattered.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_YoutouShattered.png"
   },
   {
     "key": "PrizedIsshinBlade2",
@@ -2475,7 +2475,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_YoutouEnchanted.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_YoutouEnchanted.png"
   },
   {
     "key": "PrototypeRancour",
@@ -2599,7 +2599,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Ilmarinen.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Ilmarinen.png"
   },
   {
     "key": "SilverLight",
@@ -2624,7 +2624,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Fajian.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Fajian.png"
   },
   {
     "key": "SturdyBone",
@@ -2648,7 +2648,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Umpakati.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Umpakati.png"
   },
   {
     "key": "SwordOfDescension",
@@ -2693,7 +2693,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Purewill.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Purewill.png"
   },
   {
     "key": "TheAlleyFlash",
@@ -2768,7 +2768,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Sword_Mechanic.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Sword_Mechanic.png"
   },
   {
     "key": "TheFlute",
@@ -2892,7 +2892,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Champion.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Champion.png"
   },
   {
     "key": "Akuoumaru",
@@ -2968,7 +2968,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_GlintstoneClaymore.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_GlintstoneClaymore.png"
   },
   {
     "key": "BlazingLionfang",
@@ -3018,7 +3018,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Isikhulu.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Isikhulu.png"
   },
   {
     "key": "FavoniusGreatsword",
@@ -3067,7 +3067,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "em"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Polilith.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Polilith.png"
   },
   {
     "key": "ForestRegalia",
@@ -3116,7 +3116,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_EscapeWheel.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_EscapeWheel.png"
   },
   {
     "key": "FruitfulHook",
@@ -3140,7 +3140,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "crit",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Umpakati.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Umpakati.png"
   },
   {
     "key": "KatsuragikiriNagamasa",
@@ -3289,7 +3289,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "em"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Ilmarinen.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Ilmarinen.png"
   },
   {
     "key": "PortablePowerSaw",
@@ -3315,7 +3315,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Mechanic.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Mechanic.png"
   },
   {
     "key": "PrototypeArchaic",
@@ -3485,7 +3485,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_BeastTamer.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_BeastTamer.png"
   },
   {
     "key": "TheBell",
@@ -3531,7 +3531,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Claymore_Vorpal.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Claymore_Vorpal.png"
   },
   {
     "key": "Whiteblind",
@@ -3607,7 +3607,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "team-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Shanty.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Shanty.png"
   },
   {
     "key": "BlackcliffPole",
@@ -3707,7 +3707,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Caduceus.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Caduceus.png"
   },
   {
     "key": "DragonSBane",
@@ -3805,7 +3805,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Isikhulu.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Isikhulu.png"
   },
   {
     "key": "Frostbreath",
@@ -3831,7 +3831,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_FaesCrystalle.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_FaesCrystalle.png"
   },
   {
     "key": "KitainCrossSpear",
@@ -3955,7 +3955,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Umpakati.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Umpakati.png"
   },
   {
     "key": "ProspectorSDrill",
@@ -3980,7 +3980,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Mechanic.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Mechanic.png"
   },
   {
     "key": "ProspectorSShovel",
@@ -4003,7 +4003,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Ilmarinen.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Ilmarinen.png"
   },
   {
     "key": "PrototypeStarglitter",
@@ -4053,7 +4053,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Vorpal.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Vorpal.png"
   },
   {
     "key": "RoyalSpear",
@@ -4105,7 +4105,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Krivule.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Krivule.png"
   },
   {
     "key": "SongOfTheVigil",
@@ -4130,7 +4130,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_GlintstonePolearm.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_GlintstonePolearm.png"
   },
   {
     "key": "TamayurateiNoOhanashi",
@@ -4156,7 +4156,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Pole_Aoandon.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Pole_Aoandon.png"
   },
   {
     "key": "WavebreakerSFin",
@@ -4262,7 +4262,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "burst-buff",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Windtalker.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Windtalker.png"
   },
   {
     "key": "ChainBreaker",
@@ -4287,7 +4287,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Isikhulu.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Isikhulu.png"
   },
   {
     "key": "Cloudforged",
@@ -4311,7 +4311,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "em"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Ultimatum.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Ultimatum.png"
   },
   {
     "key": "CompoundBow",
@@ -4360,7 +4360,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "def"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_GlintstoneBow.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_GlintstoneBow.png"
   },
   {
     "key": "EndOfTheLine",
@@ -4459,7 +4459,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Umpakati.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Umpakati.png"
   },
   {
     "key": "Hamayumi",
@@ -4509,7 +4509,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Ibis.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Ibis.png"
   },
   {
     "key": "JadeVista",
@@ -4535,7 +4535,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_ShatteredMirror.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_ShatteredMirror.png"
   },
   {
     "key": "KingSSquire",
@@ -4681,7 +4681,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_ElegguaBow.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_ElegguaBow.png"
   },
   {
     "key": "RangeGauge",
@@ -4706,7 +4706,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Mechanic.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Mechanic.png"
   },
   {
     "key": "RoyalBow",
@@ -4805,7 +4805,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Gurabad.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Gurabad.png"
   },
   {
     "key": "SequenceOfSolitude",
@@ -4828,7 +4828,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Stinger.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Stinger.png"
   },
   {
     "key": "SnareHook",
@@ -4852,7 +4852,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "em"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Ilmarinen.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Ilmarinen.png"
   },
   {
     "key": "SongOfStillness",
@@ -4875,7 +4875,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Bow_Vorpal.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Bow_Vorpal.png"
   },
   {
     "key": "TheStringless",
@@ -4973,7 +4973,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_ConchSprayer.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_ConchSprayer.png"
   },
   {
     "key": "BalladOfTheBoundlessBlue",
@@ -4997,7 +4997,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "energy",
       "normal-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_DandelionPoem.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_DandelionPoem.png"
   },
   {
     "key": "BlackcliffAgate",
@@ -5046,7 +5046,7 @@ export const WEAPONS_DATA: WeaponData[] = [
     "tags": [
       "em"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Ilmarinen.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Ilmarinen.png"
   },
   {
     "key": "ClashOfKings",
@@ -5073,7 +5073,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_SandMemoria.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_SandMemoria.png"
   },
   {
     "key": "DawningFrost",
@@ -5099,7 +5099,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "normal-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Ziedas.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Ziedas.png"
   },
   {
     "key": "DodocoTales",
@@ -5147,7 +5147,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_GlintstoneCatalyst.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_GlintstoneCatalyst.png"
   },
   {
     "key": "EtherlightSpindlelute",
@@ -5172,7 +5172,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "skill-buff"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_SeeliesLute.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_SeeliesLute.png"
   },
   {
     "key": "EyeOfPerception",
@@ -5247,7 +5247,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "hp",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Vorpal.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Vorpal.png"
   },
   {
     "key": "Frostbearer",
@@ -5424,7 +5424,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "normal-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Isikhulu.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Isikhulu.png"
   },
   {
     "key": "RoyalGrimoire",
@@ -5498,7 +5498,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "em",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Yue.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Yue.png"
   },
   {
     "key": "SolarPearl",
@@ -5602,7 +5602,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "skill-buff",
       "hp"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_Umpakati.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_Umpakati.png"
   },
   {
     "key": "WineAndSong",
@@ -5653,7 +5653,7 @@ export const WEAPONS_DATA: WeaponData[] = [
       "team-buff",
       "atk"
     ],
-    "icon": "https://upload-os-bbs.mihoyo.com/game_record/genshin/equip/UI_EquipIcon_Catalyst_FrostScepter.png"
+    "icon": "https://enka.network/ui/UI_EquipIcon_Catalyst_FrostScepter.png"
   },
   {
     "key": "CoolSteel",

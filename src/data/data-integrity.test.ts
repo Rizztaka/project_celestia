@@ -894,5 +894,17 @@ describe('Data-Source Integrity Verification', () => {
       const silkenMech = getEffectsBySource('artifact_set', "Silken Moon's Serenade");
       expect(silkenMech.find((e) => e.id === 'set_silken_moon_4pc_em')?.durationSeconds).toBe(8);
     });
+
+    it('aligns Celestial Gift (15045) with ARTIFACTS_MASTER and keeps ARTIFACT_SET_EFFECTS count locked at 51', async () => {
+      const { ARTIFACT_SET_EFFECTS } = await import('./artifact-set-effects');
+      expect(Object.keys(ARTIFACT_SET_EFFECTS)).toHaveLength(51);
+
+      const celestialGift = ARTIFACT_SET_EFFECTS['Celestial Gift'];
+      expect(celestialGift).toBeDefined();
+      expect(celestialGift.piece2.stats).toEqual({ enerRech_: 20 });
+      expect(celestialGift.piece4.teamDmgBonus).toBe(20);
+      expect(celestialGift.piece4.desc).toContain("Witch's Homework");
+      expect(celestialGift.piece4.desc).toContain('Hexerei: Secret Rite');
+    });
   });
 });

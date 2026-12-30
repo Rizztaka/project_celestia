@@ -161,7 +161,7 @@ describe('Artifact Set Effects & Equivalent Substat Rolls (ESR)', () => {
       expect(buffed.totalEsr).toBeLessThan(unbuffed.totalEsr);
     });
 
-    it('supports Natlan and Nod-Krai combat sets (Finale of the Deep Galleries, Long Nights Oath, Night of the Skys Unveiling)', () => {
+    it('supports Natlan and Nod-Krai combat sets (Finale of the Deep Galleries, Long Nights Oath, Night of the Skys Unveiling, Celestial Gift)', () => {
       const skirkEsr = calculateSetEquivalentSubstatRolls(
         [{ setKey: 'Finale of the Deep Galleries', pieces: 4 }],
         'Skirk',
@@ -169,6 +169,15 @@ describe('Artifact Set Effects & Equivalent Substat Rolls (ESR)', () => {
       );
       expect(skirkEsr.totalEsr).toBeGreaterThan(10);
       expect(skirkEsr.active4pc).toContain('Finale of the Deep Galleries');
+
+      const celestialEsr = calculateSetEquivalentSubstatRolls(
+        [{ setKey: 'Celestial Gift', pieces: 4 }],
+        'Sucrose',
+        140,
+      );
+      expect(celestialEsr.active4pc).toContain('Celestial Gift');
+      expect(celestialEsr.breakdown['enerRech_']).toBeGreaterThan(0);
+      expect(celestialEsr.breakdown['team_buff']).toBeCloseTo(20 / 6.0, 1);
     });
   });
 });

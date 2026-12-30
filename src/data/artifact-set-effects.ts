@@ -443,6 +443,14 @@ export const ARTIFACT_SET_EFFECTS: Record<string, SetEffectDefinition> = {
       desc: "Increases the equipping character's Elemental Skill and Elemental Burst DMG by 25%.",
     },
   },
+  'Celestial Gift': {
+    name: 'Celestial Gift',
+    piece2: { stats: { enerRech_: 20 }, desc: 'Energy Recharge +20%' },
+    piece4: {
+      teamDmgBonus: 20,
+      desc: "With Witch's Homework completed, using Skill grants Light's Guidance (20s): +20% party Elemental DMG Bonus matching wielder's element (off-field capable, non-stacking). Under Hexerei: Secret Rite, upgrades to Mortal Hymn: +40% for both wielder's and active member's elements.",
+    },
+  },
   'Maiden Beloved': {
     name: 'Maiden Beloved',
     piece2: { stats: { heal_: 15 }, desc: 'Character Healing Effectiveness +15%' },

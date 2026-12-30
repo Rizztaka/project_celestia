@@ -1,13 +1,13 @@
 # Project Celestia — Current Handoff (v2.0.0-beta.1 Live)
 
-- **Date:** 2026-12-28
-- **Active Branch:** `master` (PR #13 merged via merge commit `fbe830a`, preserving `9f09747` and prior PR #12 `e371433` / PR #11 `ff217d7` / PR #10 `87a173c`)
+- **Date:** 2026-12-30
+- **Active Branch:** `master` (PR #14 merged via merge commit `df1be0f`, preserving `f8e9b9e` and prior PR #13 `fbe830a` / PR #12 `e371433` / PR #11 `ff217d7` / PR #10 `87a173c`)
 - **Live Beta URL:** `https://projectcelestia.vercel.app`
-- **Live Code Release Deployment ID:** `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` (`READY` at `2026-12-28T15:16:42.426Z`, `https://projectcelestia.vercel.app`, `fbe830a`)
-- **Rollback Target (PR #12 Handoff / Code Release):** `dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9` (`1f79343`, `isRollbackCandidate: true`) — `vercel promote dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9 --scope crazy-rizz` *(PR #12 code release `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` / `e371433` also `isRollbackCandidate: true`)*
-- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `131` canonical playable characters including `TravelerCryo`, `259` weapons, `66` master sets / `41` combat sets; `171` mechanical effects / `35` curated hit maps; remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
-- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **PR #9 Live Beta (`ebe5a19`)** + **PR #10 v7.3 Rollover (`87a173c`)** + **PR #11 Worker Headroom & Rich Text (`ff217d7`)** + **PR #12 Cryo Traveler Backfill (`e371433`)** + **PR #13 Phase 7 v7.3/Snezhnaya Combat & Enka Traveler Completeness (`fbe830a`)**
-- **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), plus Jan 1 Imaginarium Theater bosses, Jan 5 Phase 2 banner confirmation, and Jan 16 *Crowning Moon* Abyss rollover.
+- **Live Code Release Deployment ID:** `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` (`READY` at `2026-12-29T15:39:14.839Z`, `https://projectcelestia.vercel.app`, `df1be0f`)
+- **Rollback Target (Prior Live Deployment):** `dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ` (`6aca5dd`) — `vercel promote dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ --scope crazy-rizz` *(prior code release `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` / `fbe830a`)*
+- **App / Game Baseline:** `celestia@2.0.0` (`2.0.0-beta.1`) · Game Data Version `7.3` (*"The World She Loves"*, `131` canonical playable characters including `TravelerCryo`, `259` weapons, `66` master sets / `41` combat sets; `171` mechanical effects / `35` curated hit maps / `96` curated hits; remaining provisional/held items tracked in [v7-3-readiness.md](../beta/v7-3-readiness.md))
+- **Completed Scope:** M0 – M14 (`master @ 05fd8a4`) + **Phase 1 → Phase 5 v2.0 Upgrade Arc** + **PR #9 Live Beta (`ebe5a19`)** + **PR #10 v7.3 Rollover (`87a173c`)** + **PR #11 Worker Headroom & Rich Text (`ff217d7`)** + **PR #12 Cryo Traveler Backfill (`e371433`)** + **PR #13 Phase 7 v7.3/Snezhnaya Combat & Enka Traveler Completeness (`fbe830a`)** + **PR #14 Phase 8 Zero Silent Drift Audit (`df1be0f`)**
+- **Human-Gated Operations:** **M14.11** (5–10 external tester cohort iteration via [beta-guide.md](../beta/beta-guide.md)), plus **`2027-01-01` Imaginarium Theater rollover** (`season-7-2-dec-pyro-hydro-geo`), Jan 5 Phase 2 banner confirmation, and Jan 16 *Crowning Moon* Abyss rollover.
 
 ---
 
@@ -89,10 +89,10 @@
 
 ---
 
-## 7. Phase 7 — v7.3 & Snezhnaya Combat + Enka Traveler Completeness (`PR #13` · `2026-12-28` — Current Live)
+## 7. Phase 7 — v7.3 & Snezhnaya Combat + Enka Traveler Completeness (`PR #13` · `2026-12-28`)
 
 - **Merge Commit:** `fbe830a` (`Merge pull request #13 from Rizztaka/feat/phase7-v73-mechanics-and-enka-travelers`, preserving `9f09747`).
-- **Live Deployment:** `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` (`READY` at `2026-12-28T15:16:42.426Z`, `https://projectcelestia.vercel.app`).
+- **Previous Live Deployment:** `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` (`READY` at `2026-12-28T15:16:42.426Z`, followed by handoff commit `6aca5dd` / `dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ`).
 - **Rollback Target:** `dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9` (`1f79343`, `isRollbackCandidate: true`) — `vercel promote dpl_seBmjdELA3tjwQRvfs3fPVCmvgJ9 --scope crazy-rizz` *(code release `dpl_BPh5QRtfc6vFVdKV848Br51eTyC4` / `e371433` also rollback candidate)*.
 - **Changes & Verified Metrics:**
   - **Dual-`avatarId` Traveler `SkillOrder` (`src/services/enka-showcase-parser.ts`):** Added `KNOWN_SKILL_ORDER_BY_AVATAR_DEPOT` for all 14 Aether (`10000005:502–508`) and Lumine (`10000007:702–708`) forms verified against `EnkaNetwork/API-docs` `store/gi/avatars.json` & `gi.yatta.moe` talent IDs (noting inverted Cryo/Dendro `Skill_E_`/`Skill_S_` icon suffixes), keeping `proudSkillExtraLevelMap` excluded.
@@ -101,4 +101,21 @@
   - **Local Verification:** ESLint `0/0`, `tsc -b` `0`, `96/96` Vitest files / **`972/972`** tests, 7/7 audit axes, SSOT clean, Landing **`792.28 KB raw / 192.16 KB gz`** (`+0.00 KB`), Worker **`412.10 KB raw / 85.75 KB gz`** (`+0.01 KB raw / +0.00 KB gz`), Playwright Journeys `01, 16, 28, 30, 31, 32` **`13/13`**, idle-host `performance.spec.ts --workers=1` **`8/8`** (`LCP 1024ms`, `fullTeamsReady 2230ms`, `CLS 0.0205`, `Heap 14.5MB → 14.5MB`, `Cold TBT 205ms`, `Warm TBT 74ms`).
   - **PR #13 CI:** **10/10 PASS** (4 browsers, SonarCloud `0 New issues` / `0 Security Hotspots` / `0.0%` new dupes, Snyk, Semgrep, Vercel, Vercel Preview Comments).
   - **Vercel Preview (`dpl_GFCJFuyxm8BUqYyMrh8zsQYcBKH6`) & Live Production (`dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ`) Smoke:** **PASS** — `131` Roster, Team Optimizer (`Anastasya`, `Danica`, `TravelerCryo`, `KaedeharaKazuha`) + Weapon What-If (`Anastasya`, `Danica`, `Traveler (Cryo)`) with honest qualification notices, PWA endpoints `200`, SW `celestia-static-v1` (`3` entries / `0` cross-origin), `0` console/page errors, `0` broken images.
-  - **Out-of-Scope Discovery:** Amber (`10000021`) has non-monotonic `SkillOrder: [10041, 10032, 10017]` in `EnkaNetwork/API-docs` `store/gi/avatars.json` (follow-up candidate).
+  - **Out-of-Scope Discovery:** Amber (`10000021`) has non-monotonic `SkillOrder: [10041, 10032, 10017]` in `EnkaNetwork/API-docs` `store/gi/avatars.json` (resolved in Phase 8 / PR #14).
+
+---
+
+## 8. Phase 8 — Zero Silent Drift Audit (`PR #14` · `2026-12-29` — Current Live)
+
+- **Merge Commit:** `df1be0f` (`Merge pull request #14 from Rizztaka/fix/phase8-zero-silent-drift-audit`, preserving `f8e9b9e`).
+- **Live Deployment:** `dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g` (`READY` at `2026-12-29T15:39:14.839Z`, `https://projectcelestia.vercel.app`).
+- **Rollback Target:** `dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ` (`6aca5dd`) — `vercel promote dpl_GdhQ1TXabY9PMg5aoicGWKLbWKeZ --scope crazy-rizz` *(prior code release `dpl_4duCNUmDZWuCYpURVq9Tjsq7NUTJ` / `fbe830a`)*.
+- **Changes & Verified Metrics:**
+  - **Enka `SkillOrder` Audit (`126` entries / `14` Traveler depots):** Verified all `126` `ENKA_ID_MAP` entries against `EnkaNetwork/API-docs` `store/gi/avatars.json` (`0` missing, `0` with `>3` skills, `14/14` Traveler depots matching). Added `Amber: [10041, 10032, 10017]` alongside `KamisatoAyaka` in `KNOWN_SKILL_ORDER` (`src/services/enka-showcase-parser.ts`), keeping `proudSkillExtraLevelMap` excluded, with regression tests in `src/services/enka-showcase-parser.test.ts`.
+  - **Artifact Set Effects Audit (`50` sets / `41` combat sets):** Verified all `50` `ARTIFACT_SET_EFFECTS` entries against `ARTIFACTS_MASTER` & `MECHANICAL_EFFECTS_REGISTRY`. Fixed `Scarlet Proof` 4pc (`dmgBonus: 36` → `reactionDmgBonus: 40`), `A Day Carved From Rising Winds` 4pc (`critRate_: 15` → `20`), `Silken Moon's Serenade` 4pc (`reactionDmgBonus: 30` → `20`, `8s`, `dealing Elemental DMG`, and `durationSeconds: 12` → `8` on `set_silken_moon_4pc_em` in `src/data/mechanical-effects.ts`), clarified Cinder City 2pc (`modeled as ~10% ER eq.`), tightened 7 v7.x descriptions without balance drift, and locked keys + 2pc bonuses + Phase 8 4pc fixes in `src/data/data-integrity.test.ts`.
+  - **Curated Hit Labels Audit (`35` chars / `96` hits):** `0` mismatches against `src/data/talent-scaling/data/*.json` (Kinich `Scalespiker Cannon` legitimately `12.37392`). Exported `CURATED_CHARACTER_HITS` and locked label, non-damage row ban, `scalingStat`, `attackType`, monotonicity, and `<= 15.0` range checks in `src/data/talent-action-map.test.ts`.
+  - **v7.x Icon Sanity Check (Out-of-Scope Logged):** `5/5` v7.x `enka.network/ui/` weapons and `2/2` v7.3 artifact sets (`15049`, `15050`) returned `200 OK`; sets `15040`–`15048` currently return `404` on `upload-os-bbs.mihoyo.com` while returning `200 OK` on `enka.network/ui/` (logged as follow-up alongside `Celestial Gift` `15045` and `Nefer.nefer_shadow_dance_ca` *Phantasm Performance* modeling).
+  - **Local Verification:** ESLint `0/0`, `tsc -b` `0`, `96/96` Vitest files / **`976/976`** tests (`+4`), `7/7` audit axes, SSOT clean, Landing **`792.28 KB raw / 192.17 KB gz`** (`+0.00 KB raw / +0.01 KB gz`), Worker **`412.10 KB raw / 85.75 KB gz`** (`+0.00 KB`), Playwright Journeys `01, 16, 28, 30, 31, 32` **`13/13`**, idle-host `performance.spec.ts --workers=1` **`8/8`** (`LCP 1004ms`, `fullTeamsReady 2143ms`, `CLS 0.0205`, `Heap 15.4MB → 15.4MB`, `Cold TBT 122ms`, `Warm TBT 0ms`).
+  - **PR #14 CI:** **10/10 PASS** (run `52552675119`: Static Analysis + 4 browsers, SonarCloud `0 New issues` / `0 Security Hotspots` / `0.0%` new dupes, Snyk, Semgrep, Vercel, Vercel Preview Comments).
+  - **Vercel Preview (`dpl_8bq7JUXQCRk3uaHPPzN7bdD44o6J`) & Live Production (`dpl_BPtyVpQjGJw8j2FFpMEFVh5hjN1g`) Smoke:** **PASS** — PWA endpoints `200` with valid content types, SW `celestia-static-v1` active (`20` entries / `0` cross-origin), `Showing 131 of 131 Characters` with `Amber` visible, all 4 Phase 8 bundle markers live, `0` console/page errors, `0` failed requests, `0` broken/non-2xx images.
+  - **Next Dated Milestone:** `2027-01-01` Imaginarium Theater rollover (`season-7-2-dec-pyro-hydro-geo`).

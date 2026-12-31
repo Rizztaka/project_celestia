@@ -156,7 +156,7 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
 
     it('explicitly classifies every registered dataset ID and detects unclassified datasets', () => {
       const allRegisteredIds = Object.keys(DATA_PROVENANCE_REGISTRY);
-      expect(allRegisteredIds).toHaveLength(43);
+      expect(allRegisteredIds).toHaveLength(44);
 
       const patchCadenceIds: string[] = [];
       for (const id of allRegisteredIds) {
@@ -423,6 +423,29 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
       expect(resolveScheduleTemporalState(decWindow, '2026-12-01')).toBe('active');
       expect(resolveScheduleTemporalState(decWindow, '2026-12-31')).toBe('active');
       expect(resolveScheduleTemporalState(decWindow, '2027-01-01')).toBe('expired');
+
+      // season-7-3-jan-electro-cryo-anemo: 2027-01-01 to 2027-02-01 (final active day: 2027-01-31)
+      const janWindow = resolveCanonicalSchedule({
+        type: 'theater',
+        entityId: 'season-7-3-jan-electro-cryo-anemo',
+      });
+      expect(janWindow).toBeDefined();
+      expect(resolveScheduleTemporalState(janWindow, '2026-12-31')).toBe('upcoming');
+      expect(resolveScheduleTemporalState(janWindow, '2027-01-01')).toBe('active');
+      expect(resolveScheduleTemporalState(janWindow, '2027-01-31')).toBe('active');
+      expect(resolveScheduleTemporalState(janWindow, '2027-02-01')).toBe('expired');
+
+      const janActiveEval = evaluateRecommendationReliability({
+        mode: 'current',
+        datasetIds: ['season-7-3-jan-electro-cryo-anemo', 'characters_v7_2_batch7'],
+        requiredDatasetIds: ['season-7-3-jan-electro-cryo-anemo', 'characters_v7_2_batch7'],
+        schedule: { type: 'theater', entityId: 'season-7-3-jan-electro-cryo-anemo' },
+        evaluatedAt: '2027-01-01',
+      });
+      expect(janActiveEval.verification).toBe('provisional');
+      expect(janActiveEval.status).toBe('qualified');
+      expect(janActiveEval.temporalState).toBe('active');
+      expect(janActiveEval.isActionable).toBe(false);
     });
 
     it('returns unsupported for unknown schedule IDs without substituting an active schedule', () => {

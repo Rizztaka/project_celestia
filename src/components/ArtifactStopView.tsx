@@ -105,6 +105,8 @@ export const EncyclopediaSetCard: React.FC<EncyclopediaSetCardProps> = React.mem
                 <img
                   src={set.icon}
                   alt={set.name}
+                  width={48}
+                  height={48}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-contain"
@@ -192,6 +194,8 @@ export const EncyclopediaSetCard: React.FC<EncyclopediaSetCardProps> = React.mem
                     <img
                       src={charObj.icon}
                       alt={charObj.name}
+                      width={16}
+                      height={16}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
@@ -247,6 +251,8 @@ export const EncyclopediaSetCard: React.FC<EncyclopediaSetCardProps> = React.mem
                           <img
                             src={piece.icon}
                             alt={piece.name}
+                            width={36}
+                            height={36}
                             loading="lazy"
                             decoding="async"
                             className="w-full h-full object-contain"

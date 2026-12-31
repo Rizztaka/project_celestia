@@ -250,6 +250,11 @@ describe('Persistent Reference SSOT Verification', () => {
     expect(phase1?.sourceUrl).toBe('https://genshin.hoyoverse.com/en/news/detail/168308');
     expect(phase1?.verifiedAt).toBeDefined();
 
+    const phase2 = BANNER_PHASES.find((p) => p.id === 'banner_7_3_phase_2');
+    expect(phase2).toBeDefined();
+    expect(phase2?.featured4StarIds).toEqual(['Prune', 'Thoma', 'Noelle']);
+    expect(phase2?.sourceUrl).toBe('https://www.hoyolab.com/article/48001187');
+
     // Date aware resolution
     const activeDec = getActiveBannerPhase(new Date('2026-12-26'));
     expect(activeDec?.id).toBe('banner_7_3_phase_1');
@@ -277,6 +282,17 @@ describe('Persistent Reference SSOT Verification', () => {
     const activeDec = getActiveTheaterSeason(new Date('2026-12-15'));
     expect(activeDec.id).toBe('season-7-2-dec-pyro-hydro-geo');
     expect(activeDec.elements).toEqual(['Pyro', 'Hydro', 'Geo']);
+
+    // Boundary check on 2026-12-31 vs 2027-01-01: half-open transition to January 2027 season
+    const lastDayDec = getActiveTheaterSeason(new Date('2026-12-31'));
+    expect(lastDayDec.id).toBe('season-7-2-dec-pyro-hydro-geo');
+
+    const boundaryJan = getActiveTheaterSeason(new Date('2027-01-01'));
+    expect(boundaryJan.id).toBe('season-7-3-jan-electro-cryo-anemo');
+    expect(boundaryJan.elements).toEqual(['Electro', 'Cryo', 'Anemo']);
+
+    const lastDayJan = getActiveTheaterSeason(new Date('2027-01-31'));
+    expect(lastDayJan.id).toBe('season-7-3-jan-electro-cryo-anemo');
 
     // Fallback to active season if out of range
     const fallback = getActiveTheaterSeason(new Date('2030-01-01'));

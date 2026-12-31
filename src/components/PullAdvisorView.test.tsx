@@ -144,7 +144,7 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
       const expectedModel = formatReliabilityPresentation(expectedCollection.reliability);
 
       expectPressedButton(decoded, '7.3 P1: Anastasya & Danica', true);
-      expectPressedButton(decoded, '7.3 P2: Nicole & Varka (Provisional)', false);
+      expectPressedButton(decoded, '7.3 P2: Nicole & Varka', false);
       expect(decoded).toContain(expectedModel.badgeLabel);
       expect(decoded).toContain(expectedModel.actionabilityLabel);
       expect(decoded).toContain(`data-reliability-tone="${expectedModel.badgeTone}"`);
@@ -168,12 +168,15 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
       const html = renderToString(<PullAdvisorView ownedIds={[]} />);
       const decoded = decodeHtmlEntities(html);
 
-      expectPressedButton(decoded, '7.3 P2: Nicole & Varka (Provisional)', true);
+      expectPressedButton(decoded, '7.3 P2: Nicole & Varka', true);
       expectPressedButton(decoded, '7.3 P1: Anastasya & Danica', false);
       expect(decoded).toContain('Nicole');
       expect(decoded).toContain('Varka');
+      expect(decoded).toContain('Prune');
+      expect(decoded).toContain('Thoma');
+      expect(decoded).toContain('Noelle');
       expect(decoded).toContain('Evaluated UTC: 2027-01-10');
-      expect(decoded).toContain('Provisional');
+      expect(decoded).not.toContain('7.3 P2: Nicole & Varka (Provisional)');
 
       assertAccessibilityInvariants(html);
     });
@@ -185,7 +188,7 @@ describe('PullAdvisorView Component (M9 Phase 4 — Slice 3.1)', () => {
       const html = renderToString(<PullAdvisorView ownedIds={[]} />);
       const decoded = decodeHtmlEntities(html);
 
-      expectPressedButton(decoded, '7.3 P2: Nicole & Varka (Provisional)', true);
+      expectPressedButton(decoded, '7.3 P2: Nicole & Varka', true);
       expect(decoded).toContain('Not Live-Actionable');
       expect(decoded).toContain('Evaluated UTC: 2027-02-01');
 

@@ -39,18 +39,19 @@ export const BANNER_PHASES: BannerPhase[] = [
   {
     id: 'banner_7_3_phase_2',
     version: CURRENT_GAME_VERSION,
-    phaseName: '7.3 P2: Nicole & Varka (Provisional)',
+    phaseName: '7.3 P2: Nicole & Varka',
     startDate: '2027-01-05',
     endDate: '2027-01-26',
     characterBanners: [
       { characterId: 'Nicole', signatureWeaponKey: 'AngelosHeptades' },
       { characterId: 'Varka', signatureWeaponKey: 'GestOfTheMightyWolf' },
     ],
+    featured4StarIds: ['Prune', 'Thoma', 'Noelle'],
     weaponBanner: {
       featuredWeapons: ['AngelosHeptades', 'GestOfTheMightyWolf'],
     },
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167569',
-    verifiedAt: '2026-12-26',
+    sourceUrl: 'https://www.hoyolab.com/article/48001187',
+    verifiedAt: '2026-12-31',
   },
   {
     id: 'banner_7_2_phase_1',

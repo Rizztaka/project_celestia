@@ -360,6 +360,7 @@ describe('Data-Source Integrity Verification', () => {
         'banner_7_3_phase_2',
         'cycle-7-3',
         'season-7-2-dec-pyro-hydro-geo',
+        'season-7-3-jan-electro-cryo-anemo',
         'characters_v7_3_new',
         'weapons_v7_3_new',
         'artifacts_v7_3_new',

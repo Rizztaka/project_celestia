@@ -209,6 +209,54 @@ describe('ArtifactStopView Component (M9 Phase 4 — Slice 3.2)', () => {
     expect(html).toContain('Open 4-Char Team Optimizer');
   });
 
+  it('renders EncyclopediaSetCard icons with explicit dimensions, lazy loading, and async decoding', () => {
+    const sampleSet = {
+      id: '15049',
+      name: 'Epochal Advent',
+      minRarity: 4,
+      maxRarity: 5,
+      icon: 'https://enka.network/ui/UI_RelicIcon_15049_4.png',
+      effect2Pc: 'ATK +18%.',
+      effect4Pc: 'Sample 4pc bonus.',
+      isCombatSet: true,
+      pieces: {
+        flower: {
+          name: 'Blossom of Grace',
+          icon: 'https://enka.network/ui/UI_RelicIcon_15049_4.png',
+          description: 'Sample lore.',
+        },
+      },
+    };
+    const html = renderToString(
+      <EncyclopediaSetCard
+        set={sampleSet}
+        isExpanded={true}
+        recommenders={[
+          {
+            id: 'Anastasya',
+            name: 'Anastasya',
+            element: 'Cryo',
+            weapon: 'Bow',
+            rarity: 5,
+            icon: 'https://enka.network/ui/UI_AvatarIcon_Anastasya.png',
+            roles: ['On-Field DPS'],
+          } as never,
+        ]}
+        onToggleExpand={() => {}}
+        onSelectCharacter={() => {}}
+      />,
+    );
+
+    const imgTags = html.match(/<img\b[^>]*>/g) ?? [];
+    expect(imgTags).toHaveLength(3);
+    for (const tag of imgTags) {
+      expect(tag).toContain('loading="lazy"');
+      expect(tag).toContain('decoding="async"');
+      expect(tag).toMatch(/\bwidth="\d+"/);
+      expect(tag).toMatch(/\bheight="\d+"/);
+    }
+  });
+
   describe('M11.4 Render & Memoization Stability', () => {
     afterEach(() => {
       activeHookRunner = null;

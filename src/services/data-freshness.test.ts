@@ -264,6 +264,13 @@ describe('Data Freshness Service', () => {
 
       expect(getFreshnessInfo('season-7-2-dec-pyro-hydro-geo', new Date('2026-12-31T23:00:00Z')).isExpired).toBe(false);
       expect(getFreshnessInfo('season-7-2-dec-pyro-hydro-geo', new Date('2027-01-01T00:00:00Z')).isExpired).toBe(true);
+
+      expect(getFreshnessInfo('season-7-3-jan-electro-cryo-anemo', new Date('2027-01-01T00:00:00Z')).isExpired).toBe(false);
+      expect(getFreshnessInfo('season-7-3-jan-electro-cryo-anemo', new Date('2027-01-01T00:00:00Z')).status).toBe('provisional');
+      expect(getFreshnessInfo('season-7-3-jan-electro-cryo-anemo', new Date('2027-01-31T23:00:00Z')).isExpired).toBe(false);
+      expect(getFreshnessInfo('season-7-3-jan-electro-cryo-anemo', new Date('2027-02-01T00:00:00Z')).isExpired).toBe(true);
+
+      expect(getFreshnessInfo('banner_7_3_phase_2', new Date('2026-12-31T12:00:00Z')).status).toBe('verified');
     });
 
     it('keeps unregistered custom sandbox IDs unregistered rather than fabricating provisional status', () => {

@@ -24,13 +24,13 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
   banner_7_3_phase_2: {
     datasetId: 'banner_7_3_phase_2',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-12-26',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/167569',
-    verificationMethod: 'theorycraft_consensus',
-    verifiedFields: ['characterBanners', 'weaponBanner', 'startDate', 'endDate'],
+    verifiedAt: '2026-12-31',
+    sourceUrl: 'https://www.hoyolab.com/article/48001187',
+    verificationMethod: 'official_notice',
+    verifiedFields: ['characterBanners', 'featured4StarIds', 'weaponBanner', 'startDate', 'endDate'],
     evidence:
-      'Provisional v7.3 P2: Nicole & Varka reruns post-#167569; Phase II notice & 4★ roster pending.',
-    status: 'provisional',
+      'Version 7.3 Phase II Event Wishes Notice (HoYoLAB Official #48001187, 2026-12-31): Nicole & Varka; 4★ Prune, Thoma, Noelle; Angelos\' Heptades & Gest of the Mighty Wolf (4★ weapons: The Alley Flash, Wine and Song, Alley Hunter, Favonius Greatsword, Dragon\'s Bane).',
+    status: 'verified',
   },
   banner_7_2_phase_1: {
     datasetId: 'banner_7_2_phase_1',
@@ -307,8 +307,19 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
     verificationMethod: 'official_notice',
     verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'bosses', 'dates'],
     evidence:
-      'Active Imaginarium Theater December 2026 schedule (2026-12-01 to 2027-01-01, half-open; remains live through Dec 31 across v7.3 launch): Pyro/Hydro/Geo restrictions. Jan 1 reset cast confirmed (#168359), bosses pending live check.',
+      'Active Imaginarium Theater December 2026 schedule (2026-12-01 to 2027-01-01, half-open; remains live through Dec 31 across v7.3 launch): Pyro/Hydro/Geo restrictions. Jan 1 reset registered as season-7-3-jan-electro-cryo-anemo (provisional bosses).',
     status: 'verified',
+  },
+  'season-7-3-jan-electro-cryo-anemo': {
+    datasetId: 'season-7-3-jan-electro-cryo-anemo',
+    version: CURRENT_GAME_VERSION,
+    verifiedAt: '2026-12-31',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
+    verificationMethod: 'theorycraft_consensus',
+    verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'dates'],
+    evidence:
+      'Elements, 6 Opening Cast, 4 Special Guests & dates verified via #168359 (half-open 2027-01-01 to 2027-02-01); Act 3/6/8/10 bosses (Jadeplume/Chimeric Winged Lion/Wavebinder/PMA) from pre-reset preview pending live 2027-01-01 check.',
+    status: 'provisional',
   },
   'season-7-snezhnaya-cryo-hydro-electro': {
     datasetId: 'season-7-snezhnaya-cryo-hydro-electro',

@@ -537,6 +537,7 @@ const activeCoreIds = [
   'team_archetypes_v7_2',
   'cycle-7-3',
   'season-7-2-dec-pyro-hydro-geo',
+  'season-7-3-jan-electro-cryo-anemo',
 ];
 for (const activeId of activeCoreIds) {
   const entry = provMap.get(activeId);

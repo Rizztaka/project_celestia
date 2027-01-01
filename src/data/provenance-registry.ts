@@ -307,19 +307,19 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
     verificationMethod: 'official_notice',
     verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'bosses', 'dates'],
     evidence:
-      'Active Imaginarium Theater December 2026 schedule (2026-12-01 to 2027-01-01, half-open; remains live through Dec 31 across v7.3 launch): Pyro/Hydro/Geo restrictions. Jan 1 reset registered as season-7-3-jan-electro-cryo-anemo (provisional bosses).',
+      'Active Imaginarium Theater December 2026 schedule (2026-12-01 to 2027-01-01, half-open; remains live through Dec 31 across v7.3 launch): Pyro/Hydro/Geo restrictions. Jan 1 reset registered as season-7-3-jan-electro-cryo-anemo (verified 2027-01-01).',
     status: 'verified',
   },
   'season-7-3-jan-electro-cryo-anemo': {
     datasetId: 'season-7-3-jan-electro-cryo-anemo',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-12-31',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
+    verifiedAt: '2027-01-01',
+    sourceUrl: 'https://genshin-impact.fandom.com/wiki/Imaginarium_Theater/Seasons/2027-01-01',
     verificationMethod: 'theorycraft_consensus',
-    verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'dates'],
+    verifiedFields: ['elements', 'openingCastIds', 'specialGuestIds', 'bosses', 'dates'],
     evidence:
-      'Elements, 6 Opening Cast, 4 Special Guests & dates verified via #168359 (half-open 2027-01-01 to 2027-02-01); Act 3/6/8/10 bosses (Jadeplume/Chimeric Winged Lion/Wavebinder/PMA) from pre-reset preview pending live 2027-01-01 check.',
-    status: 'provisional',
+      'Live-verified 2027-01-01 (Season 31, half-open [2027-01-01, 2027-02-01)): elements, 6 Opening Cast, 4 Special Guests & dates via HoYoverse #168359 / HoYoLAB Official #47807626; Act 3/6/8/10 bosses (Jadeplume Terrorshroom Lv.90, Chimeric Winged Lion Lv.92, Wavebinder Lv.95, Perpetual Mechanical Array Lv.100) confirmed live across Genshin Impact Wiki (rev 2027-01-01T02:41:59Z), allthings.how, insider-gaming.com, bittopup.com & genshin-build.com; Brilliant Blessings pairings (Superconduct/Stormgale/Frostsquall, incl. Stellar reactions) cross-checked across Wiki, allthings.how & HoYoLAB #48016946 (multipliers omitted until Wiki Events reconciles Stellar wording).',
+    status: 'verified',
   },
   'season-7-snezhnaya-cryo-hydro-electro': {
     datasetId: 'season-7-snezhnaya-cryo-hydro-electro',
@@ -412,13 +412,13 @@ export const DATA_PROVENANCE_REGISTRY: Record<string, DataProvenance> = {
   enka_id_map_v7_3: {
     datasetId: 'enka_id_map_v7_3',
     version: CURRENT_GAME_VERSION,
-    verifiedAt: '2026-12-26',
-    sourceUrl: 'https://github.com/theBowja/genshin-db',
+    verifiedAt: '2027-01-01',
+    sourceUrl: 'https://github.com/EnkaNetwork/API-docs/blob/master/store/gi/avatars.json',
     verificationMethod: 'theorycraft_consensus',
     verifiedFields: ['ENKA_ID_MAP', 'avatarIds'],
     evidence:
-      'Provisional v7.3 IDs 10000147 (Danica) & 10000149 (Anastasya) via genshin-db & yatta.moe; Enka repo pending.',
-    status: 'provisional',
+      'Confirmed in EnkaNetwork/API-docs store/gi/avatars.json (commit 6e70e46, 2026-12-16, "GI 7.3"): 10000147 (Danica, Electric/Claymore, SkillOrder [11471,11472,11475]) & 10000149 (Anastasya, Ice/Bow, SkillOrder [11491,11492,11495]). Legacy store/characters.json frozen at v6.2 (a620e45).',
+    status: 'verified',
   },
   characters_v7_2_batch7: {
     datasetId: 'characters_v7_2_batch7',

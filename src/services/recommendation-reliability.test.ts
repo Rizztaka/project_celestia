@@ -442,10 +442,10 @@ describe('Central Recommendation Reliability Evaluator (M9 Phase 2)', () => {
         schedule: { type: 'theater', entityId: 'season-7-3-jan-electro-cryo-anemo' },
         evaluatedAt: '2027-01-01',
       });
-      expect(janActiveEval.verification).toBe('provisional');
-      expect(janActiveEval.status).toBe('qualified');
+      expect(janActiveEval.verification).toBe('verified');
+      expect(janActiveEval.status).toBe('reliable');
       expect(janActiveEval.temporalState).toBe('active');
-      expect(janActiveEval.isActionable).toBe(false);
+      expect(janActiveEval.isActionable).toBe(true);
     });
 
     it('returns unsupported for unknown schedule IDs without substituting an active schedule', () => {

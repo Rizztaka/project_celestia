@@ -210,13 +210,14 @@ export const THEATER_SEASONS: TheaterSeasonConfig[] = [
   },
   {
     id: 'season-7-3-jan-electro-cryo-anemo',
-    name: 'Version 7.3 · January 2027 (Electro / Cryo / Anemo · Provisional Bosses)',
+    name: 'Version 7.3 · January 2027 (Electro / Cryo / Anemo)',
     version: CURRENT_GAME_VERSION,
     effectiveStartDate: '2027-01-01',
     effectiveEndDate: '2027-02-01',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/168359',
-    verifiedAt: '2026-12-31',
-    blessingSummary: 'Electro, Cryo, and Anemo rotation (exact Brilliant Blessing details pending live 2027-01-01 reset confirmation).',
+    sourceUrl: 'https://genshin-impact.fandom.com/wiki/Imaginarium_Theater/Seasons/2027-01-01',
+    verifiedAt: '2027-01-01',
+    blessingSummary:
+      'Brilliant Blessings: Superconduct (incl. Stellar-Conduct; lowers enemy Cryo, Electro & Physical RES), Stormgale (Electro Swirl / Stellar Swirl; boosts Swirl DMG & restores party Energy), and Frostsquall (Cryo Swirl / Stellar Swirl; boosts Swirl DMG & CRIT DMG).',
     elements: ['Electro', 'Cryo', 'Anemo'],
     openingCastIds: [
       'YaeMiko',

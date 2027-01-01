@@ -57,6 +57,26 @@ const PARTIAL_STELLAR_MECHANIC_NOTES: Record<string, string> = {
     'Traveler (Cryo): Stellar-Conduct / Stellar Swirl reaction formulas, Foreign Permafrost 140% ATK proc, C1 energy, C2 Stellar +120 EM upgrade, C4 duration, and C6 party Stellar DMG are unmodeled (A1 flat Cryo bonus, A4 EM, C2 base +60 EM modeled).',
   Nefer:
     'Nefer: Shades Phantasm Performance 1/2/3-Hit Lunar-Bloom DMG (skill.param9-param11), C1/C6 Lunar-Bloom conversions, and Veil of Falsehood Burst scaling are unmodeled (direct ATK+EM Phantasm Performance 1/2-Hit modeled).',
+  Skirk:
+    "Skirk: Death's Crossing A4 independent NA/Burst multiplier (1.1x–1.7x) and Serpent's Subtlety Burst bonus scaling are unmodeled (0-Energy burst immunity, direct Cryo hits & C2/C4 ATK% modeled).",
+  Nicole:
+    "Nicole: Burst Arcane Projection (scales off corresponding teammate ATK) and Hexerei instant-upgrade clauses are unmodeled (Grace of Kenosis ATK, A1/A4 +300 flat ATK, direct Pyro hits modeled).",
+  Varka:
+    "Varka: Dual-element infusion conversion, A1 1.4x/2.2x independent skill multiplier, and A4 Swirl stacks are unmodeled (A1 ATK→Anemo DMG% and base Anemo hits modeled).",
+  Sandrone:
+    'Sandrone: Stellar-Conduct / Stellar Swirl beam/ray replacements, Decoding Power overdrive, and A1 Refined Tactics burst bonus are unmodeled (A4 ATK→EM & direct Cryo hits modeled).',
+  Durin:
+    'Durin: Denial of Darkness form (+40% Vape/Melt), Hexerei bonus, and A4 stack scaling are unmodeled (White Flame A1 -20% Pyro shred & Skill Energy regen modeled).',
+  Aino:
+    'Aino: Ascendant Gleam faster Burst Water Ball cadence is unmodeled (A4 EM Burst flat DMG, C1 +80 EM & direct Hydro hits modeled).',
+  Shenhe:
+    'Shenhe: Icy Quill 5/7 trigger quota cap is approximated across full rotation Cryo hits (82.18% ATK flat Cryo DMG, Q shred, A1/A4/C2 modeled).',
+  Xianyun:
+    'Xianyun: A1 Plunge CRIT Rate (4%–10%) and 8-hit Starwicker quota cap are unmodeled/approximated (A4 200% ATK flat Plunge DMG cap 9,000 modeled).',
+  Eula:
+    'Eula: C1 +30% Physical DMG bonus and Grimheart DEF% stacks are unmodeled (Hold E -25% Cryo/Phys shred & Lightfall Sword Physical hits modeled).',
+  Venti:
+    'Venti: Stormeye elemental absorption DoT ticks and C2 airborne extra -12% shred are unmodeled (A4 +15 flat Energy PECH refund & C2 base -12% shred modeled).',
 };
 
 const PARTIAL_WEAPON_MECHANIC_NOTES: Record<string, string> = {

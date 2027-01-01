@@ -27,6 +27,15 @@ import { normalizeCharacterLocation } from './artifact-inventory';
 
 const ALL_SLOTS: readonly ArtifactSlot[] = ['flower', 'plume', 'sands', 'goblet', 'circlet'];
 
+/**
+ * Characters whose Elemental Bursts consume special resources instead of Elemental Energy
+ * (Fighting Spirit / Serpent's Subtlety). Prevents `?? 60` fallback from injecting bogus ER needs.
+ */
+export const ZERO_ENERGY_SPECIAL_BURST_IDS: ReadonlySet<string> = new Set([
+  'Mavuika',
+  'Skirk',
+]);
+
 const ELEMENT_DMG_KEY_BY_ELEMENT: Record<Element, StatKey> = {
   Pyro: 'pyro_dmg_',
   Hydro: 'hydro_dmg_',
@@ -383,7 +392,7 @@ export function resolveCharacterBuild(
     ascension: charStats.ascension,
     constellation,
     talents,
-    burstEnergyCost: char.burstEnergyCost ?? 60,
+    burstEnergyCost: ZERO_ENERGY_SPECIAL_BURST_IDS.has(char.id) ? 0 : (char.burstEnergyCost ?? 60),
     weapon: selectedWeapon,
     weaponRarity,
     artifacts,

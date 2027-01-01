@@ -5,6 +5,8 @@ import { resolveTeamBuilds } from './character-build-resolver';
 import { evaluateTeamCombat } from './team-combat-evaluator';
 import { computeTeamStatTargets } from './team-stat-targets';
 import { optimizeTeamArtifacts } from './joint-artifact-optimizer';
+import { coOptimizeWeaponsForMember } from './weapon-co-optimizer';
+import { exportTeamToGCSimConfig } from '../services/gcsim-adapter';
 
 function p5(
   id: string,
@@ -636,5 +638,119 @@ describe('M13.10 Golden Real-World Team Scenarios (14 Controlled Benchmarks)', (
     });
     expect(v73Opt.reliability.status).toBe('qualified');
     expect(v73Opt.reliability.isActionable).toBe(false);
+  });
+
+  it('18. Phase 11 Wave 3 Parity: Shenhe Icy Quills, Escoffier 55% Shred, Skirk 0-Energy, Venti A4, Favonius CR What-If & gcsim', async () => {
+    // 18a. Skirk Freeze (Skirk + Escoffier + Shenhe + Furina): pure Hydro/Cryo activates Escoffier 55% shred,
+    // Shenhe Icy Quills target ONLY Cryo members (Skirk, Escoffier, Shenhe — NOT Furina!),
+    // and Skirk stays strict 0-Energy immune to Shimenawa drain.
+    const freezeInv = indexArtifactInventory([
+      ...gearCharacter('Skirk', "Shimenawa's Reminiscence", 'atk_', 'cryo_dmg_', 'critDMG_'),
+      ...gearCharacter('Shenhe', 'Noblesse Oblige', 'atk_', 'atk_', 'atk_'),
+      ...gearCharacter('Escoffier', 'Golden Troupe', 'atk_', 'cryo_dmg_', 'critRate_'),
+      ...gearCharacter('Furina', 'Golden Troupe', 'hp_', 'hp_', 'critRate_'),
+    ]);
+    const freezeTeam = resolveTeamBuilds(
+      [
+        { characterId: 'Skirk', talentsOverride: { auto: 6, skill: 10, burst: 10 } },
+        { characterId: 'Shenhe', talentsOverride: { auto: 1, skill: 10, burst: 10 } },
+        { characterId: 'Escoffier', talentsOverride: { auto: 1, skill: 10, burst: 10 } },
+        { characterId: 'Furina', talentsOverride: { auto: 1, skill: 10, burst: 10 } },
+      ],
+      { inventory: freezeInv },
+    );
+    const freezeEval = await evaluateTeamCombat(freezeTeam, DEFAULT_COMBAT_SCENARIO);
+
+    // Skirk 0-Energy Shimenawa immunity
+    expect(freezeEval.energy.byCharacter.Skirk.burstCost).toBe(0);
+    expect(freezeEval.energy.byCharacter.Skirk.isSufficient).toBe(true);
+    expect(freezeEval.energy.byCharacter.Skirk.requiredErPct).toBe(100);
+    expect(freezeEval.energy.byCharacter.Skirk.burstUptimeFactor).toBe(1);
+
+    // Shenhe Icy Quill recipient scoping + element-filter non-leakage on Furina
+    const quillBuff = freezeEval.buffUptimes.find((b) => b.effectId === 'char_shenhe_e_quill');
+    expect(quillBuff).toBeDefined();
+    expect(quillBuff!.recipients).toContain('Skirk');
+    expect(quillBuff!.recipients).toContain('Escoffier');
+    expect(quillBuff!.recipients).not.toContain('Furina');
+
+    // Escoffier A4 55% Hydro/Cryo shred in pure Hydro/Cryo team
+    expect(freezeEval.buffUptimes.some((b) => b.effectId === 'char_escoffier_a4_shred_full' && b.magnitude === 55)).toBe(true);
+    expect(freezeEval.buffUptimes.some((b) => b.effectId === 'char_escoffier_a4_shred_base')).toBe(false);
+
+    // Mixed team downgrades Escoffier shred from 55% -> 10% base
+    const mixedEval = await evaluateTeamCombat(
+      resolveTeamBuilds(
+        [
+          { characterId: 'Skirk' },
+          { characterId: 'Shenhe' },
+          { characterId: 'Escoffier' },
+          { characterId: 'Bennett' },
+        ],
+        { inventory: freezeInv },
+      ),
+      DEFAULT_COMBAT_SCENARIO,
+    );
+    expect(mixedEval.buffUptimes.some((b) => b.effectId === 'char_escoffier_a4_shred_full')).toBe(false);
+    expect(mixedEval.buffUptimes.some((b) => b.effectId === 'char_escoffier_a4_shred_base' && b.magnitude === 10)).toBe(true);
+
+    // 18b. Venti A4 +15 flat Energy refund + Wave 3 Jan 2027 IT / P2 headliners (Nicole, Varka, Sandrone, Durin, Aino)
+    const wave3Team = resolveTeamBuilds(
+      [
+        { characterId: 'Varka', talentsOverride: { auto: 6, skill: 10, burst: 10 } },
+        { characterId: 'Nicole', talentsOverride: { auto: 6, skill: 10, burst: 10 } },
+        { characterId: 'Venti', ascensionOverride: 4, talentsOverride: { auto: 6, skill: 10, burst: 10 } },
+        { characterId: 'Durin', talentsOverride: { auto: 6, skill: 10, burst: 10 } },
+      ],
+      { inventory: indexArtifactInventory([]) },
+    );
+    const wave3Eval = await evaluateTeamCombat(wave3Team, DEFAULT_COMBAT_SCENARIO);
+    expect(wave3Eval.byCharacter.Varka.confidence).toBe('verified_formula');
+    expect(wave3Eval.byCharacter.Nicole.confidence).toBe('verified_formula');
+    expect(wave3Eval.byCharacter.Durin.confidence).toBe('verified_formula');
+    expect(wave3Eval.energy.byCharacter.Venti.flatEnergyRefund).toBe(15);
+    expect(wave3Eval.energy.byCharacter.Nicole.flatEnergyRefund).toBe(15); // Pyro infused
+    expect(wave3Eval.energy.byCharacter.Durin.flatEnergyRefund).toBe(48); // 33 Skill + 15 Venti A4 Pyro
+    expect(wave3Eval.energy.byCharacter.Varka.flatEnergyRefund).toBe(0); // Anemo doesn't get PECH refund
+
+    // gcsim export maps all 4 Wave 3 characters with 0 unmappable
+    const gcsimWave3 = exportTeamToGCSimConfig(wave3Team, DEFAULT_COMBAT_SCENARIO);
+    expect(gcsimWave3.mappedCharacterCount).toBe(4);
+    expect(gcsimWave3.unmappableEntities).toHaveLength(0);
+
+    // 18c. Favonius low-CR vs high-CR Weapon What-If teammate ER relief
+    const lowCrInv = indexArtifactInventory([
+      p5('b_hp_c', 'circlet', 'Noblesse Oblige', 'hp_', 'Bennett'),
+    ]);
+    const highCrInv = indexArtifactInventory([
+      p5('b_cr_c', 'circlet', 'Noblesse Oblige', 'critRate_', 'Bennett', [
+        { key: 'atk_', value: 10.5 },
+        { key: 'critDMG_', value: 14.0 },
+        { key: 'enerRech_', value: 11.0 },
+        { key: 'hp_', value: 10.5 },
+      ]),
+    ]);
+    const favReqBase = {
+      team: [
+        { characterId: 'Xiangling' },
+        { characterId: 'Xingqiu' },
+        { characterId: 'Bennett', weaponOverride: { key: 'DullBlade', name: 'Dull Blade', level: 90, refinement: 1 } },
+        { characterId: 'KaedeharaKazuha' },
+      ],
+      targetCharacterId: 'Bennett',
+      ownedWeapons: [{ id: 'w_fav', key: 'FavoniusSword', name: 'Favonius Sword', rarity: 4, level: 90, refinement: 5 }],
+      includeWhatIfWeapons: false,
+      maxCandidates: 4,
+    };
+    const lowCrWhatIf = await coOptimizeWeaponsForMember({ ...favReqBase, rawArtifacts: lowCrInv.pieces });
+    const highCrWhatIf = await coOptimizeWeaponsForMember({ ...favReqBase, rawArtifacts: highCrInv.pieces });
+    const lowFav = lowCrWhatIf.candidates.find((c) => c.weaponKey === 'FavoniusSword');
+    const highFav = highCrWhatIf.candidates.find((c) => c.weaponKey === 'FavoniusSword');
+    expect(lowFav).toBeDefined();
+    expect(highFav).toBeDefined();
+    const lowXlRelief = lowFav!.teammateErReliefSummary.find((r) => r.characterId === 'Xiangling')!.deltaPct;
+    const highXlRelief = highFav!.teammateErReliefSummary.find((r) => r.characterId === 'Xiangling')!.deltaPct;
+    // High-CR Favonius gives strictly larger (more negative) ER requirement reduction to Xiangling
+    expect(highXlRelief).toBeLessThan(lowXlRelief);
   });
 });

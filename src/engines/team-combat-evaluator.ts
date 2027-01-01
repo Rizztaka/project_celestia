@@ -143,6 +143,10 @@ const FLAT_DMG_ATTACK_TYPE_SCOPES: Record<string, readonly ActionHitSpec['attack
   char_arlecchino_masque_avg: ['normal'],
   char_clorinde_a1_flat: ['normal', 'burst'],
   char_traveler_cryo_a1_flat: ['normal', 'charged', 'plunge'],
+  char_aino_a4_burst: ['burst'],
+  char_cyno_a4_na: ['normal'],
+  char_xianyun_a4_plunge: ['plunge'],
+  char_zhongli_a4_burst: ['burst'],
   set_echoes_4pc_na: ['normal'],
   wep_light_foliar_flat: ['normal', 'skill'],
 };
@@ -211,6 +215,11 @@ const NON_SNAPSHOTTING_EFFECT_IDS = new Set<string>([
   'char_navia_a1_dmg',
   'char_wriothesley_a4_atk',
   'char_varesa_a4_atk',
+  'char_skirk_c2_atk',
+  'char_shenhe_e_quill',
+  'char_emilie_a4_dmg',
+  'char_escoffier_c1_cryo_cd',
+  'char_xianyun_a4_plunge',
   'set_golden_troupe_4pc_skill',
   'set_blizzard_4pc_cr',
   'set_long_nights_oath_4pc',
@@ -366,6 +375,9 @@ function applyEffectsToMember(
         break;
       }
       case 'flatDamageAdd': {
+        if (!matchesElementFilter(eff, member.element)) {
+          break;
+        }
         const types = FLAT_DMG_ATTACK_TYPE_SCOPES[eff.id];
         if (types && types.length > 0) {
           for (const t of types) {

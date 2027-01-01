@@ -111,9 +111,9 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
     expect(nefer.every((h) => h.attackType === 'charged' && h.element === 'Dendro' && h.confidence === 'community_reference')).toBe(true);
   });
 
-  it('verifies all 35 characters / 99 CURATED_CHARACTER_HITS paramKey labels, scaling stats, and Lv.10 ranges', async () => {
+  it('verifies all 60 characters / 205 CURATED_CHARACTER_HITS paramKey labels, scaling stats, and Lv.10 ranges', async () => {
     const nonDamageLabelRe =
-      /\b(CD|Cooldown|Duration|Energy Cost|Max Stacks|Charges|Stamina Cost|Interval|Trigger Interval|Shield Absorption|Regeneration|Healing|HP Consumption|Bonus Duration|Resonance|Points|Limit)\b/i;
+      /\b(CD|Cooldown|Duration|Energy Cost|Max Stacks|Charges|Stamina Cost|Interval|Trigger Interval|Shield Absorption|Regeneration|Healing|HP Consumption|Bonus Duration|Resonance(?!\s*DMG)|Points|Limit)\b/i;
 
     const assertScalingStatMatchesLabel = (
       tag: string,
@@ -125,25 +125,35 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
       const mentionsHp = /Max HP/i.test(rhs);
       const mentionsDef = /\bDEF\b/i.test(rhs);
       const mentionsEm = /Elemental Mastery/i.test(rhs);
-      const isDualAtkEm = rhs.includes('+') && /ATK/i.test(rhs);
+      const isDualAtkEm = rhs.includes('+') && /ATK/i.test(rhs) && /Elemental Mastery/i.test(rhs);
+      const isDualAtkDef = rhs.includes('+') && /ATK/i.test(rhs) && /\bDEF\b/i.test(rhs);
 
       if (scalingStat === 'hp') expect(mentionsHp, `${tag} expected Max HP in "${label}"`).toBe(true);
       if (scalingStat === 'def') expect(mentionsDef, `${tag} expected DEF in "${label}"`).toBe(true);
       if (scalingStat === 'eleMas') expect(mentionsEm, `${tag} expected EM in "${label}"`).toBe(true);
-      if (scalingStat === 'atk' && !isDualAtkEm) {
+      if (scalingStat === 'atk' && !isDualAtkEm && !isDualAtkDef) {
         expect(mentionsHp || mentionsDef || mentionsEm, `${tag} expected ATK-scaling label, got "${label}"`).toBe(false);
       }
-      if (!isDualAtkEm) return;
-
-      const atkParam = rhs.match(/\{(param\d+)[^}]*\}\s*ATK/i)?.[1];
-      const emParam = rhs.match(/\{(param\d+)[^}]*\}\s*Elemental Mastery/i)?.[1];
-      if (scalingStat === 'atk' && atkParam) expect(paramKey).toBe(atkParam);
-      if (scalingStat === 'eleMas' && emParam) expect(paramKey).toBe(emParam);
+      if (isDualAtkEm) {
+        const atkParam = rhs.match(/\{(param\d+)[^}]*\}\s*ATK/i)?.[1];
+        const emParam = rhs.match(/\{(param\d+)[^}]*\}\s*Elemental Mastery/i)?.[1];
+        if (scalingStat === 'atk' && atkParam) expect(paramKey).toBe(atkParam);
+        if (scalingStat === 'eleMas' && emParam) expect(paramKey).toBe(emParam);
+      }
+      if (isDualAtkDef) {
+        const atkParam = rhs.match(/\{(param\d+)[^}]*\}\s*ATK/i)?.[1];
+        const defParam = rhs.match(/\{(param\d+)[^}]*\}\s*DEF/i)?.[1];
+        if (scalingStat === 'atk' && atkParam) expect(paramKey).toBe(atkParam);
+        if (scalingStat === 'def' && defParam) expect(paramKey).toBe(defParam);
+      }
     };
 
     const assertNormalSlotAttackType = (tag: string, attackType: string, lhs: string) => {
       if (attackType === 'charged') {
-        expect(/Charged|Prop Arrow|Frostflake|Pyrotechnic|Kesagiri/i.test(lhs), `${tag} charged label mismatch "${lhs}"`).toBe(true);
+        expect(
+          /Charged|Prop Arrow|Frostflake|Pyrotechnic|Kesagiri|Wreath Arrow|Clusterbloom/i.test(lhs),
+          `${tag} charged label mismatch "${lhs}"`,
+        ).toBe(true);
       } else if (attackType === 'plunge') {
         expect(/Plunge/i.test(lhs), `${tag} plunge label mismatch "${lhs}"`).toBe(true);
       } else if (attackType === 'normal') {
@@ -152,7 +162,7 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
     };
 
     const charEntries = Object.entries(CURATED_CHARACTER_HITS);
-    expect(charEntries).toHaveLength(35);
+    expect(charEntries).toHaveLength(60);
 
     let totalHits = 0;
     for (const [charId, defs] of charEntries) {
@@ -188,6 +198,6 @@ describe('M13.3 Talent Action Mapping & Lazy Talent Loader', () => {
         expect(lv10, `${tag} Lv.10 ${lv10} out of sane multiplier range`).toBeLessThanOrEqual(15);
       }
     }
-    expect(totalHits).toBe(99);
+    expect(totalHits).toBe(205);
   });
 });

@@ -17,6 +17,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
 
     const modal = page.getByRole('dialog', { name: /Nefer Details/i }).first();
     await expect(modal).toBeVisible();
+    await modal.getByRole('tab', { name: /Build & Guide/i }).click();
 
     // 2. Verify healthy badge and initially collapsed details panel (no banner when healthy)
     const badgeTrigger = modal.getByRole('button', { name: /Toggle reliability details\./i });
@@ -68,6 +69,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
 
     await neferCard.click();
     await expect(modal).toBeVisible();
+    await modal.getByRole('tab', { name: /Build & Guide/i }).click();
     const reopenedBadge = modal.getByRole('button', { name: /Toggle reliability details\./i });
     const reopenedPanelId = await reopenedBadge.getAttribute('aria-controls');
     expect(reopenedPanelId).toBeTruthy();
@@ -85,6 +87,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
 
     const travelerModal = page.getByRole('dialog', { name: /Traveler.*Details/i }).first();
     await expect(travelerModal).toBeVisible();
+    await travelerModal.getByRole('tab', { name: /Build & Guide/i }).click();
 
     const travelerBadge = travelerModal.getByRole('button', {
       name: /Toggle reliability details\./i,
@@ -121,6 +124,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
 
     const modal = page.getByRole('dialog', { name: /Nefer Details/i }).first();
     await expect(modal).toBeVisible();
+    await modal.getByRole('tab', { name: /Build & Guide/i }).click();
 
     const badgeTrigger = modal.getByRole('button', { name: /Toggle reliability details\./i });
     await expect(badgeTrigger).toContainText('Qualified · Stale Dependency');
@@ -185,6 +189,7 @@ test.describe('Journey 16: CharacterDetailModal Reliability Disclosure', () => {
 
     const modal = page.getByRole('dialog', { name: /Nefer Details/i }).first();
     await expect(modal).toBeVisible();
+    await modal.getByRole('tab', { name: /Build & Guide/i }).click();
 
     const badgeTrigger = modal.getByRole('button', { name: /Toggle reliability details\./i });
     await badgeTrigger.scrollIntoViewIfNeeded();

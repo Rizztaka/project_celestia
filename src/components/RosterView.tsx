@@ -18,6 +18,12 @@ import {
 import { LazyCharacterDetailModal, preloadCharacterDetailModal } from './LazyCharacterDetailModal';
 import { FeatureErrorBoundary } from './FeatureErrorBoundary';
 import { CharacterCard } from './CharacterCard';
+import {
+  summarizeEquippedArtifacts,
+  type EquippedArtifactSetSummary,
+} from './artifact-stat-format';
+import { indexArtifactInventory } from '../engines/artifact-inventory';
+import { getSavedArtifacts, getStorageRevision } from '../services/storage';
 import { useModalAccessibility } from '../hooks/useModalAccessibility';
 
 const LazyGoodImportExportModal = React.lazy(() =>
@@ -71,6 +77,7 @@ const TRAVELER_ELEMENTS: Element[] = [
   'Dendro',
   'Hydro',
   'Pyro',
+  'Cryo',
 ];
 
 const ELEMENTS: ('All' | Element)[] = [
@@ -230,6 +237,7 @@ const CHARACTER_NATION_MAP: Record<string, NationRegion[]> = {
   TravelerDendro: ['Sumeru'],
   TravelerHydro: ['Fontaine'],
   TravelerPyro: ['Natlan'],
+  TravelerCryo: ['Snezhnaya'],
 };
 
 // Precomputed O(1) lookup table for snappy filtering on mobile devices
@@ -263,6 +271,8 @@ function getCharacterNations(char: Character): NationRegion[] {
         return ['Fontaine'];
       case 'Pyro':
         return ['Natlan'];
+      case 'Cryo':
+        return ['Snezhnaya'];
       default:
         return [];
     }
@@ -364,7 +374,7 @@ interface RosterViewProps {
   ) => void;
   weapons?: OwnedWeapon[];
   onUpdateWeapons?: (weapons: OwnedWeapon[]) => void;
-  onOpenArmory?: () => void;
+  storageRevision?: number;
   isDemoMode?: boolean;
   onToggleDemoMode?: (enabled: boolean) => void;
   onResetAccount?: () => void;
@@ -382,7 +392,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onImportProfiles,
   weapons,
   onUpdateWeapons,
-  onOpenArmory,
+  storageRevision = 0,
   isDemoMode = false,
   onToggleDemoMode,
   onResetAccount,
@@ -402,6 +412,36 @@ export const RosterView: React.FC<RosterViewProps> = ({
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState<boolean>(false);
   const [confirmSelectAllOpen, setConfirmSelectAllOpen] = useState<boolean>(false);
   const [previousRosterUndo, setPreviousRosterUndo] = useState<string[] | null>(null);
+  const [externalArtifactRev, setExternalArtifactRev] = useState<number>(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const bump = () => setExternalArtifactRev((v) => v + 1);
+    window.addEventListener('storage', bump);
+    window.addEventListener('focus', bump);
+    return () => {
+      window.removeEventListener('storage', bump);
+      window.removeEventListener('focus', bump);
+    };
+  }, []);
+
+  const currentStorageRev = getStorageRevision();
+  const artifactData = useMemo(() => {
+    // Re-index artifacts once whenever storage revision, demo namespace, or window focus/storage fires
+    void storageRevision;
+    void externalArtifactRev;
+    void currentStorageRev;
+    void isDemoMode;
+    const indexed = indexArtifactInventory(getSavedArtifacts());
+    const summaries: Record<string, EquippedArtifactSetSummary> = {};
+    for (const [charId, slots] of Object.entries(indexed.equippedByCharacter)) {
+      summaries[charId] = summarizeEquippedArtifacts(slots);
+    }
+    return {
+      equippedByCharacter: indexed.equippedByCharacter,
+      summaries,
+    };
+  }, [storageRevision, externalArtifactRev, currentStorageRev, isDemoMode]);
 
   const ownedSet = useMemo(() => new Set(ownedIds), [ownedIds]);
 
@@ -521,23 +561,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
             </span>
           </div>
           <p className="text-sm text-zinc-300 mt-1">
-            Toggle owned characters, adjust constellations (C0–C6), or import and back up your account.
+            Toggle owned characters, review equipped loadouts, adjust constellations (C0–C6), or import and back up your account.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {onOpenArmory && (
-            <button
-              type="button"
-              onClick={onOpenArmory}
-              className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#1a1e2e] text-zinc-100 text-xs font-semibold hover:bg-[#252b42] border border-[#323954] flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
-              title="Open Armory & Weapon Manager"
-            >
-              <Swords className="w-3.5 h-3.5 text-[#d4af37]" aria-hidden="true" />
-              <span>Armory ({weapons?.length || 0})</span>
-            </button>
-          )}
-
           {/* GOOD Format Import/Export Trigger */}
           <button
             type="button"
@@ -944,6 +972,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
             const isOwned = ownedSet.has(char.id);
             const profile = profiles[char.id];
             const constellation = profile?.constellation ?? 0;
+            const artSummary = artifactData.summaries[char.id];
 
             return (
               <CharacterCard
@@ -952,6 +981,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
                 isOwned={isOwned}
                 constellation={constellation}
                 profile={profile}
+                artifactCount={artSummary?.count ?? 0}
+                artifactSetBadge={artSummary?.compactBadge}
                 allCharacters={CHARACTERS}
                 onToggleOwned={onToggleOwned}
                 onStepConstellation={handleStepConstellation}
@@ -977,6 +1008,11 @@ export const RosterView: React.FC<RosterViewProps> = ({
         onUpdateWeapons={onUpdateWeapons}
         onSelectCharacter={setSelectedCharacter}
         evaluatedAt={evaluatedAt}
+        defaultTab="equipped"
+        equippedArtifacts={
+          selectedCharacter ? artifactData.equippedByCharacter[selectedCharacter.id] : undefined
+        }
+        artifactsLoaded={true}
       />
 
       {/* Universal GOOD Format Import/Export Modal */}

@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo, useId } from 'react';
 import type {
+  ArtifactSetMaster,
+  ArtifactSlot,
   Character,
   Element,
   OwnedCharacterProfile,
   OwnedWeapon,
 } from '../types/genshin';
+import type { IndexedArtifactPiece } from '../types/team-optimizer';
+import type { KqmGuideEntry } from '../data/kqm-guides';
 import {
   X,
   Swords,
@@ -21,22 +25,31 @@ import {
   Loader2,
   Compass,
   Clock,
+  ExternalLink,
+  Shield,
 } from 'lucide-react';
 import { CHARACTERS_CORE as CHARACTERS } from '../data/characters-core';
 import { CharacterPortrait } from './CharacterPortrait';
+import {
+  EquippedLoadoutPanel,
+  normalizeMasterSetLookupKey,
+} from './EquippedLoadoutPanel';
 import { resolveCharacterRotationProfile } from '../engines/rotation-synthesizer';
 import { RotationBadgeList } from './RotationBadgeList';
 import { rankWeaponsForCharacter } from '../engines/weapon-solver';
+import { indexArtifactInventory } from '../engines/artifact-inventory';
 import { InfoTooltip } from './InfoTooltip';
 import { RecommendationReliabilityBadge } from './RecommendationReliabilityBadge';
 import { RecommendationReliabilityBanner } from './RecommendationReliabilityBanner';
 import { ReliabilityDetailsPanel } from './ReliabilityDetailsPanel';
 import {
+  getSavedArtifacts,
   getSavedWeapons,
   saveWeapons,
   getSavedProfiles,
   saveProfiles,
 } from '../services/storage';
+import type { CharacterDetailTab } from './LazyCharacterDetailModal';
 import {
   equipWeaponToCharacter,
   unequipWeaponFromCharacter,
@@ -153,6 +166,19 @@ function getDisplayCharacterName(id: string): string {
   return CHARACTER_NAME_BY_ID.get(id) ?? id;
 }
 
+const TRAVELER_ELEMENTS: Element[] = [
+  'Anemo',
+  'Geo',
+  'Electro',
+  'Dendro',
+  'Hydro',
+  'Pyro',
+  'Cryo',
+];
+
+let cachedKqmGuides: Record<string, KqmGuideEntry> | null = null;
+let cachedArtifactsMasterMap: Map<string, ArtifactSetMaster> | null = null;
+
 interface CharacterDetailModalProps {
   character: Character | null;
   onClose: () => void;
@@ -166,6 +192,9 @@ interface CharacterDetailModalProps {
   onUpdateWeapons?: (weapons: OwnedWeapon[]) => void;
   onSelectCharacter?: (char: Character) => void;
   evaluatedAt?: string;
+  defaultTab?: CharacterDetailTab;
+  equippedArtifacts?: Partial<Record<ArtifactSlot, IndexedArtifactPiece>>;
+  artifactsLoaded?: boolean;
 }
 
 const ELEMENT_THEMES: Record<
@@ -242,6 +271,9 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
   onUpdateWeapons,
   onSelectCharacter,
   evaluatedAt,
+  defaultTab = 'build',
+  equippedArtifacts: propEquippedArtifacts,
+  artifactsLoaded = false,
 }) => {
   const [internalCharacter, setInternalCharacter] = useState<Character | null>(propCharacter);
   const [isHydratingDetails, setIsHydratingDetails] = useState<boolean>(false);
@@ -291,12 +323,66 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
     };
   }, [charId, needsDetailHydration, hydrateAttempt]);
 
-  const [activeTab, setActiveTab] = useState<'build' | 'talents' | 'constellations'>('build');
+  const [activeTab, setActiveTab] = useState<CharacterDetailTab>(defaultTab);
+  const [kqmGuides, setKqmGuides] = useState<Record<string, KqmGuideEntry> | null>(
+    () => cachedKqmGuides,
+  );
+  const [artifactsMasterMap, setArtifactsMasterMap] = useState<Map<string, ArtifactSetMaster> | null>(
+    () => cachedArtifactsMasterMap,
+  );
   const [showAlternateRotation, setShowAlternateRotation] = useState<boolean>(false);
   const [isReliabilityDetailsOpen, setIsReliabilityDetailsOpen] = useState<boolean>(false);
   const reliabilityDetailsId = useId();
   const [transferToast, setTransferToast] = useState<string | null>(null);
   const [talentsSaved, setTalentsSaved] = useState<boolean>(false);
+
+  // Lazily load KQM guide registry (never bundled into landing shell or worker)
+  useEffect(() => {
+    if (!charId || kqmGuides) return;
+    let active = true;
+    import('../data/kqm-guides')
+      .then((mod) => {
+        cachedKqmGuides = mod.KQM_GUIDES;
+        if (active) setKqmGuides(mod.KQM_GUIDES);
+      })
+      .catch(() => {
+        // Non-fatal: omit guide metadata cleanly on chunk load failure
+      });
+    return () => {
+      active = false;
+    };
+  }, [charId, kqmGuides]);
+
+  // Lazily load artifacts-master only when viewing the Equipped tab
+  useEffect(() => {
+    if (activeTab !== 'equipped' || artifactsMasterMap) return;
+    let active = true;
+    import('../data/artifacts-master')
+      .then((mod) => {
+        const map = new Map<string, ArtifactSetMaster>();
+        for (const set of mod.ARTIFACTS_MASTER) {
+          map.set(normalizeMasterSetLookupKey(set.name), set);
+        }
+        cachedArtifactsMasterMap = map;
+        if (active) setArtifactsMasterMap(map);
+      })
+      .catch(() => {
+        // Non-fatal: slot glyphs and set names remain visible without piece icons
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, artifactsMasterMap]);
+
+  // Resolve equipped artifacts via prop (from RosterView) or lazy fallback lookup
+  const resolvedEquippedArtifacts = useMemo(() => {
+    if (artifactsLoaded || propEquippedArtifacts !== undefined) {
+      return propEquippedArtifacts;
+    }
+    if (activeTab !== 'equipped' || !charId) return undefined;
+    const inv = indexArtifactInventory(getSavedArtifacts());
+    return inv.equippedByCharacter[charId];
+  }, [activeTab, artifactsLoaded, charId, propEquippedArtifacts]);
 
   const handleToggleReliabilityDetails = () => {
     setIsReliabilityDetailsOpen((prev) => !prev);
@@ -560,6 +646,14 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
 
   const theme = ELEMENT_THEMES[character.element] || ELEMENT_THEMES.Pyro;
   const currentCharLevel = profile?.level ?? 90;
+  const savedTalents =
+    profile?.talents &&
+    Number.isFinite(profile.talents.auto) &&
+    Number.isFinite(profile.talents.skill) &&
+    Number.isFinite(profile.talents.burst)
+      ? profile.talents
+      : null;
+  const kqmEntry = kqmGuides ? kqmGuides[character.id] : undefined;
 
   return (
     <div
@@ -643,7 +737,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                     aria-label="Traveler Element"
                     className="flex flex-wrap items-center gap-1 bg-[#0e101a] p-1 rounded-lg border border-[#24293d]"
                   >
-                    {(['Anemo', 'Geo', 'Electro', 'Dendro', 'Hydro', 'Pyro'] as Element[]).map((elem) => {
+                    {TRAVELER_ELEMENTS.map((elem) => {
                       const isCurrent = character.element === elem;
                       const targetTraveler = CHARACTERS.find(
                         (c) => c.name.includes('Traveler') && c.element === elem
@@ -767,8 +861,50 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
                 </div>
               )}
 
-              {/* Equipped Weapon Preview */}
-              {profile?.weapon && (() => {
+              {/* Base Talent Levels Strip (visible whenever owned; click jumps to Talents tab) */}
+              {isOwned && (
+                <div className="pt-1 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-zinc-300">Base Talents:</span>
+                  <button
+                    type="button"
+                    data-testid="header-talent-strip"
+                    onClick={() => setActiveTab('talents')}
+                    aria-label={
+                      savedTalents
+                        ? `Base talent levels ${savedTalents.auto} / ${savedTalents.skill} / ${savedTalents.burst} (excludes C3 and C5 bonuses). Open Talents tab to edit.`
+                        : 'Base talent levels unset. Open Talents tab to set and save.'
+                    }
+                    title="Base talent levels (excluding C3/C5 bonuses). Click to edit."
+                    className="min-h-[34px] sm:min-h-[28px] px-2.5 py-1 rounded-lg bg-[#0e101a] hover:bg-[#1a1f32] border border-[#24293d] hover:border-[#d4af37]/50 text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    {savedTalents ? (
+                      <>
+                        <span className="font-mono font-bold text-[#f3cf58] tabular-nums">
+                          Lv. {savedTalents.auto} / {savedTalents.skill} / {savedTalents.burst}
+                        </span>
+                        {(savedTalents.auto === 10 ||
+                          savedTalents.skill === 10 ||
+                          savedTalents.burst === 10) && (
+                          <Crown className="w-3.5 h-3.5 text-[#f3cf58]" aria-hidden="true" />
+                        )}
+                        <span className="text-[11px] text-zinc-400">(excl. C3/C5)</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-mono font-semibold text-zinc-400 tabular-nums">
+                          — / — / —
+                        </span>
+                        <span className="text-[11px] px-1.5 py-0.5 rounded bg-zinc-800/80 text-zinc-300 border border-zinc-700/60">
+                          Unset
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {/* Equipped Weapon Preview (shown on secondary tabs; Equipped tab renders full Weapon Card) */}
+              {activeTab !== 'equipped' && profile?.weapon && (() => {
                 const canonical = getWeaponByKey(profile.weapon.key) || getWeaponByKey(profile.weapon.name);
                 const displayRarity = canonical?.rarity || profile.weapon.rarity || 4;
                 return (
@@ -815,12 +951,84 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
           </div>
         </div>
 
+        {/* KQM Latest Guide Link Bar (always visible for all 131 characters, owned or unowned) */}
+        <div
+          data-testid="kqm-guide-bar"
+          className="px-4 sm:px-5 py-2 bg-[#0b0d14] border-b border-[#24293d] flex items-center justify-between gap-2 min-h-[44px] shrink-0"
+        >
+          {kqmEntry ? (
+            kqmEntry.status === 'verified' ? (
+              <a
+                href={kqmEntry.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${character.name} ${kqmEntry.label} on KeqingMains (opens in a new tab)`}
+                className="w-full min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[#d4af37]/10 hover:bg-[#d4af37]/20 border border-[#d4af37]/35 text-xs flex items-center justify-between gap-2 transition-colors min-w-0"
+              >
+                <span className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                  <BookOpen className="w-3.5 h-3.5 text-[#d4af37] shrink-0" aria-hidden="true" />
+                  <span className="font-bold text-[#f3cf58]">{kqmEntry.label}</span>
+                  {kqmEntry.lastUpdated && (
+                    <span className="px-1.5 py-0.5 rounded bg-black/45 border border-[#d4af37]/30 text-[11px] font-mono text-zinc-200">
+                      {kqmEntry.lastUpdated}
+                    </span>
+                  )}
+                  <span className="hidden sm:inline text-[11px] text-zinc-400">
+                    Verified {kqmEntry.verifiedAt}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 font-semibold text-zinc-100 shrink-0">
+                  <span className="hidden sm:inline">KeqingMains</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-[#f3cf58]" aria-hidden="true" />
+                </span>
+              </a>
+            ) : (
+              <a
+                href={kqmEntry.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`No KQM guide yet for ${character.name}. Open KeqingMains directory (opens in a new tab)`}
+                className="w-full min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[#151826] hover:bg-[#1d2236] border border-[#2c334d] text-xs flex items-center justify-between gap-2 transition-colors min-w-0"
+              >
+                <span className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                  <BookOpen className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
+                  <span className="font-semibold text-zinc-300">
+                    No KQM Guide Yet · Open KQM Directory
+                  </span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
+              </a>
+            )
+          ) : (
+            <div className="w-full min-h-[40px] sm:min-h-[34px] px-3 py-1.5 rounded-xl bg-[#121420] border border-[#202538] flex items-center gap-2 text-xs text-zinc-400">
+              <BookOpen className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-hidden="true" />
+              <span>Loading KeqingMains guide link…</span>
+            </div>
+          )}
+        </div>
+
         {/* Tab Navigation with horizontal scrolling for mobile */}
         <div
           role="tablist"
           aria-label="Character sections"
           className="flex items-center gap-1 px-4 sm:px-5 border-b border-[#24293d] bg-[#0e1019] overflow-x-auto touch-pan-x whitespace-nowrap shrink-0"
         >
+          <button
+            id="char-tab-equipped"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'equipped'}
+            aria-controls="char-panel-equipped"
+            onClick={() => setActiveTab('equipped')}
+            className={`min-h-[44px] flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer shrink-0 ${
+              activeTab === 'equipped'
+                ? 'border-[#d4af37] text-[#f3cf58]'
+                : 'border-transparent text-zinc-300 hover:text-white'
+            }`}
+          >
+            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Equipped</span>
+          </button>
           <button
             id="char-tab-build"
             type="button"
@@ -835,7 +1043,7 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
             }`}
           >
             <Swords className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Build &amp; Stats</span>
+            <span>Build &amp; Guide</span>
           </button>
           <button
             id="char-tab-talents"
@@ -879,7 +1087,22 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
           ref={scrollContainerRef}
           className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-6"
         >
-          {/* TAB 1: BUILD & STATS */}
+          {/* TAB 0: EQUIPPED LOADOUT (strictly equipped-only, zero inventory browser) */}
+          {activeTab === 'equipped' && (
+            <EquippedLoadoutPanel
+              character={character}
+              isOwned={isOwned}
+              profile={profile}
+              equippedArtifacts={resolvedEquippedArtifacts}
+              artifactsMasterByNormName={artifactsMasterMap ?? undefined}
+              onJumpToWeaponEditor={() => {
+                setActiveTab('build');
+                setShowManualCustomizer(true);
+              }}
+            />
+          )}
+
+          {/* TAB 1: BUILD & GUIDE */}
           {activeTab === 'build' && (
             <div
               id="char-panel-build"
@@ -1400,9 +1623,19 @@ export const CharacterDetailModal: React.FC<CharacterDetailModalProps> = ({
               className="space-y-4"
             >
               <div className="flex items-center justify-between gap-3 flex-wrap bg-[#151826] p-3.5 rounded-xl border border-[#24293d]">
-                <span className="text-xs text-zinc-200 font-medium">
-                  Dynamic Level 1–15 Attribute Multipliers
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-zinc-200 font-medium">
+                    Dynamic Level 1–15 Attribute Multipliers
+                  </span>
+                  {!savedTalents && (
+                    <span
+                      data-testid="talents-preview-badge"
+                      className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200"
+                    >
+                      Preview (not saved yet)
+                    </span>
+                  )}
+                </div>
                 {isOwned && onUpdateProfile && (
                   <button
                     type="button"

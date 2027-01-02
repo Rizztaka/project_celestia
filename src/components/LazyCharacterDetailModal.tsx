@@ -1,8 +1,16 @@
 import React, { Suspense, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { Character, OwnedCharacterProfile, OwnedWeapon } from '../types/genshin';
+import type {
+  ArtifactSlot,
+  Character,
+  OwnedCharacterProfile,
+  OwnedWeapon,
+} from '../types/genshin';
+import type { IndexedArtifactPiece } from '../types/team-optimizer';
 import { FeatureErrorBoundary } from './FeatureErrorBoundary';
 import { createRetryableLazy } from './createRetryableLazy';
+
+export type CharacterDetailTab = 'equipped' | 'build' | 'talents' | 'constellations';
 
 export interface CharacterDetailModalProps {
   character: Character | null;
@@ -17,6 +25,9 @@ export interface CharacterDetailModalProps {
   onUpdateWeapons?: (weapons: OwnedWeapon[]) => void;
   onSelectCharacter?: (char: Character) => void;
   evaluatedAt?: string;
+  defaultTab?: CharacterDetailTab;
+  equippedArtifacts?: Partial<Record<ArtifactSlot, IndexedArtifactPiece>>;
+  artifactsLoaded?: boolean;
 }
 
 let modalLoaderPromise: Promise<{ default: React.ComponentType<CharacterDetailModalProps> }> | null = null;
@@ -72,7 +83,7 @@ export const LazyCharacterDetailModal: React.FC<CharacterDetailModalProps> = (pr
 
   return (
     <FeatureErrorBoundary
-      key={`${props.character.id}-${retrySeed}`}
+      key={retrySeed}
       feature="character-detail-modal"
       variant="modal"
       fallbackTitle="Unable to Open Character Details"

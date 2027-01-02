@@ -11,6 +11,7 @@ const TRAVELER_ELEMENTS: Element[] = [
   'Dendro',
   'Hydro',
   'Pyro',
+  'Cryo',
 ];
 
 export interface CharacterCardProps {
@@ -18,6 +19,8 @@ export interface CharacterCardProps {
   isOwned: boolean;
   constellation: number;
   profile?: OwnedCharacterProfile;
+  artifactCount?: number;
+  artifactSetBadge?: string;
   allCharacters?: Character[];
   onToggleOwned: (id: string) => void;
   onStepConstellation: (e: React.MouseEvent, id: string, delta: number) => void;
@@ -30,6 +33,8 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
   isOwned,
   constellation,
   profile,
+  artifactCount = 0,
+  artifactSetBadge,
   allCharacters,
   onToggleOwned,
   onStepConstellation,
@@ -42,6 +47,17 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
       resolveWeaponAlias(profile.weapon.name)?.name ||
       profile.weapon.key
     : undefined;
+  const charLevel = profile?.level ?? 90;
+  const savedTalents =
+    profile?.talents &&
+    Number.isFinite(profile.talents.auto) &&
+    Number.isFinite(profile.talents.skill) &&
+    Number.isFinite(profile.talents.burst)
+      ? profile.talents
+      : null;
+  const artifactSummaryText = artifactSetBadge
+    ? `${artifactCount}/5 · ${artifactSetBadge}`
+    : `${artifactCount}/5`;
 
   return (
     <article
@@ -51,7 +67,7 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
       onTouchStart={onPrefetch}
       style={{
         contentVisibility: 'auto',
-        containIntrinsicSize: 'auto 236px',
+        containIntrinsicSize: 'auto 268px',
       }}
       className={`group relative flex flex-col justify-between p-3 rounded-2xl border transition-colors duration-150 cursor-pointer overflow-hidden ${
         isOwned
@@ -216,7 +232,45 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
         </div>
       )}
 
-      {/* Bottom Row: Weapon & Build Indicator */}
+      {/* Owned Loadout Summary Strip: Level, Base Talents & Artifacts */}
+      {isOwned && (
+        <div
+          data-testid={`character-card-summary-${char.id}`}
+          className="flex flex-wrap items-center justify-center gap-1 mt-1 mb-1 z-10 text-[10px] font-mono tabular-nums"
+        >
+          <span className="px-1.5 py-0.5 rounded bg-[#0a0c14] border border-[#282e46] text-zinc-200 font-bold">
+            Lv. {charLevel}
+          </span>
+          <span
+            className={`px-1.5 py-0.5 rounded border ${
+              savedTalents
+                ? 'bg-[#0a0c14] border-[#282e46] text-[#f3cf58] font-semibold'
+                : 'bg-[#0a0c14]/70 border-[#20263b] text-zinc-400'
+            }`}
+            title={
+              savedTalents
+                ? `Base talents: ${savedTalents.auto}/${savedTalents.skill}/${savedTalents.burst} (excl. C3/C5)`
+                : 'Base talents unset'
+            }
+          >
+            {savedTalents
+              ? `T ${savedTalents.auto}/${savedTalents.skill}/${savedTalents.burst}`
+              : 'T —'}
+          </span>
+          <span
+            className={`px-1.5 py-0.5 rounded border ${
+              artifactCount > 0
+                ? 'bg-emerald-950/45 border-emerald-400/35 text-emerald-200 font-semibold'
+                : 'bg-[#0a0c14]/70 border-[#20263b] text-zinc-400'
+            }`}
+            title={`Equipped artifacts: ${artifactSummaryText}`}
+          >
+            {artifactSummaryText}
+          </span>
+        </div>
+      )}
+
+      {/* Bottom Row: Weapon & Loadout Indicator */}
       <div className="pt-2 mt-1 border-t border-white/10 flex items-center justify-between gap-1.5 text-[11px] text-zinc-300 z-10">
         <span className="truncate flex items-center gap-1 min-w-0">
           {equippedWeaponName ? (
@@ -225,6 +279,11 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
               <span className="truncate text-zinc-200 font-medium" title={equippedWeaponName}>
                 {equippedWeaponName}
               </span>
+              {profile?.weapon && (
+                <span className="text-[10px] font-mono text-[#f3cf58] shrink-0 tabular-nums">
+                  R{profile.weapon.refinement} Lv.{profile.weapon.level}
+                </span>
+              )}
             </>
           ) : (
             <span className="text-zinc-400 truncate">{char.weapon}</span>
@@ -235,7 +294,7 @@ const CharacterCardBase: React.FC<CharacterCardProps> = ({
           className="flex items-center gap-1 text-[#f3cf58] font-semibold text-[11px] shrink-0"
         >
           <Info className="w-3 h-3" />
-          <span>Build</span>
+          <span>Loadout</span>
         </span>
       </div>
     </article>
@@ -248,9 +307,14 @@ export const CharacterCard = React.memo<CharacterCardProps>(
     prev.char.id === next.char.id &&
     prev.isOwned === next.isOwned &&
     prev.constellation === next.constellation &&
+    prev.artifactCount === next.artifactCount &&
+    prev.artifactSetBadge === next.artifactSetBadge &&
     prev.profile?.weapon?.key === next.profile?.weapon?.key &&
     prev.profile?.weapon?.name === next.profile?.weapon?.name &&
     prev.profile?.weapon?.refinement === next.profile?.weapon?.refinement &&
     prev.profile?.weapon?.level === next.profile?.weapon?.level &&
-    prev.profile?.level === next.profile?.level
+    prev.profile?.level === next.profile?.level &&
+    prev.profile?.talents?.auto === next.profile?.talents?.auto &&
+    prev.profile?.talents?.skill === next.profile?.talents?.skill &&
+    prev.profile?.talents?.burst === next.profile?.talents?.burst
 );

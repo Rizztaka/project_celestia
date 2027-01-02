@@ -425,4 +425,59 @@ describe('CharacterDetailModal Component (M9 Phase 4 — Slice 3.3)', () => {
       expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     });
   });
+
+  describe('7. Equipped default tab, unset talents honesty, and Cryo Traveler switcher', () => {
+    it('renders Equipped tab cleanly when defaultTab="equipped" with unset talent strip and all 7 Traveler elements', () => {
+      const html = renderToString(
+        <CharacterDetailModal
+          character={travelerPyro}
+          onClose={() => {}}
+          isOwned={true}
+          profile={{ id: 'TravelerPyro', level: 90, constellation: 6 }}
+          weapons={sampleWeapons}
+          defaultTab="equipped"
+          artifactsLoaded={true}
+          equippedArtifacts={undefined}
+        />,
+      );
+      const decoded = decodeHtmlEntities(html);
+
+      expect(decoded).toContain('data-testid="header-talent-strip"');
+      expect(decoded).toContain('— / — / —');
+      expect(decoded).toContain('Unset');
+      expect(decoded).toContain('data-testid="kqm-guide-bar"');
+      expect(decoded).toContain('id="char-panel-equipped"');
+      expect(decoded).toContain('No weapon equipped');
+      expect(decoded).toContain('No artifacts equipped yet');
+
+      for (const elem of ['Anemo', 'Geo', 'Electro', 'Dendro', 'Hydro', 'Pyro', 'Cryo']) {
+        expect(decoded).toContain(`Switch to Traveler (${elem})`);
+      }
+
+      expect(decoded).toContain('Build & Guide');
+      expect(decoded).not.toContain('Estimated Weapon Suitability');
+    });
+
+    it('renders saved base talent levels excluding C3/C5 in the header strip', () => {
+      const html = renderToString(
+        <CharacterDetailModal
+          character={huTao}
+          onClose={() => {}}
+          isOwned={true}
+          profile={{
+            id: 'HuTao',
+            level: 90,
+            constellation: 3,
+            talents: { auto: 10, skill: 10, burst: 9 },
+          }}
+          weapons={sampleWeapons}
+          defaultTab="equipped"
+          artifactsLoaded={true}
+        />,
+      );
+      const decoded = decodeHtmlEntities(html);
+      expect(decoded).toContain('Lv. 10 / 10 / 9');
+      expect(decoded).toContain('(excl. C3/C5)');
+    });
+  });
 });

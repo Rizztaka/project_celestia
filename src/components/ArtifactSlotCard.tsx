@@ -6,6 +6,7 @@ import type {
   UniversalSlotMetrics,
 } from '../types/genshin';
 import { InfoTooltip } from './InfoTooltip';
+import { formatArtifactStatLabel } from './artifact-stat-format';
 import { getArtifactMainStatValue } from '../data/artifact-main-stats';
 import { MAX_SUBSTAT_VALUES } from '../data/artifact-weights';
 import {
@@ -76,32 +77,8 @@ export const ArtifactSlotCard: React.FC<ArtifactSlotCardProps> = React.memo(({
     }
   };
 
-  const formatStatLabel = (key: string, value: number) => {
-    const isPercent = key.endsWith('_');
-    const displayKey = key
-      .replace('critRate_', 'CR')
-      .replace('critDMG_', 'CD')
-      .replace('enerRech_', 'ER')
-      .replace('eleMas', 'EM')
-      .replace('heal_', 'Healing Bonus')
-      .replace('pyro_dmg_', 'Pyro DMG')
-      .replace('hydro_dmg_', 'Hydro DMG')
-      .replace('dendro_dmg_', 'Dendro DMG')
-      .replace('electro_dmg_', 'Electro DMG')
-      .replace('anemo_dmg_', 'Anemo DMG')
-      .replace('cryo_dmg_', 'Cryo DMG')
-      .replace('geo_dmg_', 'Geo DMG')
-      .replace('physical_dmg_', 'Physical DMG')
-      .replace('atk_', 'ATK')
-      .replace('hp_', 'HP')
-      .replace('def_', 'DEF')
-      .replace('atk', 'ATK')
-      .replace('hp', 'HP')
-      .replace('def', 'DEF');
-
-    const formattedVal = value >= 1000 ? value.toLocaleString() : value;
-    return `${displayKey} ${isPercent ? `+${formattedVal}%` : `+${formattedVal}`}`;
-  };
+  const formatStatLabel = (key: string, value: number) =>
+    formatArtifactStatLabel(key, value, { style: 'short', fixedPercentDecimal: false });
 
   const getMainStatDisplay = () => {
     if (!currentPiece) {

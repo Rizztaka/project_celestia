@@ -1029,7 +1029,7 @@ export const App: React.FC = () => {
                       onImportProfiles={handleImportProfiles}
                       weapons={weapons}
                       onUpdateWeapons={handleUpdateWeapons}
-                      onOpenArmory={handleOpenArmory}
+                      storageRevision={namespaceVersion}
                       isDemoMode={isDemoMode}
                       onToggleDemoMode={handleToggleDemoMode}
                       onResetAccount={handleResetAccount}
